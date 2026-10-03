@@ -1,2 +1,2 @@
-# agar-game
+# MicroCosm
 Un intento de jueguito
