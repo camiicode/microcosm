@@ -1,0 +1,117 @@
+export type TerrainType = 'WATER' | 'SAND' | 'GRASS' | 'FOREST' | 'MOUNTAIN' | 'SNOW';
+
+export interface Tile {
+  t: TerrainType;
+  food: number;
+}
+
+export interface WorldState {
+  W: number;
+  H: number;
+  tiles: Tile[];
+  age: number;
+}
+
+export interface Entity {
+  id: number;
+  x: number;
+  y: number;
+  tx: number | null;
+  ty: number | null;
+  faction: number;
+  hp: number;
+  maxHp: number;
+  hunger: number;
+  age: number;
+  state: EntityState;
+  aiCd: number;
+  target: Entity | null;
+  speed: number;
+}
+
+export type EntityState =
+  | 'WANDER'
+  | 'SEEK_FOOD'
+  | 'FLEE'
+  | 'FIGHT';
+
+export interface Faction {
+  id: number;
+  name: string;
+  color: string;
+  colorDark: string;
+  food: number;
+  tech: number;
+  pop: number;
+  relations: Record<number, number>;
+  extinct: boolean;
+}
+
+export interface Settlement {
+  id: number;
+  x: number;
+  y: number;
+  faction: number;
+  pop: number;
+  createdAt: number;
+}
+
+export interface Player {
+  research: number;
+  skills: Record<string, boolean>;
+  unlockedTools: Set<string>;
+}
+
+export interface GameState {
+  world: WorldState;
+  entities: Entity[];
+  factions: Faction[];
+  settlements: Settlement[];
+  player: Player;
+  speedIndex: number;
+  nextEntityId: number;
+  nextFactionId: number;
+  activeTool: ToolId;
+  /** Host-owned overrides driven by skill passives and tools. */
+  settlementMinPop?: number;
+  researchPerCreature?: number;
+}
+
+export type ToolId =
+  | 'inspect'
+  | 't_grass'
+  | 't_water'
+  | 't_mountain'
+  | 'spawn_life'
+  | 'fire'
+  | 'rain'
+  | 'plague';
+
+export interface ToolDefinition {
+  id: ToolId;
+  name: string;
+  icon: string;
+  radius: number;
+  paint?: TerrainType;
+}
+
+export interface ResearchSkill {
+  id: string;
+  name: string;
+  desc: string;
+  cost: number;
+  requires: string[];
+  unlocks?: ToolId[];
+  passive?: 'speed' | 'social' | 'tech';
+}
+
+export type SaveData =
+  | {
+      version: 1;
+      world: WorldState;
+      entities: Entity[];
+      factions: Faction[];
+      settlements: Settlement[];
+      player: Player;
+    }
+  | null;

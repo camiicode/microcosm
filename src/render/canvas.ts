@@ -1,0 +1,86 @@
+import type { GameState } from '../core/state';
+import { TERRAIN_COLOR } from '../core/config';
+
+const TERRAIN_INDEX = (t: string): number => {
+  if (t === 'WATER') return 0;
+  if (t === 'SAND') return 1;
+  if (t === 'GRASS') return 2;
+  if (t === 'FOREST') return 3;
+  if (t === 'MOUNTAIN') return 4;
+  return 5;
+};
+
+export interface RenderTarget {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+}
+
+export function resizeCanvas(target: RenderTarget, W: number, H: number, tile: number): void {
+  target.canvas.width = W * tile;
+  target.canvas.height = H * tile;
+}
+
+export function renderWorld(state: GameState, target: RenderTarget): void {
+  const { W, H, tiles } = state.world;
+  const { ctx } = target;
+
+  // Terrain tiles.
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const tile = tiles[y * W + x] ?? null;
+      if (!tile) continue;
+      ctx.fillStyle = TERRAIN_COLOR[TERRAIN_INDEX(tile.t)] as string;
+      ctx.fillRect(x * 6, y * 6, 6, 6);
+    }
+  }
+
+  // Food glow on grass/forest.
+  ctx.globalAlpha = 0.4;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const tile = tiles[y * W + x] ?? null;
+      if (!tile) continue;
+      if (tile.food > 0.5 && (tile.t === 'GRASS' || tile.t === 'FOREST')) {
+        const a = Math.min(1, tile.food / 30);
+        ctx.fillStyle = `rgba(180,255,140,${a})`;
+        ctx.fillRect(x * 6 + 1, y * 6 + 1, 5, 5);
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // Settlements.
+  for (const s of state.settlements) {
+    const faction = factionsById(s.faction, state.factions);
+    if (!faction) continue;
+    const px = s.x * 6 - 5;
+    const py = s.y * 6 - 5;
+    ctx.fillStyle = faction.colorDark;
+    ctx.fillRect(px, py, 10, 10);
+    ctx.strokeStyle = faction.color;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(px + 0.5, py + 0.5, 9, 9);
+  }
+
+  // Entities.
+  for (const e of state.entities) {
+    const faction = factionsById(e.faction, state.factions);
+    if (!faction) continue;
+    const px = e.x * 6;
+    const py = e.y * 6;
+    ctx.fillStyle = faction.color;
+    ctx.fillRect(px - 2, py - 2, 4, 4);
+    if (e.state === 'FIGHT') {
+      ctx.fillStyle = '#ff4444';
+      ctx.fillRect(px - 1, py - 4, 2, 1);
+    } else if (e.state === 'SEEK_FOOD') {
+      ctx.fillStyle = '#ffdd44';
+      ctx.fillRect(px - 1, py - 4, 2, 1);
+    }
+  }
+}
+
+function factionsById(id: number, factions: GameState['factions']): { color: string; colorDark: string } | undefined {
+  const f = factions.find((ff) => ff.id === id);
+  return f ? { color: f.color, colorDark: f.colorDark } : undefined;
+}

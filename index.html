@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Petri Worlds — Prototipo</title>
+  <style>
+    :root {
+      --bg: #0a0e1a;
+      --panel: #131a2e;
+      --panel2: #1b2440;
+      --border: #2a3a5e;
+      --text: #c8d4e8;
+      --accent: #6ee7b7;
+      --accent2: #a78bfa;
+      --gold: #f4d35e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      height: 100%;
+    }
+
+    body {
+      font-family: 'Courier New', monospace;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    #app {
+      display: grid;
+      grid-template-columns: 240px 1fr 240px;
+      height: 100vh;
+      gap: 6px;
+      padding: 6px;
+    }
+
+    aside {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    aside h2 {
+      font-size: 12px;
+      letter-spacing: 2px;
+      color: var(--accent);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+
+    aside h3 {
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: var(--accent2);
+      margin: 12px 0 6px;
+      text-transform: uppercase;
+    }
+
+    #center {
+      position: relative;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    #topbar {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 12px;
+      font-size: 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel2);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    #topbar .stat b {
+      color: var(--gold);
+    }
+
+    #canvas-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      padding: 8px;
+    }
+
+    canvas {
+      image-rendering: pixelated;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      cursor: crosshair;
+      display: block;
+    }
+
+    .tool {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 6px 8px;
+      margin-bottom: 4px;
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.1s;
+    }
+
+    .tool:hover {
+      background: #243056;
+    }
+
+    .tool.active {
+      background: #1e3a5f;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent) inset;
+    }
+
+    .tool .icon {
+      font-size: 16px;
+    }
+
+    .skill {
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 6px 8px;
+      margin-bottom: 4px;
+      font-size: 11px;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.1s;
+    }
+
+    .skill:hover:not(.locked):not(.owned) {
+      background: #243056;
+    }
+
+    .skill.owned {
+      background: #14361f;
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .skill.locked {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .skill .name {
+      font-weight: bold;
+    }
+
+    .skill .desc {
+      font-size: 10px;
+      opacity: 0.8;
+      margin-top: 2px;
+    }
+
+    .skill .cost {
+      font-size: 10px;
+      color: var(--gold);
+      margin-top: 2px;
+    }
+
+    .speed-row {
+      display: flex;
+      gap: 4px;
+      margin-top: 6px;
+    }
+
+    .speed-row button {
+      flex: 1;
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 4px;
+      font-family: inherit;
+      font-size: 11px;
+      cursor: pointer;
+      border-radius: 3px;
+    }
+
+    .speed-row button.active {
+      background: var(--accent);
+      color: #0a0e1a;
+      font-weight: bold;
+    }
+
+    #log {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 10px;
+      line-height: 1.4;
+      max-height: 140px;
+      overflow-y: auto;
+      color: #94a3b8;
+    }
+
+    #log div {
+      opacity: 0.9;
+    }
+
+    aside::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    aside::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px;
+    }
+
+    aside::-webkit-scrollbar-track {
+      background: transparent;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app">
+    <aside id="left">
+      <h2>🧪 Laboratorio</h2>
+      <h3>Árbol de investigación</h3>
+      <div id="skills"></div>
+      <h3>Registro</h3>
+      <div id="log"></div>
+    </aside>
+
+    <main id="center">
+      <div id="topbar">
+        <div class="stat">🦠 <b id="pop">0</b> seres</div>
+        <div class="stat">⚑ <b id="faction-count">0</b> facciones</div>
+        <div class="stat">🏘️ <b id="settlement-count">0</b> asentamientos</div>
+        <div class="stat">🔬 <b id="research">0</b> RP</div>
+        <div class="stat">🌍 <b id="world-age">0</b> años</div>
+      </div>
+      <div id="canvas-wrap">
+        <canvas id="world"></canvas>
+      </div>
+    </main>
+
+    <aside id="right">
+      <h2>🛠️ Herramientas</h2>
+      <div id="tools"></div>
+      <h3>Tiempo</h3>
+      <div class="speed-row" id="speed-row"></div>
+      <h3>Acciones</h3>
+      <div class="tool" id="btn-new-world"><span class="icon">🌱</span> Nuevo mundo</div>
+      <div class="tool" id="btn-clear-save"><span class="icon">🗑️</span> Borrar partida</div>
+    </aside>
+  </div>
+
+  <script>
+    // ============================================================
+    // PETRI WORLDS — Prototipo base
+    // ============================================================
+    // - Mundo en grid top-down generado proceduralmente (isla/petri).
+    // - Seres con IA de máquina de estados (técnica clásica de videojuegos).
+    // - Facciones emergentes con relaciones, guerras, tecnología y asentamientos.
+    // - Progresión del jugador: investigación (RP) + árbol de habilidades.
+    // - Todo dibujado con rectángulos planos. Reemplazables por sprites luego.
+    // ============================================================
+
+    // ---------- Configuración ----------
+    const CFG = {
+      W: 100, H: 100,
+      TILE: 6,
+      MAX_ENTITIES: 700,
+      AI_TICK: 0.4,                 // seg entre decisiones de IA
+      FOOD_REGEN: 0.015,            // comida por tile por segundo
+      RESEARCH_PER_CREATURE: 0.02,  // RP/seg por ser vivo
+      SETTLEMENT_MIN_POP: 4,
+      SETTLEMENT_RADIUS: 5,
+    };
+
+    // ---------- Terreno ----------
+    const T = { WATER: 0, SAND: 1, GRASS: 2, FOREST: 3, MOUNTAIN: 4, SNOW: 5 };
+    const TERRAIN_COLOR = ['#1e3a5f', '#c9b56a', '#4f8a3a', '#2d5a2d', '#6a6a6a', '#e8e8e8'];
+    const TERRAIN_NAME = ['Agua', 'Arena', 'Hierba', 'Bosque', 'Montaña', 'Nieve'];
+    const TERRAIN_FOOD = [0, 0.005, 0.03, 0.02, 0, 0];
+    const TERRAIN_SPEED = [0, 1.0, 1.0, 0.7, 0.4, 0.5];
+    const WALKABLE = t => t !== T.WATER;
+
+    // ---------- Estado global ----------
+    let world = null;
+    let entities = [];
+    let factions = [];
+    let settlements = [];
+    let player = null;
+    let speedIndex = 1;
+    const SPEEDS = [0, 1, 3, 10];
+
+    let nextEntityId = 1;
+    let nextFactionId = 1;
+
+    // ---------- Ruido procedural ----------
+    function hash2(x, y, seed) {
+      let h = x * 374761393 + y * 668265263 + seed * 1274126177;
+      h = (h ^ (h >> 13)) >>> 0;
+      h = Math.imul(h, 1274126177) >>> 0;
+      return ((h ^ (h >> 16)) >>> 0) / 4294967295;
+    }
+    function valueNoise(x, y, seed) {
+      const xi = Math.floor(x), yi = Math.floor(y);
+      const xf = x - xi, yf = y - yi;
+      const u = xf * xf * (3 - 2 * xf);
+      const v = yf * yf * (3 - 2 * yf);
+      const a = hash2(xi, yi, seed);
+      const b = hash2(xi + 1, yi, seed);
+      const c = hash2(xi, yi + 1, seed);
+      const d = hash2(xi + 1, yi + 1, seed);
+      return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+    }
+    function fbm(x, y, seed, oct = 5) {
+      let v = 0, amp = 1, freq = 1, total = 0;
+      for (let i = 0; i < oct; i++) {
+        v += valueNoise(x * freq, y * freq, seed + i * 37) * amp;
+        total += amp;
+        amp *= 0.5;
+        freq *= 2;
+      }
+      return v / total;
+    }
+
+    // ---------- Generación del mundo ----------
+    function generateWorld(seed) {
+      const { W, H } = CFG;
+      const tiles = new Array(W * H);
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const nx = x / W, ny = y / H;
+          const dc = Math.sqrt((nx - 0.5) ** 2 + (ny - 0.5) ** 2) * 2;
+          const n = fbm(x * 0.06, y * 0.06, seed, 5);
+          const h = n - Math.pow(dc, 2.2) * 0.9;
+
+          let type;
+          if (h < 0.30) type = T.WATER;
+          else if (h < 0.36) type = T.SAND;
+          else if (h < 0.56) type = T.GRASS;
+          else if (h < 0.68) type = T.FOREST;
+          else if (h < 0.80) type = T.MOUNTAIN;
+          else type = T.SNOW;
+
+          tiles[y * W + x] = {
+            t: type,
+            food: TERRAIN_FOOD[type] * (20 + Math.random() * 40),
+          };
+        }
+      }
+      world = { W, H, tiles, age: 0 };
+    }
+
+    // ---------- Helpers de terreno ----------
+    function tileAt(x, y) {
+      const ix = Math.floor(x), iy = Math.floor(y);
+      if (ix < 0 || iy < 0 || ix >= world.W || iy >= world.H) return null;
+      return world.tiles[iy * world.W + ix];
+    }
+    function indexTile(x, y) { return world.tiles[y * world.W + x]; }
+    function randomWalkableNear(cx, cy, radius) {
+      for (let i = 0; i < 10; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = Math.random() * radius;
+        const x = Math.floor(cx + Math.cos(a) * r);
+        const y = Math.floor(cy + Math.sin(a) * r);
+        if (x < 0 || y < 0 || x >= world.W || y >= world.H) continue;
+        if (WALKABLE(indexTile(x, y).t)) return { x: x + 0.5, y: y + 0.5 };
+      }
+      return { x: cx, y: cy };
+    }
+
+    // ---------- Facciones ----------
+    function getFaction(id) { return factions.find(f => f.id === id); }
+
+    function makeFaction(name) {
+      const hue = (nextFactionId * 137.5) % 360;
+      const f = {
+        id: nextFactionId++,
+        name: name || `Clan ${nextFactionId}`,
+        color: `hsl(${hue}, 65%, 55%)`,
+        colorDark: `hsl(${hue}, 65%, 30%)`,
+        food: 20,
+        tech: 0,
+        pop: 0,
+        relations: {},
+        extinct: false,
+      };
+      factions.push(f);
+      return f;
+    }
+    function relation(a, b) {
+      if (a === b) return 100;
+      const fa = getFaction(a);
+      if (!fa) return 0;
+      if (fa.relations[b] === undefined) fa.relations[b] = 0;
+      return fa.relations[b];
+    }
+    function setRelation(a, b, v) {
+      v = Math.max(-100, Math.min(100, v));
+      const fa = getFaction(a), fb = getFaction(b);
+      if (!fa || !fb) return;
+      fa.relations[b] = v;
+      fb.relations[a] = v;
+    }
+
+    // ---------- Entidades ----------
+    const STATE = { WANDER: 0, SEEK_FOOD: 1, FLEE: 2, FIGHT: 3 };
+
+    function spawnEntity(x, y, factionId) {
+      if (entities.length >= CFG.MAX_ENTITIES) return null;
+      const f = getFaction(factionId);
+      if (!f || f.extinct) return null;
+      const e = {
+        id: nextEntityId++,
+        x, y, tx: x, ty: y,
+        faction: factionId,
+        hp: 30, maxHp: 30,
+        hunger: 50,
+        age: 0,
+        state: STATE.WANDER,
+        aiCd: Math.random() * CFG.AI_TICK,
+        target: null,
+        speed: 1.5,
+      };
+      entities.push(e);
+      return e;
+    }
+    function findNearestEntity(e, filter) {
+      let best = null, bestD = Infinity;
+      for (const o of entities) {
+        if (o === e || o.hp <= 0) continue;
+        if (filter && !filter(o)) continue;
+        const d = (o.x - e.x) ** 2 + (o.y - e.y) ** 2;
+        if (d < bestD) { bestD = d; best = o; }
+      }
+      return best ? { entity: best, dist: Math.sqrt(bestD) } : null;
+    }
+
+    // ---------- IA: máquina de estados ----------
+    function aiTick(e, dt) {
+      const me = getFaction(e.faction);
+      if (!me) return;
+
+      e.hunger = Math.min(100, e.hunger + 4 * dt);
+      e.age += dt;
+
+      if (e.hunger >= 100) {
+        e.hp -= 8 * dt;
+        if (e.hp <= 0) return;
+      }
+
+      // Detección de enemigos cercanos
+      const near = findNearestEntity(e,
+        o => o.faction !== e.faction && relation(e.faction, o.faction) < -20);
+
+      // Transiciones de estado (prioridad descendente)
+      if (near && near.dist < 2.5) {
+        e.state = STATE.FIGHT;
+        e.target = near.entity;
+      } else if (e.hunger > 55) {
+        e.state = STATE.SEEK_FOOD;
+        e.target = null;
+      } else if (near && near.dist < 6 && relation(e.faction, near.entity.faction) < -40) {
+        e.state = STATE.FLEE;
+        e.target = near.entity;
+      } else {
+        e.state = STATE.WANDER;
+        e.target = null;
+      }
+
+      // Comportamiento según estado
+      if (e.state === STATE.WANDER) {
+        if (Math.random() < 0.2 || e.tx == null) {
+          const p = randomWalkableNear(e.x, e.y, 6);
+          e.tx = p.x; e.ty = p.y;
+        }
+      } else if (e.state === STATE.SEEK_FOOD) {
+        // Escanea un radio corto buscando el tile con más comida
+        let best = null, bestFood = 0;
+        const cx = Math.floor(e.x), cy = Math.floor(e.y);
+        for (let dy = -4; dy <= 4; dy++) {
+          for (let dx = -4; dx <= 4; dx++) {
+            const ix = cx + dx, iy = cy + dy;
+            if (ix < 0 || iy < 0 || ix >= world.W || iy >= world.H) continue;
+            const t = indexTile(ix, iy);
+            if (t.food > bestFood && t.food > 0.1) {
+              bestFood = t.food;
+              best = { x: ix + 0.5, y: iy + 0.5 };
+            }
+          }
+        }
+        if (best) { e.tx = best.x; e.ty = best.y; }
+      } else if (e.state === STATE.FIGHT && e.target && e.target.hp > 0) {
+        e.tx = e.target.x; e.ty = e.target.y;
+        const d = Math.hypot(e.target.x - e.x, e.target.y - e.y);
+        if (d < 0.9) {
+          e.target.hp -= 6 * dt;
+          setRelation(e.faction, e.target.faction,
+            relation(e.faction, e.target.faction) - 0.4);
+        }
+      } else if (e.state === STATE.FLEE && e.target) {
+        const dx = e.x - e.target.x, dy = e.y - e.target.y;
+        const d = Math.hypot(dx, dy) || 1;
+        e.tx = e.x + (dx / d) * 6;
+        e.ty = e.y + (dy / d) * 6;
+      }
+
+      // Comer del tile actual
+      const tile = tileAt(e.x, e.y);
+      if (tile && tile.food > 0.05 && e.hunger > 15) {
+        const eaten = Math.min(tile.food, 2.5);
+        tile.food -= eaten;
+        e.hunger = Math.max(0, e.hunger - eaten * 8);
+        me.food += eaten * 0.2;
+      }
+
+      // Reproducción
+      if (e.hunger < 30 && e.hp > e.maxHp * 0.7 && me.food > 8 && Math.random() < 0.05) {
+        const p = randomWalkableNear(e.x, e.y, 1.5);
+        if (spawnEntity(p.x, p.y, e.faction)) me.food -= 6;
+      }
+
+      // Aporte global de investigación
+      if (player) player.research += CFG.RESEARCH_PER_CREATURE * dt;
+    }
+
+    function moveEntity(e, dt) {
+      if (e.tx == null || e.ty == null) return;
+      const dx = e.tx - e.x, dy = e.ty - e.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 0.08) return;
+      const t = tileAt(e.x, e.y);
+      const spd = t ? TERRAIN_SPEED[t.t] : 1;
+      const step = e.speed * spd * dt;
+      const nx = e.x + (dx / d) * step;
+      const ny = e.y + (dy / d) * step;
+      const nt = tileAt(nx, ny);
+      if (nt && WALKABLE(nt.t)) { e.x = nx; e.y = ny; }
+      else { e.tx = null; e.ty = null; }
+    }
+
+    // ---------- Sociedad ----------
+    function updateFactions(dt) {
+      for (const f of factions) f.pop = 0;
+      for (const e of entities) {
+        const f = getFaction(e.faction);
+        if (f) f.pop++;
+      }
+      for (const f of factions) {
+        if (f.pop === 0 && !f.extinct) {
+          f.extinct = true;
+          log(`La facción ${f.name} se ha extinguido.`);
+        }
+        if (f.extinct) continue;
+        if (f.pop >= 2) {
+          f.tech += f.pop * 0.005 * dt;
+          f.food += f.pop * 0.02 * dt;
+        }
+      }
+
+      // Las relaciones tienden a la neutralidad lentamente
+      for (const a of factions) {
+        for (const bId in a.relations) {
+          const v = a.relations[bId];
+          if (Math.abs(v) > 0) a.relations[bId] = v * (1 - 0.005 * dt);
+        }
+      }
+
+      // Eventos diplomáticos
+      if (Math.random() < 0.01 * dt) {
+        const alive = factions.filter(f => !f.extinct && f.pop >= 3);
+        if (alive.length >= 2) {
+          const a = alive[Math.floor(Math.random() * alive.length)];
+          const b = alive[Math.floor(Math.random() * alive.length)];
+          if (a !== b) {
+            const r = relation(a.id, b.id);
+            if (r < -50 && Math.random() < 0.6) {
+              setRelation(a.id, b.id, 10);
+              log(`${a.name} y ${b.name} firman la paz.`);
+            } else if (r > 25 && Math.random() < 0.4) {
+              setRelation(a.id, b.id, -60);
+              log(`⚔️ ${a.name} declara la guerra a ${b.name}.`);
+            }
+          }
+        }
+      }
+    }
+
+    function updateSettlements(dt) {
+      if (Math.random() < 0.6 * dt) {
+        const groups = new Map();
+        for (const e of entities) {
+          const k = e.faction + ':' +
+            Math.floor(e.x / CFG.SETTLEMENT_RADIUS) + ',' +
+            Math.floor(e.y / CFG.SETTLEMENT_RADIUS);
+          if (!groups.has(k)) groups.set(k, []);
+          groups.get(k).push(e);
+        }
+        for (const list of groups.values()) {
+          if (list.length >= CFG.SETTLEMENT_MIN_POP) {
+            const cx = list.reduce((s, e) => s + e.x, 0) / list.length;
+            const cy = list.reduce((s, e) => s + e.y, 0) / list.length;
+            const exists = settlements.some(s =>
+              s.faction === list[0].faction && Math.hypot(s.x - cx, s.y - cy) < 5);
+            if (!exists) {
+              settlements.push({
+                x: cx, y: cy,
+                faction: list[0].faction,
+                pop: list.length,
+                createdAt: world.age,
+              });
+              const f = getFaction(list[0].faction);
+              if (f) log(`🏘️ ${f.name} funda un asentamiento (${list.length} seres).`);
+            }
+          }
+        }
+      }
+      for (const s of settlements) {
+        s.pop = entities.filter(e =>
+          e.faction === s.faction && Math.hypot(e.x - s.x, e.y - s.y) < 5).length;
+      }
+      settlements = settlements.filter(s => s.pop > 0);
+    }
+
+    // ---------- Loop ----------
+    let lastTime = performance.now();
+    function loop(now) {
+      const realDt = Math.min((now - lastTime) / 1000, 0.1);
+      lastTime = now;
+      const dt = realDt * SPEEDS[speedIndex];
+      if (dt > 0) step(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    function step(dt) {
+      // Regenerar comida
+      const regen = CFG.FOOD_REGEN * dt;
+      for (const t of world.tiles) {
+        const maxFood = TERRAIN_FOOD[t.t] * 60;
+        if (t.food < maxFood) t.food = Math.min(maxFood, t.food + regen * (1 + t.food * 0.05));
+      }
+      // IA y movimiento
+      for (const e of entities) {
+        e.aiCd -= dt;
+        if (e.aiCd <= 0) {
+          e.aiCd = CFG.AI_TICK;
+          aiTick(e, CFG.AI_TICK);
+        }
+        moveEntity(e, dt);
+      }
+      entities = entities.filter(e => e.hp > 0);
+      updateFactions(dt);
+      updateSettlements(dt);
+      world.age += dt * 0.1;
+    }
+
+    // ---------- Render ----------
+    const canvas = document.getElementById('world');
+    const ctx = canvas.getContext('2d');
+    const TILE = CFG.TILE;
+
+    function resizeCanvas() {
+      canvas.width = world.W * TILE;
+      canvas.height = world.H * TILE;
+    }
+
+    function render() {
+      const { W, H, tiles } = world;
+
+      // Tiles
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const t = tiles[y * W + x];
+          ctx.fillStyle = TERRAIN_COLOR[t.t];
+          ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
+        }
+      }
+      // Brillo por comida
+      ctx.globalAlpha = 0.4;
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const t = tiles[y * W + x];
+          if (t.food > 0.5 && (t.t === T.GRASS || t.t === T.FOREST)) {
+            const a = Math.min(1, t.food / 30);
+            ctx.fillStyle = `rgba(180,255,140,${a})`;
+            ctx.fillRect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2);
+          }
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      // Asentamientos
+      for (const s of settlements) {
+        const f = getFaction(s.faction);
+        if (!f) continue;
+        const px = s.x * TILE - 5, py = s.y * TILE - 5;
+        ctx.fillStyle = f.colorDark;
+        ctx.fillRect(px, py, 10, 10);
+        ctx.strokeStyle = f.color;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(px + 0.5, py + 0.5, 9, 9);
+      }
+
+      // Seres
+      for (const e of entities) {
+        const f = getFaction(e.faction);
+        if (!f) continue;
+        const px = e.x * TILE, py = e.y * TILE;
+        ctx.fillStyle = f.color;
+        ctx.fillRect(px - 2, py - 2, 4, 4);
+        // Estado
+        if (e.state === STATE.FIGHT) {
+          ctx.fillStyle = '#ff4444';
+          ctx.fillRect(px - 1, py - 4, 2, 1);
+        } else if (e.state === STATE.SEEK_FOOD) {
+          ctx.fillStyle = '#ffdd44';
+          ctx.fillRect(px - 1, py - 4, 2, 1);
+        }
+      }
+
+      // Preview de herramienta
+      if (mouseX >= 0 && mouseY >= 0) {
+        const tool = TOOLS.find(t => t.id === activeTool);
+        if (tool && tool.radius > 0) {
+          const tx = Math.floor(mouseX / TILE), ty = Math.floor(mouseY / TILE);
+          ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(tx * TILE + TILE / 2, ty * TILE + TILE / 2, tool.radius * TILE, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // ---------- Input / herramientas ----------
+    let mouseX = -1, mouseY = -1, mouseDown = false;
+    const TOOLS = [
+      { id: 'inspect', name: 'Inspeccionar', icon: '🔍', radius: 0 },
+      { id: 't_grass', name: 'Terraformar hierba', icon: '🌿', radius: 3, paint: T.GRASS },
+      { id: 't_water', name: 'Terraformar agua', icon: '💧', radius: 3, paint: T.WATER },
+      { id: 't_mountain', name: 'Terraformar roca', icon: '⛰️', radius: 3, paint: T.MOUNTAIN },
+      { id: 'spawn_life', name: 'Sembrar vida', icon: '🦠', radius: 1 },
+      { id: 'fire', name: 'Fuego', icon: '🔥', radius: 2 },
+      { id: 'rain', name: 'Lluvia fértil', icon: '🌧️', radius: 4 },
+      { id: 'plague', name: 'Patógeno', icon: '☠️', radius: 3 },
+    ];
+    let activeTool = 'inspect';
+
+    canvas.addEventListener('mousemove', ev => {
+      const r = canvas.getBoundingClientRect();
+      mouseX = (ev.clientX - r.left) * (canvas.width / r.width);
+      mouseY = (ev.clientY - r.top) * (canvas.height / r.height);
+      if (mouseDown && activeTool !== 'inspect') applyTool();
+    });
+    canvas.addEventListener('mouseleave', () => { mouseX = -1; mouseY = -1; });
+    canvas.addEventListener('mousedown', () => { mouseDown = true; applyTool(); });
+    canvas.addEventListener('mouseup', () => { mouseDown = false; });
+
+    function applyTool() {
+      if (mouseX < 0 || mouseY < 0) return;
+      const tx = Math.floor(mouseX / TILE);
+      const ty = Math.floor(mouseY / TILE);
+      if (tx < 0 || ty < 0 || tx >= world.W || ty >= world.H) return;
+      const tool = TOOLS.find(t => t.id === activeTool);
+      if (!tool) return;
+
+      if (activeTool === 'inspect') {
+        const tile = indexTile(tx, ty);
+        log(`Tile (${tx},${ty}): ${TERRAIN_NAME[tile.t]} · comida ${tile.food.toFixed(1)}`);
+        const ent = entities.find(e => Math.hypot(e.x - tx - 0.5, e.y - ty - 0.5) < 1);
+        if (ent) {
+          const f = getFaction(ent.faction);
+          log(`Ser #${ent.id} (${f.name}) · HP ${ent.hp.toFixed(0)} · hambre ${ent.hunger.toFixed(0)}`);
+        }
+        return;
+      }
+      if (tool.paint !== undefined) {
+        paintTiles(tx, ty, tool.radius, tool.paint);
+        return;
+      }
+      if (activeTool === 'spawn_life') {
+        let f = factions.find(x => !x.extinct);
+        if (!f) f = makeFaction('Primigenios');
+        let walkableCount = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const ix = tx + dx, iy = ty + dy;
+          if (ix < 0 || iy < 0 || ix >= world.W || iy >= world.H) continue;
+          if (WALKABLE(indexTile(ix, iy).t)) walkableCount++;
+        }
+        if (walkableCount >= 4) spawnEntity(tx + 0.5, ty + 0.5, f.id);
+        return;
+      }
+      if (activeTool === 'fire') {
+        for (const e of entities) {
+          if (Math.hypot(e.x - tx, e.y - ty) <= tool.radius) e.hp -= 25;
+        }
+        paintTiles(tx, ty, tool.radius, T.SAND);
+        return;
+      }
+      if (activeTool === 'rain') {
+        for (let dy = -tool.radius; dy <= tool.radius; dy++) {
+          for (let dx = -tool.radius; dx <= tool.radius; dx++) {
+            if (Math.hypot(dx, dy) > tool.radius) continue;
+            const ix = tx + dx, iy = ty + dy;
+            if (ix < 0 || iy < 0 || ix >= world.W || iy >= world.H) continue;
+            const t = indexTile(ix, iy);
+            if (WALKABLE(t.t)) t.food = Math.min(100, t.food + 5);
+          }
+        }
+        return;
+      }
+      if (activeTool === 'plague') {
+        for (const e of entities) {
+          if (Math.hypot(e.x - tx, e.y - ty) <= tool.radius) {
+            e.hp -= 12;
+            e.hunger = Math.min(100, e.hunger + 20);
+          }
+        }
+        return;
+      }
+    }
+
+    function paintTiles(cx, cy, radius, type) {
+      for (let dy = -radius; dy <= radius; dy++) {
+        for (let dx = -radius; dx <= radius; dx++) {
+          if (Math.hypot(dx, dy) > radius) continue;
+          const ix = cx + dx, iy = cy + dy;
+          if (ix < 0 || iy < 0 || ix >= world.W || iy >= world.H) continue;
+          const t = indexTile(ix, iy);
+          t.t = type;
+          t.food = TERRAIN_FOOD[type] * 20;
+        }
+      }
+    }
+
+    // ---------- Investigación ----------
+    const SKILLS = [
+      { id: 'root', name: 'Placa Base', desc: 'Terraformar básico.', cost: 0, requires: [], unlocks: ['t_grass'] },
+      { id: 'water', name: 'Ciclo del agua', desc: 'Terraformar agua.', cost: 40, requires: ['root'], unlocks: ['t_water'] },
+      { id: 'mountain', name: 'Tectónica', desc: 'Terraformar roca.', cost: 70, requires: ['water'], unlocks: ['t_mountain'] },
+      { id: 'life', name: 'Sopa Primordial', desc: 'Sembrar vida.', cost: 30, requires: ['root'], unlocks: ['spawn_life'] },
+      { id: 'fire', name: 'Combustión', desc: 'Fuego.', cost: 90, requires: ['life'], unlocks: ['fire'] },
+      { id: 'rain', name: 'Atmósfera húmeda', desc: 'Lluvia fértil.', cost: 120, requires: ['water'], unlocks: ['rain'] },
+      { id: 'plague', name: 'Patógenos', desc: 'Plaga.', cost: 180, requires: ['fire'], unlocks: ['plague'] },
+      { id: 'evo', name: 'Evolución dirigida', desc: '+25% velocidad de los seres.', cost: 220, requires: ['life'], passive: 'speed' },
+      { id: 'social', name: 'Dinámica social', desc: 'Asentamientos más fáciles.', cost: 260, requires: ['life'], passive: 'social' },
+      { id: 'tech', name: 'Sendero tecnológico', desc: '+50% investigación global.', cost: 320, requires: ['social'], passive: 'tech' },
+    ];
+
+    function initSkills() {
+      player.skills = { root: true };
+      player.unlockedTools = new Set(['inspect', 't_grass']);
+    }
+
+    function canBuySkill(s) {
+      if (player.skills[s.id]) return false;
+      if (player.research < s.cost) return false;
+      for (const r of s.requires) if (!player.skills[r]) return false;
+      return true;
+    }
+    function buySkill(s) {
+      if (!canBuySkill(s)) return;
+      player.research -= s.cost;
+      player.skills[s.id] = true;
+      if (s.unlocks) for (const t of s.unlocks) player.unlockedTools.add(t);
+      if (s.passive === 'speed') for (const e of entities) e.speed *= 1.25;
+      if (s.passive === 'social') CFG.SETTLEMENT_MIN_POP = Math.max(2, CFG.SETTLEMENT_MIN_POP - 2);
+      if (s.passive === 'tech') CFG.RESEARCH_PER_CREATURE *= 1.5;
+      log(`🔬 Investigación desbloqueada: ${s.name}`);
+      buildTools();
+      updateSkills();
+    }
+
+    // ---------- UI ----------
+    const el = id => document.getElementById(id);
+    const logLines = [];
+    function log(msg) {
+      logLines.unshift(`[${Math.floor(world?.age || 0)}] ${msg}`);
+      if (logLines.length > 10) logLines.pop();
+      const c = el('log');
+      if (c) c.innerHTML = logLines.map(l => `<div>&gt; ${l}</div>`).join('');
+    }
+
+    // --- Herramientas: construir / actualizar ---
+    function buildTools() {
+      const c = el('tools');
+      c.innerHTML = '';
+      for (const t of TOOLS) {
+        if (!player.unlockedTools.has(t.id)) continue;
+        const div = document.createElement('div');
+        div.className = 'tool' + (activeTool === t.id ? ' active' : '');
+        div.dataset.toolId = t.id;
+        div.innerHTML = `<span class="icon">${t.icon}</span><span>${t.name}</span>`;
+        div.onclick = () => { activeTool = t.id; updateTools(); };
+        c.appendChild(div);
+      }
+    }
+    function updateTools() {
+      const c = el('tools');
+      for (const div of c.children) {
+        div.classList.toggle('active', div.dataset.toolId === activeTool);
+      }
+    }
+
+    // --- Skills: construir / actualizar ---
+    function buildSkills() {
+      const c = el('skills');
+      c.innerHTML = '';
+      for (const s of SKILLS) {
+        const div = document.createElement('div');
+        div.className = 'skill';
+        div.dataset.skillId = s.id;
+        div.innerHTML = `
+      <div class="name">${s.name}</div>
+      <div class="desc">${s.desc}</div>
+      <div class="cost">${s.cost} RP</div>
+    `;
+        div.onclick = () => {
+          const skill = SKILLS.find(x => x.id === s.id);
+          if (skill && canBuySkill(skill)) buySkill(skill);
+        };
+        c.appendChild(div);
+      }
+      updateSkills();
+    }
+    function updateSkills() {
+      const c = el('skills');
+      for (const div of c.children) {
+        const s = SKILLS.find(x => x.id === div.dataset.skillId);
+        if (!s) continue;
+        const owned = !!player.skills[s.id];
+        const buyable = canBuySkill(s);
+        div.classList.toggle('owned', owned);
+        div.classList.toggle('locked', !owned && !buyable);
+        const costEl = div.querySelector('.cost');
+        if (costEl) costEl.style.display = owned ? 'none' : '';
+      }
+    }
+
+    function updateTopbar() {
+      el('pop').textContent = entities.length;
+      el('faction-count').textContent = factions.filter(f => !f.extinct).length;
+      el('settlement-count').textContent = settlements.length;
+      el('research').textContent = Math.floor(player?.research || 0);
+      el('world-age').textContent = Math.floor(world?.age || 0);
+    }
+
+    function buildSpeedRow() {
+      const c = el('speed-row');
+      c.innerHTML = '';
+      const labels = ['⏸', '▶', '▶▶', '▶▶▶'];
+      for (let i = 0; i < SPEEDS.length; i++) {
+        const b = document.createElement('button');
+        b.textContent = labels[i];
+        if (i === speedIndex) b.classList.add('active');
+        b.onclick = () => { speedIndex = i; buildSpeedRow(); };
+        c.appendChild(b);
+      }
+    }
+
+    el('btn-new-world').onclick = () => {
+      if (!confirm('¿Crear un nuevo mundo? Se perderá el actual.')) return;
+      newGame();
+    };
+    el('btn-clear-save').onclick = () => {
+      if (!confirm('¿Borrar la partida guardada?')) return;
+      localStorage.removeItem(SAVE_KEY);
+      location.reload();
+    };
+
+    // ---------- Guardado ----------
+    const SAVE_KEY = 'petri_worlds_v1';
+    function saveGame() {
+      try {
+        const data = {
+          world, entities, factions, settlements,
+          player: {
+            research: player.research,
+            skills: player.skills,
+            unlockedTools: [...player.unlockedTools],
+          },
+          version: 1,
+        };
+        localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+      } catch (e) { }
+    }
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return false;
+        const d = JSON.parse(raw);
+        world = d.world;
+        entities = d.entities || [];
+        factions = d.factions || [];
+        settlements = d.settlements || [];
+        player = d.player || { research: 50, skills: { root: true }, unlockedTools: ['inspect', 't_grass'] };
+        player.unlockedTools = new Set(player.unlockedTools || []);
+        if (!player.skills) player.skills = { root: true };
+        nextEntityId = entities.reduce((m, e) => Math.max(m, e.id), 0) + 1;
+        nextFactionId = factions.reduce((m, f) => Math.max(m, f.id), 0) + 1;
+        return true;
+      } catch (e) { return false; }
+    }
+
+    // ---------- Nueva partida ----------
+    function newGame() {
+      const seed = Math.floor(Math.random() * 99999);
+      generateWorld(seed);
+      entities = []; factions = []; settlements = [];
+      nextEntityId = 1; nextFactionId = 1;
+      player = { research: 50, skills: {}, unlockedTools: new Set() };
+      CFG.SETTLEMENT_MIN_POP = 4;
+      CFG.RESEARCH_PER_CREATURE = 0.02;
+      initSkills();
+
+      // Facciones iniciales
+      const f1 = makeFaction('Primigenios');
+      const f2 = makeFaction('Simbiontes');
+      setRelation(f1.id, f2.id, 20);
+
+      // Sembrar vida
+      let spawned = 0;
+      for (let i = 0; i < 400 && spawned < 8; i++) {
+        const x = Math.floor(Math.random() * world.W);
+        const y = Math.floor(Math.random() * world.H);
+        const t = indexTile(x, y);
+        if (WALKABLE(t.t) && t.t !== T.SAND) {
+          const fac = spawned < 4 ? f1.id : f2.id;
+          if (spawnEntity(x + 0.5, y + 0.5, fac)) spawned++;
+        }
+      }
+
+      resizeCanvas();
+      buildTools();
+      buildSkills();
+      buildSpeedRow();
+      updateTopbar();
+      logLines.length = 0;
+      log('🧫 Nuevo mundo creado.');
+      log(`Facciones iniciales: ${f1.name}, ${f2.name}.`);
+      saveGame();
+    }
+
+    // ---------- Bootstrap ----------
+    if (!loadGame()) newGame();
+    else {
+      resizeCanvas();
+      buildTools();
+      buildSkills();
+      buildSpeedRow();
+      updateTopbar();
+      log('Partida cargada.');
+    }
+
+    setInterval(() => {
+      updateTopbar();
+      updateSkills();
+    }, 250);
+
+    setInterval(saveGame, 15000);
+    window.addEventListener('beforeunload', saveGame);
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+
+</html>
