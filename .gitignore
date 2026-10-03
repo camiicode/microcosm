@@ -9,3 +9,7 @@ dist/
 .env
 .env.local
 coverage/
+.freebuff/
+*.tsbuildinfo
+.vite/
+.cache/
