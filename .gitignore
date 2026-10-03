@@ -1,19 +1,11 @@
-# Project files
 node_modules/
 dist/
+*.local
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
 *.log
 .env
-.env.*
-
-# Local tool metadata
-.freebuff/
-
-# Editor
-.vscode/
-.idea/
-
-# TypeScript
-*.tsbuildinfo
-
-# Generated builds (note: `dist` is gitignored, but for itch.io deployment it must be zipped)
-production-build/
+.env.local
+coverage/
