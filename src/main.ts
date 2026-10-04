@@ -1,6 +1,6 @@
 import './styles/main.css';
 import type { GameState } from './core/state';
-import { TILE_SIZE } from './core/config';
+import { TILE_SIZE, SIM_TICK_MS } from './core/config';
 import { generateWorld } from './world/generator';
 import { startLoop } from './core/loop';
 import { renderWorld, resizeCanvas, type RenderTarget } from './render/canvas';
@@ -122,48 +122,51 @@ resizeCanvas(target, state.world.W, state.world.H, TILE_SIZE);
 
 // --- Render loop --------------------------------------------
 
-startLoop(() => {
-  // P006 wander — placeholder until the AI tick is wired.
-  for (const e of state.entities) {
-    const hasTarget = e.tx !== null && e.ty !== null;
-    const reached =
-      hasTarget &&
-      Math.hypot((e.tx as number) - e.x, (e.ty as number) - e.y) < 0.1;
+startLoop({
+  step: () => {
+    // P006 wander — placeholder until the AI tick is wired.
+    for (const e of state.entities) {
+      const hasTarget = e.tx !== null && e.ty !== null;
+      const reached =
+        hasTarget &&
+        Math.hypot((e.tx as number) - e.x, (e.ty as number) - e.y) < 0.1;
 
-    if (!hasTarget || reached) {
-      // Pick a new target: walkable tile within 3 tiles.
-      const rand = mulberry32((e.id * 7919) ^ Math.floor(e.x * 100));
-      let tries = 0;
-      while (tries < 8) {
-        const dx = Math.floor((rand() - 0.5) * 6);
-        const dy = Math.floor((rand() - 0.5) * 6);
-        const nx = Math.floor(e.x) + dx;
-        const ny = Math.floor(e.y) + dy;
-        if (nx < 0 || ny < 0 || nx >= state.world.W || ny >= state.world.H) {
+      if (!hasTarget || reached) {
+        // Pick a new target: walkable tile within 3 tiles.
+        const rand = mulberry32((e.id * 7919) ^ Math.floor(e.x * 100));
+        let tries = 0;
+        while (tries < 8) {
+          const dx = Math.floor((rand() - 0.5) * 6);
+          const dy = Math.floor((rand() - 0.5) * 6);
+          const nx = Math.floor(e.x) + dx;
+          const ny = Math.floor(e.y) + dy;
+          if (nx < 0 || ny < 0 || nx >= state.world.W || ny >= state.world.H) {
+            tries++;
+            continue;
+          }
+          const t = state.world.tiles[ny * state.world.W + nx];
+          if (t && t.t !== 'WATER') {
+            e.tx = nx + 0.5;
+            e.ty = ny + 0.5;
+            break;
+          }
           tries++;
-          continue;
         }
-        const t = state.world.tiles[ny * state.world.W + nx];
-        if (t && t.t !== 'WATER') {
-          e.tx = nx + 0.5;
-          e.ty = ny + 0.5;
-          break;
+      }
+
+      if (e.tx !== null && e.ty !== null) {
+        const dx = e.tx - e.x;
+        const dy = e.ty - e.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 0.01) {
+          const step = e.speed * (SIM_TICK_MS / 1000); // tiles per fixed tick
+          e.x += (dx / d) * step;
+          e.y += (dy / d) * step;
         }
-        tries++;
       }
     }
-
-    if (e.tx !== null && e.ty !== null) {
-      const dx = e.tx - e.x;
-      const dy = e.ty - e.y;
-      const d = Math.hypot(dx, dy);
-      if (d > 0.01) {
-        const step = e.speed * 0.016; // approx 60fps frame
-        e.x += (dx / d) * step;
-        e.y += (dy / d) * step;
-      }
-    }
-  }
-
-  renderWorld(state, target);
+  },
+  render: () => {
+    renderWorld(state, target);
+  },
 });
