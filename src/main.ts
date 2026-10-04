@@ -7,7 +7,7 @@ import { renderWorld, resizeCanvas, type RenderTarget } from './render/canvas';
 import { mulberry32 } from './core/rng';
 import { makeFaction } from './sim/faction';
 import { spawnEntity } from './sim/entity';
-import { updateTopbar } from './ui/topbar';
+import { updateTopbar, setActiveSpeed } from './ui/topbar';
 
 console.log('Microcosm boot OK');
 
@@ -40,6 +40,13 @@ const state: GameState = {
 };
 
 let simYear = 0;
+
+let speedIndex = 1;
+
+function currentSpeed(): number {
+  const speeds = [0, 1, 3, 10];
+  return speeds[speedIndex] ?? 1;
+}
 
 /** Hunger gained per simulation second. */
 const HUNGER_RATE = 4;
@@ -146,6 +153,8 @@ console.log('Entities spawned:', state.entities.length);
 resizeCanvas(target, state.world.W, state.world.H, TILE_SIZE);
 
 // --- Render loop --------------------------------------------
+
+setActiveSpeed(currentSpeed());
 
 startLoop({
   step: () => {
@@ -288,4 +297,13 @@ startLoop({
     updateTopbar(state, simYear);
     renderWorld(state, target);
   },
+  getSpeedMultiplier: () => currentSpeed(),
+});
+
+document.querySelectorAll<HTMLButtonElement>('#topbar .speed-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const v = Number(btn.dataset.speed);
+    speedIndex = v === 0 ? 0 : v === 1 ? 1 : v === 3 ? 2 : 3;
+    setActiveSpeed(currentSpeed());
+  });
 });

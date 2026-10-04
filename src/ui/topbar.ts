@@ -18,6 +18,14 @@ export function updateTopbar(state: GameState, year: number): void {
   setIfChanged('stat-rp', String(Math.floor(state.player.research)));
 }
 
+export function setActiveSpeed(speed: number): void {
+  const buttons = document.querySelectorAll<HTMLButtonElement>('#topbar .speed-btn');
+  buttons.forEach((b) => {
+    const value = Number(b.dataset.speed);
+    b.classList.toggle('active', value === speed);
+  });
+}
+
 function totalFood(state: GameState): number {
   let sum = 0;
   for (const t of state.world.tiles) {

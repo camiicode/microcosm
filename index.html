@@ -8,10 +8,16 @@
   <body>
     <div id="app">
       <header id="topbar">
-        <div id="stat-year">0</div>
-        <div id="stat-pop">0</div>
-        <div id="stat-food">0</div>
-        <div id="stat-rp">0</div>
+        <div class="stat"><span class="label">Año</span><span id="stat-year">0</span></div>
+        <div class="stat"><span class="label">Población</span><span id="stat-pop">0</span></div>
+        <div class="stat"><span class="label">Comida</span><span id="stat-food">0</span></div>
+        <div class="stat"><span class="label">RP</span><span id="stat-rp">0</span></div>
+        <div class="speed-group">
+          <button class="speed-btn" data-speed="0" type="button">⏸</button>
+          <button class="speed-btn" data-speed="1" type="button">1×</button>
+          <button class="speed-btn" data-speed="3" type="button">3×</button>
+          <button class="speed-btn" data-speed="10" type="button">10×</button>
+        </div>
       </header>
       <aside id="left-sidebar"></aside>
       <main id="world">

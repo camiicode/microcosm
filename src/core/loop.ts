@@ -18,6 +18,7 @@ const MAX_STEPS_PER_FRAME = 50;
 export interface LoopCallbacks {
   step: () => void;
   render: (alpha: number) => void;
+  getSpeedMultiplier: () => number;
 }
 
 export function startLoop(callbacks: LoopCallbacks): () => void {
@@ -28,7 +29,7 @@ export function startLoop(callbacks: LoopCallbacks): () => void {
   const frame = (now: number): void => {
     const delta = Math.min(now - lastTime, MAX_FRAME_DELTA_MS);
     lastTime = now;
-    accumulator += delta;
+    accumulator += delta * callbacks.getSpeedMultiplier();
 
     let steps = 0;
     while (accumulator >= SIM_TICK_MS && steps < MAX_STEPS_PER_FRAME) {
