@@ -161,15 +161,25 @@ startLoop({
         const cy = Math.floor(e.y);
         let bestX = -1;
         let bestY = -1;
-        let bestFood = 0;
+        let bestScore = -Infinity;
         for (let dy = -4; dy <= 4; dy++) {
           for (let dx = -4; dx <= 4; dx++) {
             const ix = cx + dx;
             const iy = cy + dy;
             if (ix < 0 || iy < 0 || ix >= state.world.W || iy >= state.world.H) continue;
             const t = state.world.tiles[iy * state.world.W + ix];
-            if (t && t.food > bestFood && t.t !== 'WATER') {
-              bestFood = t.food;
+            if (!t || t.t === 'WATER') continue;
+            if (t.food <= 0.1) continue;
+            // Per-creature score: base food minus distance penalty,
+            // plus a deterministic per-(creature,tile) tiebreak so
+            // two creatures standing on the same tile pick
+            // different targets.
+            const dist = Math.hypot(dx, dy);
+            const tiebreak = ((e.id * 2654435761) ^ (ix * 73856093) ^ (iy * 19349663)) >>> 0;
+            const tieValue = (tiebreak % 1000) / 1000; // [0,1)
+            const score = t.food - dist * 2 + tieValue * 0.5;
+            if (score > bestScore) {
+              bestScore = score;
               bestX = ix;
               bestY = iy;
             }
