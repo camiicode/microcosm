@@ -1,4 +1,4 @@
-import { CFG } from '../core/config';
+import { SETTLEMENT_RADIUS, SETTLEMENT_MIN_POP } from '../core/config';
 import type { Entity, Settlement, WorldState } from '../core/state';
 
 export function createSettlement(
@@ -37,13 +37,13 @@ export function updateSettlements(
     const groups = new Map<string, Entity[]>();
 
     for (const e of entities) {
-      const key = `${e.faction}:${Math.floor(e.x / CFG.SETTLEMENT_RADIUS)},${Math.floor(e.y / CFG.SETTLEMENT_RADIUS)}`;
+      const key = `${e.faction}:${Math.floor(e.x / SETTLEMENT_RADIUS)},${Math.floor(e.y / SETTLEMENT_RADIUS)}`;
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key)!.push(e);
     }
 
     for (const list of groups.values()) {
-      if (list.length < CFG.SETTLEMENT_MIN_POP) continue;
+      if (list.length < SETTLEMENT_MIN_POP) continue;
 
       const entity = list[0];
       if (!entity) continue;

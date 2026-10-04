@@ -1,5 +1,6 @@
 import type { GameState } from '../core/state';
-import { TERRAIN_COLOR } from '../core/config';
+import { TERRAIN_COLOR } from '../world/terrain';
+
 
 const TERRAIN_INDEX = (t: string): number => {
   if (t === 'WATER') return 0;

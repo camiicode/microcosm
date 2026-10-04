@@ -1,4 +1,5 @@
-import { CFG, WALKABLE, TERRAIN_SPEED } from '../core/config';
+import { tileSpeed, isWalkable } from '../world/terrain';
+import { RESEARCH_PER_CREATURE } from '../core/config';
 import { findNearestEntity, tileAt, spawnEntity } from './entity';
 import type { Entity, Faction, WorldState } from '../core/state';
 
@@ -102,7 +103,7 @@ export function aiTick(
   }
 
   // Research points accrual.
-  if (player) player.research += CFG.RESEARCH_PER_CREATURE * dt;
+  if (player) player.research += RESEARCH_PER_CREATURE * dt;
 
   return children;
 }
@@ -120,9 +121,7 @@ export function moveEntity(
   if (dist < 0.08) return;
 
   const tile = tileAt(world, e.x, e.y);
-  const terrainSpeed = tile
-    ? TERRAIN_SPEED[tile.t === 'WATER' ? 0 : tile.t === 'SAND' ? 1 : tile.t === 'GRASS' ? 2 : tile.t === 'FOREST' ? 3 : tile.t === 'MOUNTAIN' ? 4 : 5]
-    : 1;
+  const terrainSpeed = tile ? tileSpeed(tile.t) : 1;
   const step = e.speed * terrainSpeed * dt;
 
   const nx = e.x + (dx / dist) * step;
@@ -135,7 +134,7 @@ export function moveEntity(
     return;
   }
 
-  const blocked = tileAt(world, nx, ny) && !WALKABLE(tileAt(world, nx, ny)!.t);
+  const blocked = tileAt(world, nx, ny) && !isWalkable(tileAt(world, nx, ny)!.t);
   if (blocked) {
     e.tx = null;
     e.ty = null;
@@ -159,7 +158,7 @@ function randomWalkableNear(
     const y = Math.floor(cy + Math.sin(a) * r);
     if (x < 0 || y < 0 || x >= world.W || y >= world.H) continue;
     const tile = tileAt(world, x + 0.5, y + 0.5);
-    if (tile && WALKABLE(tile.t)) return { x: x + 0.5, y: y + 0.5 };
+    if (tile && isWalkable(tile.t)) return { x: x + 0.5, y: y + 0.5 };
   }
   return { x: cx, y: cy };
 }

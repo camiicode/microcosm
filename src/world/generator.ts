@@ -1,4 +1,4 @@
-import { CFG } from '../core/config';
+import { GRID_W, GRID_H } from '../core/config';
 import { classifyTerrain, tileFood } from './terrain';
 import { fbm } from './noise';
 import type { Tile, WorldState } from '../core/state';
@@ -11,7 +11,7 @@ export interface GenerateOptions {
 }
 
 export function generateWorld(options: GenerateOptions): WorldState {
-  const { seed, w = CFG.W, h = CFG.H, islandScale = 2 } = options;
+  const { seed, w = GRID_W, h = GRID_H, islandScale = 2 } = options;
   const tiles: Tile[] = new Array(w * h);
 
   for (let y = 0; y < h; y++) {

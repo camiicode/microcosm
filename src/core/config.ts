@@ -31,6 +31,11 @@ export const SPEEDS: readonly number[] = [0, 1, 3, 10];
 export const WORLD_WIDTH = 100;
 export const WORLD_HEIGHT = 100;
 
+export const GRID_W = 100;
+export const GRID_H = 100;
+
+/** World width / height alias (prototype compatibility). */
+
 /** Render tile size in logical pixels. */
 export const TILE_SIZE = 6;
 
@@ -42,6 +47,9 @@ export const SETTLEMENT_RADIUS = 5;
 
 // --- AI ------------------------------------------------------
 // (docs/GDD.md §13.2)
+
+/** AI tick length in sim seconds (docs/GDD.md §13.2). */
+export const AI_TICK = 0.4;
 
 /** Hunger value at which a creature enters SEEK_FOOD. */
 export const AI_HUNGER_THRESHOLD = 55;

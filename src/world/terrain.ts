@@ -1,5 +1,43 @@
 import type { TerrainType } from '../core/state';
-import { TERRAIN_FOOD, TERRAIN_TYPES } from '../core/config';
+
+export const TERRAIN_TYPES = ['WATER', 'SAND', 'GRASS', 'FOREST', 'MOUNTAIN', 'SNOW'] as const;
+
+export const TERRAIN_FOOD = [0, 0, 12, 18, 4, 0, 0] as const;
+
+/** Terrain fill colors (same palette as the archived prototype). */
+export const TERRAIN_COLOR = [
+  '#1e3a5f', // WATER
+  '#c9b56a', // SAND
+  '#4f8a3a', // GRASS
+  '#2d5a2d', // FOREST
+  '#6a6a6a', // MOUNTAIN
+  '#e8e8e8', // SNOW
+] as const;
+
+
+/** Whether a tile type is walkable (terrain content, not balance). */
+export const WALKABLE: readonly TerrainType[] = [
+  'SAND', 'GRASS', 'FOREST', 'MOUNTAIN',
+];
+
+/** Speed multiplier per terrain type (terrain content, not balance). */
+export const TERRAIN_SPEED: readonly number[] = [
+  0.6, // WATER
+  1.0, // SAND
+  1.0, // GRASS
+  0.8, // FOREST
+  0.5, // MOUNTAIN
+  1.0, // SNOW
+];
+
+export function isWalkable(type: TerrainType): boolean {
+  return (TERRAIN_TYPES as readonly string[]).indexOf(type) !== -1 && (WALKABLE as readonly string[]).indexOf(type) !== -1;
+}
+
+export function tileSpeed(type: TerrainType): number {
+  const idx = (TERRAIN_TYPES as readonly string[]).indexOf(type);
+  return idx >= 0 ? TERRAIN_SPEED[idx] ?? 1 : 1;
+}
 
 export function classifyTerrain(height: number): TerrainType {
   if (height < 0.3) return 'WATER';
@@ -11,6 +49,6 @@ export function classifyTerrain(height: number): TerrainType {
 }
 
 export function tileFood(type: TerrainType): number {
-  const idx = TERRAIN_TYPES.indexOf(type);
+  const idx = (TERRAIN_TYPES as readonly string[]).indexOf(type);
   return idx >= 0 ? TERRAIN_FOOD[idx] ?? 0 : 0;
 }

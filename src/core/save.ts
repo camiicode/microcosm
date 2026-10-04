@@ -1,6 +1,6 @@
 import type { GameState } from './state';
+import { SAVE_KEY } from './config';
 
-export const SAVE_KEY = 'microcosm_v1';
 
 export function saveGame(state: GameState): boolean {
   try {

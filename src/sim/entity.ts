@@ -1,5 +1,7 @@
-import { CFG, WALKABLE, indexWorld } from '../core/config';
-import type { Entity, Faction, Tile, WorldState } from '../core/state';
+import { isWalkable } from "../world/terrain";
+import { indexWorld } from "../world/grid";
+import { GRID_W, GRID_H, AI_TICK, MAX_ENTITIES } from "../core/config";
+import type { Entity, Faction, Tile, WorldState } from "../core/state";
 
 export interface NearestResult {
   entity: Entity;
@@ -15,14 +17,14 @@ export function spawnEntity(
   nextEntityId: number,
   factions: Faction[],
 ): Entity[] {
-  if (entities.length >= CFG.MAX_ENTITIES) return [];
+  if (entities.length >= MAX_ENTITIES) return [];
 
   const ix = Math.floor(x);
   const iy = Math.floor(y);
-  if (ix < 0 || iy < 0 || ix >= CFG.W || iy >= CFG.H) return [];
+  if (ix < 0 || iy < 0 || ix >= GRID_W || iy >= GRID_H) return [];
 
   const tile = world.tiles[indexWorld(iy, ix, world.W)];
-  if (!tile || !WALKABLE(tile.t)) return [];
+  if (!tile || !isWalkable(tile.t)) return [];
 
   const faction = factionsById(factionId, factions);
   if (!faction || faction.extinct) return [];
@@ -39,7 +41,7 @@ export function spawnEntity(
     hunger: 50,
     age: 0,
     state: 'WANDER',
-    aiCd: Math.random() * CFG.AI_TICK,
+    aiCd: Math.random() * AI_TICK,
     target: null,
     speed: 1.5,
   };
@@ -79,3 +81,4 @@ export function tileAt(world: WorldState, x: number, y: number): Tile | null {
 function factionsById(factionId: number, factions: Faction[]): { id: number; extinct: boolean } | undefined {
   return factions.find((f) => f.id === factionId);
 }
+
