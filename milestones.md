@@ -1,100 +1,87 @@
-Roadmap de desarrollo por fases
+# Roadmap de desarrollo por fases
+
 Acá va la propuesta de fases. Cada fase se convierte en uno o más prompts para agentes.
 
-Fase 0 — Bootstrap y documentación
-Inicializar repo, stack, estructura.
+## Fase 0 — Bootstrap y documentación
 
-Escribir GDD, ARCHITECTURE, ROADMAP, CONTRIBUTING, AGENT.
+- Inicializar repo, stack, estructura.
+- Escribir GDD, ARCHITECTURE, ROADMAP, CONTRIBUTING, AGENT.
+- Portar el prototipo a módulos TS.
 
-Portar el prototipo a módulos TS.
+**Entregable:** `npm run dev` funciona, el prototipo corre modular.
 
-Entregable: npm run dev funciona, el prototipo corre modular.
+## Fase 1 — Motor de simulación base
 
-Fase 1 — Motor de simulación base
-Refactor de la simulación con tipos fuertes.
+- Refactor de la simulación con tipos fuertes.
+- Sistema de entidades, facciones, tiles, recursos.
+- Loop principal con delta time y velocidades.
+- Sistema de guardado y carga con localStorage.
 
-Sistema de entidades, facciones, tiles, recursos.
+**Entregable:** simulación estable a 500-1000 criaturas sin lag.
 
-Loop principal con delta time y velocidades.
+## Fase 2 — Zoom, cámara y LOD
 
-Sistema de guardado y carga con localStorage.
+- Sistema de cámara con pan y zoom de 6 niveles.
+- LOD: criatura / grupo / masa continental.
+- Selección con click.
 
-Entregable: simulación estable a 500-1000 criaturas sin lag.
+**Entregable:** podés navegar un mapa 500x500 y ver los 3 niveles de detalle.
 
-Fase 2 — Zoom, cámara y LOD
-Sistema de cámara con pan y zoom de 6 niveles.
+## Fase 3 — IA profunda y facciones
 
-LOD: criatura / grupo / masa continental.
+- Máquina de estados ampliada (más roles, más comportamientos).
+- Pool de 10 arquetipos culturales.
+- Sistema de diplomacia, guerras, alianzas, migraciones.
+- Asentamientos con crecimiento.
 
-Selección con click.
+**Entregable:** facciones con identidad propia, guerras y tratados emergentes.
 
-Entregable: podés navegar un mapa 500x500 y ver los 3 niveles de detalle.
+## Fase 4 — Cartas de decisión
 
-Fase 3 — IA profunda y facciones
-Máquina de estados ampliada (más roles, más comportamientos).
+- Sistema de cartas con 3 opciones.
+- Triggers por era, por evento, por tiempo.
+- Consecuencias a corto y largo plazo.
+- Diario del científico.
 
-Pool de 10 arquetipos culturales.
+**Entregable:** 30 cartas funcionando, con consecuencias reales.
 
-Sistema de diplomacia, guerras, alianzas, migraciones.
+## Fase 5 — Eras y progresión
 
-Asentamientos con crecimiento.
+- Sistema de eras con hitos.
+- Árbol de investigación del jugador por era.
+- Herramientas bloqueadas/desbloqueadas.
 
-Entregable: facciones con identidad propia, guerras y tratados emergentes.
+**Entregable:** el juego progresa por eras hasta llegar a la Luna.
 
-Fase 4 — Cartas de decisión
-Sistema de cartas con 3 opciones.
+## Fase 6 — Meta-progresión y Dishes
 
-Triggers por era, por evento, por tiempo.
+- Sistema de Legado.
+- Desbloqueo y gestión de múltiples Dishes.
+- Simulación agregada de Dishes de fondo.
 
-Consecuencias a corto y largo plazo.
+**Entregable:** podés tener 2-3 Dishes corriendo.
 
-Diario del científico.
+## Fase 7 — Giro narrativo y final
 
-Entregable: 30 cartas funcionando, con consecuencias reales.
+- El descubrimiento cósmico.
+- Cinemática final (texto + transiciones).
+- Desbloqueo de modo Sandbox.
 
-Fase 5 — Eras y progresión
-Sistema de eras con hitos.
+**Entregable:** el juego tiene principio, medio y fin.
 
-Árbol de investigación del jugador por era.
+## Fase 8 — Balance y publicación
 
-Herramientas bloqueadas/desbloqueadas.
+- Ajuste de todas las palancas.
+- Performance.
+- Publicación en itch.io.
 
-Entregable: el juego progresa por eras hasta llegar a la Luna.
+**Entregable:** link público funcional.
 
-Fase 6 — Meta-progresión y Dishes
-Sistema de Legado.
+## Fase 9 — Post-lanzamiento
 
-Desbloqueo y gestión de múltiples Dishes.
+- Sonido y música (vos).
+- Sprites en Pixelorama (vos).
+- Dishes 2-6.
+- Feedback de jugadores.
 
-Simulación agregada de Dishes de fondo.
-
-Entregable: podés tener 2-3 Dishes corriendo.
-
-Fase 7 — Giro narrativo y final
-El descubrimiento cósmico.
-
-Cinemática final (texto + transiciones).
-
-Desbloqueo de modo Sandbox.
-
-Entregable: el juego tiene principio, medio y fin.
-
-Fase 8 — Balance y publicación
-Ajuste de todas las palancas.
-
-Performance.
-
-Publicación en itch.io.
-
-Entregable: link público funcional.
-
-Fase 9 — Post-lanzamiento
-Sonido y música (vos).
-
-Sprites en Pixelorama (vos).
-
-Dishes 2-6.
-
-Feedback de jugadores.
-
-Tiempo estimado: depende de cuánto trabajes por semana, pero Fases 0-3 son el corazón. Fases 4-8 son lo que hace el juego adictivo. Fase 9 es el "pulido infinito".
+**Tiempo estimado:** depende de cuánto trabajes por semana, pero Fases 0-3 son el corazón. Fases 4-8 son lo que hace el juego adictivo. Fase 9 es el "pulido infinito".
