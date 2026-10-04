@@ -1,6 +1,6 @@
 import './styles/main.css';
 import type { GameState } from './core/state';
-import { TILE_SIZE, SIM_TICK_MS } from './core/config';
+import { TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD } from './core/config';
 import { generateWorld } from './world/generator';
 import { startLoop } from './core/loop';
 import { renderWorld, resizeCanvas, type RenderTarget } from './render/canvas';
@@ -37,6 +37,18 @@ const state: GameState = {
   nextFactionId: 1,
   activeTool: 'inspect',
 };
+
+/** Hunger gained per simulation second. */
+const HUNGER_RATE = 4;
+
+/** HP lost per simulation second once hunger reaches 100. */
+const STARVATION_DAMAGE = 8;
+
+/** Food removed from a tile per second of eating. */
+const EAT_RATE = 2.5;
+
+/** Fraction of hunger restored per unit of food eaten. */
+const EAT_HUNGER_RELIEF = 8;
 
 // --- Spawn two factions ------------------------------------
 
@@ -124,46 +136,109 @@ resizeCanvas(target, state.world.W, state.world.H, TILE_SIZE);
 
 startLoop({
   step: () => {
-    // P006 wander — placeholder until the AI tick is wired.
-    for (const e of state.entities) {
-      const hasTarget = e.tx !== null && e.ty !== null;
-      const reached =
-        hasTarget &&
-        Math.hypot((e.tx as number) - e.x, (e.ty as number) - e.y) < 0.1;
+    const dt = SIM_TICK_MS / 1000;
 
-      if (!hasTarget || reached) {
-        // Pick a new target: walkable tile within 3 tiles.
-        const rand = mulberry32((e.id * 7919) ^ Math.floor(e.x * 100));
-        let tries = 0;
-        while (tries < 8) {
-          const dx = Math.floor((rand() - 0.5) * 6);
-          const dy = Math.floor((rand() - 0.5) * 6);
-          const nx = Math.floor(e.x) + dx;
-          const ny = Math.floor(e.y) + dy;
-          if (nx < 0 || ny < 0 || nx >= state.world.W || ny >= state.world.H) {
+    for (const e of state.entities) {
+      // ---- 1. Hunger rises every tick ----
+      e.hunger = Math.min(100, e.hunger + HUNGER_RATE * dt);
+
+      // ---- 2. Starvation: HP drains when hunger is maxed ----
+      if (e.hunger >= 100) {
+        e.hp -= STARVATION_DAMAGE * dt;
+        if (e.hp <= 0) continue; // will be filtered below
+      }
+
+      // ---- 3. Decide state ----
+      if (e.hunger > AI_HUNGER_THRESHOLD) {
+        e.state = 'SEEK_FOOD';
+      } else if (e.state === 'SEEK_FOOD') {
+        e.state = 'WANDER';
+      }
+
+      // ---- 4. Movement: SEEK_FOOD picks a food tile; WANDER keeps the old logic ----
+      if (e.state === 'SEEK_FOOD') {
+        const cx = Math.floor(e.x);
+        const cy = Math.floor(e.y);
+        let bestX = -1;
+        let bestY = -1;
+        let bestFood = 0;
+        for (let dy = -4; dy <= 4; dy++) {
+          for (let dx = -4; dx <= 4; dx++) {
+            const ix = cx + dx;
+            const iy = cy + dy;
+            if (ix < 0 || iy < 0 || ix >= state.world.W || iy >= state.world.H) continue;
+            const t = state.world.tiles[iy * state.world.W + ix];
+            if (t && t.food > bestFood && t.t !== 'WATER') {
+              bestFood = t.food;
+              bestX = ix;
+              bestY = iy;
+            }
+          }
+        }
+        if (bestX >= 0 && bestY >= 0) {
+          e.tx = bestX + 0.5;
+          e.ty = bestY + 0.5;
+        }
+      } else {
+        // Wander (unchanged from P007a-fix).
+        const hasTarget = e.tx !== null && e.ty !== null;
+        const reached =
+          hasTarget &&
+          Math.hypot((e.tx as number) - e.x, (e.ty as number) - e.y) < 0.1;
+        if (!hasTarget || reached) {
+          const rand = mulberry32((e.id * 7919) ^ Math.floor(e.x * 100));
+          let tries = 0;
+          while (tries < 8) {
+            const dx = Math.floor((rand() - 0.5) * 6);
+            const dy = Math.floor((rand() - 0.5) * 6);
+            const nx = Math.floor(e.x) + dx;
+            const ny = Math.floor(e.y) + dy;
+            if (nx < 0 || ny < 0 || nx >= state.world.W || ny >= state.world.H) {
+              tries++;
+              continue;
+            }
+            const t = state.world.tiles[ny * state.world.W + nx];
+            if (t && t.t !== 'WATER') {
+              e.tx = nx + 0.5;
+              e.ty = ny + 0.5;
+              break;
+            }
             tries++;
-            continue;
           }
-          const t = state.world.tiles[ny * state.world.W + nx];
-          if (t && t.t !== 'WATER') {
-            e.tx = nx + 0.5;
-            e.ty = ny + 0.5;
-            break;
-          }
-          tries++;
         }
       }
 
+      // ---- 5. Move toward target ----
       if (e.tx !== null && e.ty !== null) {
         const dx = e.tx - e.x;
         const dy = e.ty - e.y;
         const d = Math.hypot(dx, dy);
         if (d > 0.01) {
-          const step = e.speed * (SIM_TICK_MS / 1000); // tiles per fixed tick
-          e.x += (dx / d) * step;
-          e.y += (dy / d) * step;
+          const spd = e.speed * (SIM_TICK_MS / 1000);
+          e.x += (dx / d) * spd;
+          e.y += (dy / d) * spd;
         }
       }
+
+      // ---- 6. Eat if standing on a food tile ----
+      if (e.state === 'SEEK_FOOD' && e.hunger > 10) {
+        const tx = Math.floor(e.x);
+        const ty = Math.floor(e.y);
+        const tile = state.world.tiles[ty * state.world.W + tx];
+        if (tile && tile.food > 0.05) {
+          const eaten = Math.min(tile.food, EAT_RATE * dt);
+          tile.food -= eaten;
+          e.hunger = Math.max(0, e.hunger - eaten * EAT_HUNGER_RELIEF);
+          if (e.hunger <= 10) e.state = 'WANDER';
+        }
+      }
+    }
+
+    // ---- 7. Remove dead creatures ----
+    state.entities = state.entities.filter((e) => e.hp > 0);
+
+    if (state.entities.length === 0) {
+      console.warn('All creatures died. Reload to restart.');
     }
   },
   render: () => {
