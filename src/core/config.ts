@@ -1,51 +1,123 @@
-import type { TerrainType } from './state';
+// ============================================================
+// Microcosm — Balance and configuration constants.
+//
+// Every tunable value in the game lives here. No magic numbers
+// in src/world/, src/sim/, or src/render/ — if you need a
+// number, add it to this file and cite the GDD section that
+// justifies it. See docs/ARCHITECTURE.md §16 for the contract.
+// ============================================================
 
-export const CFG = {
-  W: 100,
-  H: 100,
-  TILE: 6,
-  MAX_ENTITIES: 700,
-  AI_TICK: 0.4,
-  FOOD_REGEN: 0.015,
-  RESEARCH_PER_CREATURE: 0.02,
-  SETTLEMENT_MIN_POP: 4,
-  SETTLEMENT_RADIUS: 5,
-} as const;
+// --- TIME ----------------------------------------------------
+// (docs/GDD.md §8.2, §8.3, §8.4; docs/ARCHITECTURE.md §16.2)
 
-export const TERRAIN_COLOR = [
-  '#1e3a5f', // WATER
-  '#c9b56a', // SAND
-  '#4f8a3a', // GRASS
-  '#2d5a2d', // FOREST
-  '#6a6a6a', // MOUNTAIN
-  '#e8e8e8', // SNOW
-] as const;
+export const SIM_TICK_MS = 100;
+export const AI_TICK_STEPS = 4;
+export const DILATION_FACTOR = 2;
 
-export const TERRAIN_NAME = [
-  'Agua',
-  'Arena',
-  'Hierba',
-  'Bosque',
-  'Montaña',
-  'Nieve',
-] as const;
-
-export const TERRAIN_FOOD = [0, 0.005, 0.03, 0.02, 0, 0] as const;
-export const TERRAIN_SPEED = [0, 1, 1, 0.7, 0.4, 0.5] as const;
-
-export const TERRAIN_TYPES: TerrainType[] = [
-  'WATER',
-  'SAND',
-  'GRASS',
-  'FOREST',
-  'MOUNTAIN',
-  'SNOW',
+/** Real seconds per simulation year, indexed by era (0..9).
+ *  Era order matches docs/GDD.md §9.1. */
+export const SECONDS_PER_YEAR: readonly number[] = [
+  2, 3, 5, 8, 8, 10, 12, 12, 12, 15,
 ];
 
-export const WALKABLE = (t: TerrainType): boolean => t !== 'WATER';
+/** Player speed tiers. 0 = paused. */
+export const SPEEDS: readonly number[] = [0, 1, 3, 10];
 
-export const SPEEDS = [0, 1, 3, 10] as const;
+// --- WORLD ---------------------------------------------------
+// (docs/GDD.md §10.1, §14.1)
 
-export function indexWorld(x: number, y: number, W: number): number {
-  return y * W + x;
-}
+/** Grid width and height in tiles. MVP value; design target is
+ *  500–1000 — see docs/GDD.md §10.1. */
+export const WORLD_WIDTH = 100;
+export const WORLD_HEIGHT = 100;
+
+/** Render tile size in logical pixels. */
+export const TILE_SIZE = 6;
+
+/** Creatures required to found a settlement (docs/GDD.md §14.1). */
+export const SETTLEMENT_MIN_POP = 4;
+
+/** Clustering radius in tiles for settlement detection. */
+export const SETTLEMENT_RADIUS = 5;
+
+// --- AI ------------------------------------------------------
+// (docs/GDD.md §13.2)
+
+/** Hunger value at which a creature enters SEEK_FOOD. */
+export const AI_HUNGER_THRESHOLD = 55;
+
+/** Entity-id modulus for staggering AI re-evaluations across
+ *  sim steps (docs/ARCHITECTURE.md §11.3). */
+export const AI_STAGGER = 4;
+
+// --- FACTION -------------------------------------------------
+// (docs/GDD.md §12.3)
+
+export const RELATION_MIN = -100;
+export const RELATION_MAX = 100;
+
+/** TBD — open question (docs/GDD.md §12.5, §29 #5).
+ *  Placeholder value for Phase 3 balance. */
+export const WAR_RELATION_THRESHOLD = -50;
+
+// --- COMBAT --------------------------------------------------
+// (docs/GDD.md §12.5)
+
+/** TBD — open question (docs/GDD.md §29).
+ *  Base damage per combat tick. Placeholder value. */
+export const FIGHT_DAMAGE_BASE = 6;
+
+// --- ECONOMY -------------------------------------------------
+// (docs/GDD.md §15.2, §15.3)
+
+/** Research Points generated per living creature per second. */
+export const RESEARCH_PER_CREATURE = 0.02;
+
+/** Research Points the player starts a run with. */
+export const STARTING_RP = 50;
+
+/** Base tile food regeneration per second (docs/GDD.md §15.3). */
+export const FOOD_REGEN_BASE = 0.015;
+
+/** Population ceiling for the MVP (design target: 1500 at Z3). */
+export const MAX_ENTITIES = 700;
+
+// --- CARDS ---------------------------------------------------
+// (docs/GDD.md §16.2)
+
+/** Simulation years between periodic card draws, indexed by
+ *  era (0..9). Canonical values for Normal difficulty; other
+ *  modes apply a multiplier (docs/GDD.md §21). */
+export const CARD_N_BY_ERA: readonly number[] = [
+  60, 50, 40, 35, 30, 25, 20, 15, 12, 10,
+];
+
+/** Hard cap on card draw frequency, in real seconds. */
+export const CARD_MIN_REAL_SECONDS = 30;
+
+// --- RENDER --------------------------------------------------
+// (docs/GDD.md §11.1, §24.1; docs/ARCHITECTURE.md §9.4)
+
+/** Detail-mode creature cap at Z3 (docs/GDD.md §24.1). */
+export const MAX_ENTITIES_Z3 = 1500;
+
+/** Frames between aggregate ticks of a background dish. */
+export const BACKGROUND_TICK_FRAMES = 60;
+
+// --- SAVE ----------------------------------------------------
+// (docs/GDD.md §24; docs/ARCHITECTURE.md §14)
+
+export const SAVE_INTERVAL_MS = 15000;
+export const SAVE_KEY = 'microcosm_v1';
+
+/** Ring-buffer cap for the event log (10 lines visible). */
+export const MAX_LOG_ENTRIES = 200;
+
+// --- OFFLINE -------------------------------------------------
+// (docs/GDD.md §8.5)
+
+/** Base offline progress cap in ms (24 hours). */
+export const OFFLINE_CAP_MS = 86_400_000;
+
+/** Offline simulation rate — no speed multiplier is applied. */
+export const OFFLINE_RATE = 1;
