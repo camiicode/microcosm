@@ -1,6 +1,6 @@
 import './styles/main.css';
 import type { GameState } from './core/state';
-import { TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD } from './core/config';
+import { TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD, FOOD_REGEN_BASE } from './core/config';
 import { generateWorld } from './world/generator';
 import { startLoop } from './core/loop';
 import { renderWorld, resizeCanvas, type RenderTarget } from './render/canvas';
@@ -49,6 +49,16 @@ const EAT_RATE = 2.5;
 
 /** Fraction of hunger restored per unit of food eaten. */
 const EAT_HUNGER_RELIEF = 8;
+
+/** Maximum food a tile can hold, by terrain type. */
+function terrainFoodMax(type: string): number {
+  if (type === 'GRASS') return 40;
+  if (type === 'FOREST') return 60;
+  if (type === 'SAND') return 8;
+  if (type === 'MOUNTAIN') return 0;
+  if (type === 'SNOW') return 0;
+  return 0;
+}
 
 // --- Spawn two factions ------------------------------------
 
@@ -136,6 +146,21 @@ resizeCanvas(target, state.world.W, state.world.H, TILE_SIZE);
 
 startLoop({
   step: () => {
+    // ---- 0. Regenerate tile food toward its terrain max ----
+    {
+      const dt = SIM_TICK_MS / 1000;
+      const { W, H, tiles } = state.world;
+      for (let i = 0; i < W * H; i++) {
+        const t = tiles[i];
+        if (!t) continue;
+        if (t.t === 'WATER') continue;
+        const maxFood = terrainFoodMax(t.t);
+        if (t.food >= maxFood) continue;
+        const regen = FOOD_REGEN_BASE * dt * (1 - t.food / maxFood);
+        t.food = Math.min(maxFood, t.food + regen);
+      }
+    }
+
     const dt = SIM_TICK_MS / 1000;
 
     for (const e of state.entities) {
