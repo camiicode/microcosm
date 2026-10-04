@@ -7,6 +7,7 @@ import { renderWorld, resizeCanvas, type RenderTarget } from './render/canvas';
 import { mulberry32 } from './core/rng';
 import { makeFaction } from './sim/faction';
 import { spawnEntity } from './sim/entity';
+import { updateTopbar } from './ui/topbar';
 
 console.log('Microcosm boot OK');
 
@@ -37,6 +38,8 @@ const state: GameState = {
   nextFactionId: 1,
   activeTool: 'inspect',
 };
+
+let simYear = 0;
 
 /** Hunger gained per simulation second. */
 const HUNGER_RATE = 4;
@@ -146,6 +149,11 @@ resizeCanvas(target, state.world.W, state.world.H, TILE_SIZE);
 
 startLoop({
   step: () => {
+    // Each fixed step advances the year by one real second of
+    // simulation time. For now, one year = one second of real
+    // time; era-based scaling comes later.
+    simYear += SIM_TICK_MS / 1000;
+
     // ---- 0. Regenerate tile food toward its terrain max ----
     {
       const dt = SIM_TICK_MS / 1000;
@@ -277,6 +285,7 @@ startLoop({
     }
   },
   render: () => {
+    updateTopbar(state, simYear);
     renderWorld(state, target);
   },
 });

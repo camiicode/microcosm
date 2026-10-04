@@ -85,3 +85,17 @@ body {
   font-family: 'Courier New', monospace;
   font-size: 13px;
 }
+
+/* Topbar stat slots */
+#topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 12px;
+  font-size: 13px;
+}
+#topbar > div {
+  display: flex;
+  gap: 4px;
+  color: var(--text);
+}
