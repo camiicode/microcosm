@@ -81,7 +81,7 @@ export const STARTING_RP = 50;
 
 /** Base tile food regeneration per second (docs/GDD.md §15.3).
  *  MVP value; tuned for the current 60-creature population. */
-export const FOOD_REGEN_BASE = 0.3;
+export const FOOD_REGEN_BASE = 1.5;
 
 /** Population ceiling for the MVP (design target: 1500 at Z3). */
 export const MAX_ENTITIES = 700;

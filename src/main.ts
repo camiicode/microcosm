@@ -48,7 +48,7 @@ const STARVATION_DAMAGE = 8;
 const EAT_RATE = 2.5;
 
 /** Fraction of hunger restored per unit of food eaten. */
-const EAT_HUNGER_RELIEF = 8;
+const EAT_HUNGER_RELIEF = 20;
 
 /** Maximum food a tile can hold, by terrain type. */
 function terrainFoodMax(type: string): number {
