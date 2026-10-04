@@ -26,19 +26,14 @@ export const SPEEDS: readonly number[] = [0, 1, 3, 10];
 // --- WORLD ---------------------------------------------------
 // (docs/GDD.md §10.1, §14.1)
 
-/** Grid width and height in tiles. MVP value; design target is
- *  500–1000 — see docs/GDD.md §10.1. */
-export const WORLD_WIDTH = 100;
-export const WORLD_HEIGHT = 100;
-
+/** Grid width and height in tiles (MVP value; design target is
+ *  500–1000 — see docs/GDD.md §10.1). */
 export const GRID_W = 100;
 export const GRID_H = 100;
 
-/** World width / height alias (prototype compatibility). */
-
-/** Render tile size in logical pixels. */
 export const TILE_SIZE = 6;
 
+/** Render tile size in logical pixels. */
 /** Creatures required to found a settlement (docs/GDD.md §14.1). */
 export const SETTLEMENT_MIN_POP = 4;
 

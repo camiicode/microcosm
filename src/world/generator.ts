@@ -1,4 +1,5 @@
 import { GRID_W, GRID_H } from '../core/config';
+import { mulberry32 } from '../core/rng';
 import { classifyTerrain, tileFood } from './terrain';
 import { fbm } from './noise';
 import type { Tile, WorldState } from '../core/state';
@@ -12,6 +13,7 @@ export interface GenerateOptions {
 
 export function generateWorld(options: GenerateOptions): WorldState {
   const { seed, w = GRID_W, h = GRID_H, islandScale = 2 } = options;
+  const rand = mulberry32(seed);
   const tiles: Tile[] = new Array(w * h);
 
   for (let y = 0; y < h; y++) {
@@ -24,7 +26,7 @@ export function generateWorld(options: GenerateOptions): WorldState {
 
       tiles[y * w + x] = {
         t: type,
-        food: tileFood(type) * (20 + Math.random() * 40),
+        food: tileFood(type) * (20 + rand() * 40),
       };
     }
   }
