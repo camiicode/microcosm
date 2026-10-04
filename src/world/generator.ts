@@ -26,7 +26,7 @@ export function generateWorld(options: GenerateOptions): WorldState {
 
       tiles[y * w + x] = {
         t: type,
-        food: tileFood(type) * (20 + rand() * 40),
+        food: tileFood(type) * (0.5 + rand() * 0.5),
       };
     }
   }

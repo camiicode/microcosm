@@ -52,9 +52,9 @@ const EAT_HUNGER_RELIEF = 8;
 
 /** Maximum food a tile can hold, by terrain type. */
 function terrainFoodMax(type: string): number {
-  if (type === 'GRASS') return 40;
-  if (type === 'FOREST') return 60;
-  if (type === 'SAND') return 8;
+  if (type === 'GRASS') return 30;
+  if (type === 'FOREST') return 50;
+  if (type === 'SAND') return 5;
   if (type === 'MOUNTAIN') return 0;
   if (type === 'SNOW') return 0;
   return 0;
