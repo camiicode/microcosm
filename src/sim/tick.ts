@@ -1,6 +1,7 @@
 import type { WorldState, Entity, Faction } from '../core/state';
 import { indexWorld } from '../world/grid';
 import { isWalkable, terrainSpeed } from '../world/terrain';
+import { degradeTile } from '../world/degradation';
 
 export interface SimConfig {
   hungerRate: number;
@@ -19,9 +20,10 @@ export interface SimConfig {
   baseSpeed: number;
   seekFoodRadius: number;
   wanderRadius: number;
+  degradationPerEaten: number;
+  degradationMax: number;
 }
-
-export interface AIConfig {
+export interface AIConfig {
   hungerThreshold: number;
   fightRelation: number;
   fleeRelation: number;
@@ -95,6 +97,10 @@ export function stepSim(
         e.hunger = Math.max(0, e.hunger - eaten * cfg.eatHungerRelief);
         const faction = factions.find((f) => f.id === e.faction);
         if (faction) faction.food += eaten * cfg.factionFoodPerEat;
+        degradeTile(tile, eaten, {
+          perEaten: cfg.degradationPerEaten,
+          maxDegradation: cfg.degradationMax,
+        });
       }
     }
 

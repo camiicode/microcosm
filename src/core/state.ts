@@ -3,6 +3,10 @@ export type TerrainType = 'WATER' | 'SAND' | 'GRASS' | 'FOREST' | 'MOUNTAIN' | '
 export interface Tile {
   t: TerrainType;
   food: number;
+  /** Cumulative grazing pressure. Rises each time a creature
+   *  eats from this tile. At DEGRADATION_MAX, the tile changes
+   *  type (grass → sand). Permanent; no recovery. */
+  degradation: number;
 }
 
 export interface WorldState {

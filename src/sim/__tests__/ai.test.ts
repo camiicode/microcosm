@@ -5,8 +5,8 @@ import type { WorldState, Entity, Faction } from '../../core/state';
 function makeWorld(): WorldState {
   const W = 20;
   const H = 20;
-  const tiles: Array<{ t: 'GRASS'; food: number }> = [];
-  for (let i = 0; i < W * H; i++) tiles.push({ t: 'GRASS', food: 5 });
+  const tiles: Array<{ t: 'GRASS'; food: number; degradation: number }> = [];
+  for (let i = 0; i < W * H; i++) tiles.push({ t: 'GRASS', food: 5, degradation: 0 });
   return { W, H, tiles, age: 0 };
 }
 
@@ -83,7 +83,6 @@ describe('stepAI', () => {
   });
 
   it('enters SEEK_FOOD when hunger is 80 (above hungerThreshold 40) even with a nearby entity', () => {
-    // No entity nearby, so the creature should go SEEK_FOOD when hunger exceeds threshold.
     const e = makeEntity({ hunger: 80, age: 10 });
     const world = makeWorld();
     const factions = [makeFaction(1)];
@@ -108,41 +107,36 @@ describe('stepAI', () => {
     expect(e.state).toBe('WANDER');
   });
 
-  it('enters FIGHT when a hostile entity is within fightRadius', () => {
+  function hostileFactions(): [Faction, Faction] {
+    const f1 = makeFaction(1);
+    const f2 = makeFaction(2);
+    f1.relations[2] = -100;
+    f2.relations[1] = -100;
+    return [f1, f2];
+  }
+
   it('enters FIGHT when a hostile entity is within fightRadius', () => {
     const enemy = makeEntity({ x: 5.2, y: 5.2, hunger: 10, age: 10, faction: 2 });
     const e = makeEntity({ x: 5, y: 5, hunger: 10, age: 10, faction: 1 });
     const world = makeWorld();
-    const factions = [makeFaction(1), makeFaction(2)];
-    factions[0].relations[2] = -100;
-    factions[1].relations[1] = -100;
-    stepAI(world, [enemy, e], factions, { ...aiCfg, fightRadius: 1, baseSpeed: 0, seekFoodRadius: 0 }, 0.1);
-  it('enters FIGHT when a hostile entity is within fightRadius', () => {
-    const enemy = makeEntity({ x: 5.2, y: 5.2, hunger: 10, age: 10, faction: 2 });
-    const e = makeEntity({ x: 5, y: 5, hunger: 10, age: 10, faction: 1 });
-    const world = makeWorld();
-    const factions = [makeFaction(1), makeFaction(2)];
-    factions[0].relations[2] = -100;
-    factions[1].relations[1] = -100;
+    const [f1, f2] = hostileFactions();
+    const factions = [f1, f2];
     stepAI(world, [enemy, e], factions, { ...aiCfg, fightRadius: 1, baseSpeed: 0, seekFoodRadius: 0 }, 0.1);
     expect(e.state).toBe('FIGHT');
     const t = e.target;
-    if (!t) throw new Error('expected target');
-    expect(t.id).toBe(enemy.id);
+    expect(t?.id).toBe(enemy.id);
   });
 
   it('enters FLEE when a hostile entity is within fleeRadius but outside fightRadius', () => {
     const enemy = makeEntity({ x: 7, y: 5, hunger: 10, age: 10, faction: 2 });
     const e = makeEntity({ x: 5, y: 5, hunger: 10, age: 10, faction: 1 });
     const world = makeWorld();
-    const factions = [makeFaction(1), makeFaction(2)];
-    factions[0].relations[2] = -100;
-    factions[1].relations[1] = -100;
+    const [f1, f2] = hostileFactions();
+    const factions = [f1, f2];
     stepAI(world, [enemy, e], factions, { ...aiCfg, fightRadius: 0.5, fleeRadius: 20, baseSpeed: 0, seekFoodRadius: 0 }, 0.1);
     expect(e.state).toBe('FLEE');
     const t = e.target;
-    if (!t) throw new Error('expected target');
-    expect(t.id).toBe(enemy.id);
+    expect(t?.id).toBe(enemy.id);
   });
 
   it('does not move a creature whose target is the current position', () => {
@@ -167,7 +161,8 @@ describe('stepAI', () => {
     const world = makeWorld();
     const factions = [makeFaction(1)];
     stepAI(world, [e], factions, aiCfg, 0.1);
-    expect(e.x).toBeGreaterThan(5);    expect(e.y).toBeGreaterThan(5);
+    expect(e.x).toBeGreaterThan(5);
+    expect(e.y).toBeGreaterThan(5);
   });
 
   it('picks a wander target when none exists', () => {
@@ -179,5 +174,3 @@ describe('stepAI', () => {
     expect(e.ty).not.toBeNull();
   });
 });
-
-

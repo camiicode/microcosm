@@ -3,8 +3,8 @@ import { stepFoodRegen, stepSim, type SimConfig } from '../tick';
 import type { WorldState, Entity, Faction } from '../../core/state';
 
 function makeWorld(W: number, H: number): WorldState {
-  const tiles: Array<{ t: 'GRASS'; food: number }> = [];
-  for (let i = 0; i < W * H; i++) tiles.push({ t: 'GRASS', food: 10 });
+  const tiles: Array<{ t: 'GRASS'; food: number; degradation: number }> = [];
+  for (let i = 0; i < W * H; i++) tiles.push({ t: 'GRASS', food: 10, degradation: 0 });
   return { W, H, tiles, age: 0 };
 }
 
@@ -56,7 +56,7 @@ const cfg: SimConfig = {
   terrainFoodMax: (type: string): number => {
     if (type === 'GRASS') return 30;
     if (type === 'FOREST') return 50;
-    if (type === 'SAND') return 5;
+    if (type === 'SAND') return 0;
     if (type === 'MOUNTAIN') return 0;
     if (type === 'SNOW') return 0;
     return 0;
@@ -65,6 +65,8 @@ const cfg: SimConfig = {
   baseSpeed: 1.5,
   seekFoodRadius: 4,
   wanderRadius: 6,
+  degradationPerEaten: 0.8,
+  degradationMax: 100,
 };
 
 describe('population growth integration', () => {

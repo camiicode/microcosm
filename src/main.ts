@@ -10,6 +10,7 @@ import { makeFaction } from './sim/faction';
 import { spawnEntity } from './sim/entity';
 import { updateTopbar, setActiveSpeed } from './ui/topbar';
 import { stepSim, stepFoodRegen, stepAI } from './sim/tick';
+import { stepSettlements } from './sim/settlement';
 
 console.log('Microcosm boot OK');
 
@@ -69,6 +70,7 @@ const state: GameState = {
 let simYear = 0;
 
 let speedIndex = 1;
+let extinctionReported = false;
 
 function currentSpeed(): number {
   const speeds = [0, 1, 3, 10];
@@ -91,7 +93,7 @@ const EAT_HUNGER_RELIEF = 20;
 function terrainFoodMax(type: string): number {
   if (type === 'GRASS') return 30;
   if (type === 'FOREST') return 50;
-  if (type === 'SAND') return 5;
+  if (type === 'SAND') return 0;
   if (type === 'MOUNTAIN') return 0;
   if (type === 'SNOW') return 0;
   return 0;
@@ -99,6 +101,12 @@ function terrainFoodMax(type: string): number {
 
 /** HP regenerated per simulated second when hunger is low. */
 const HP_REGEN = 2;
+
+/** Degradation per unit of food eaten from a tile. */
+const DEGRADATION_PER_EATEN = 0.8;
+
+/** Degradation at which a tile changes type. */
+const DEGRADATION_MAX = 100;
 
 /** Module-level simulation configuration, constructed once.
  *  Kept outside the step callback to avoid reallocating 60+ times/sec. */
@@ -119,6 +127,14 @@ const simCfg: SimConfig = {
   baseSpeed: 1.5,
   seekFoodRadius: 4,
   wanderRadius: 6,
+  degradationPerEaten: DEGRADATION_PER_EATEN,
+  degradationMax: DEGRADATION_MAX,
+};
+
+const SETTLEMENT_CFG = {
+  minPop: 4,
+  radius: 5,
+  minSpacing: 5,
 };
 
 // --- Spawn two factions ------------------------------------
@@ -222,6 +238,11 @@ startLoop({
 
     const dt = SIM_TICK_MS / 1000;
 
+    // Reset the extinction guard if life returns via tools.
+    if (state.entities.length > 0) {
+      extinctionReported = false;
+    }
+
     // ---- 0. Regenerate tile food toward its terrain max ----
     stepFoodRegen(state.world, simCfg, dt);
 
@@ -262,11 +283,26 @@ startLoop({
       state.entities.push(child);
     }
 
-    // ---- 3. Remove dead creatures ----
+    // ---- 3. Remove dead creatures (before settlements, so corpses are not clustered) ----
     state.entities = state.entities.filter((e) => e.hp > 0);
 
-    if (state.entities.length === 0) {
-      console.warn('All creatures died. Reload to restart.');
+    if (state.entities.length === 0 && !extinctionReported) {
+      extinctionReported = true;
+      console.log('[sim] all creatures extinct at year', Math.floor(simYear));
+      speedIndex = 0;
+      setActiveSpeed(currentSpeed());
+    }
+
+    // ---- 4. Settlements emerge, grow, or vanish ----
+    const founded = stepSettlements(
+      state.world,
+      state.entities,
+      state.factions,
+      state.settlements,
+      SETTLEMENT_CFG,
+    );
+    if (founded > 0) {
+      console.log('[settlements] founded', founded, 'total', state.settlements.length);
     }
   },
   render: () => {

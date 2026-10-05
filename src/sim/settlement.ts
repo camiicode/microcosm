@@ -1,75 +1,120 @@
-import { SETTLEMENT_RADIUS, SETTLEMENT_MIN_POP } from '../core/config';
-import type { Entity, Settlement, WorldState } from '../core/state';
+import type { WorldState, Entity, Faction, Settlement } from '../core/state';
 
-export function createSettlement(
-  x: number,
-  y: number,
-  factionId: number,
-  pop: number,
-  worldAge: number,
-  settlements: Settlement[],
-): Settlement | null {
-  const exists = settlements.some(
-    (s) => s.faction === factionId && Math.hypot(s.x - x, s.y - y) < 5,
-  );
-  if (exists) return null;
+let nextSettlementId = 1;
 
-  const settlement: Settlement = {
-    id: settlements.reduce((m, s) => Math.max(m, s.id), 0) + 1,
-    x,
-    y,
-    faction: factionId,
-    pop,
-    createdAt: worldAge,
-  };
-
-  return settlement;
+export interface SettlementConfig {
+  /** Minimum population in a cluster to found a settlement. */
+  minPop: number;
+  /** Clustering cell size (tiles). */
+  radius: number;
+  /** Minimum distance between two settlements of the same faction. */
+  minSpacing: number;
 }
 
-export function updateSettlements(
+/** Pure port of the legacy updateSettlements.
+
+ *  Mutates the `settlements` array in place: appends new ones,
+ *  recomputes pop for existing ones, removes empty ones.
+ *  Returns the number of settlements founded this tick (for
+ *  logging / events later).
+ */
+export function stepSettlements(
   world: WorldState,
   entities: Entity[],
+  _factions: Faction[],
   settlements: Settlement[],
-): Settlement[] {
-  const spawnTick = Math.random() < 0.6;
-
-  if (spawnTick) {
-    const groups = new Map<string, Entity[]>();
-
-    for (const e of entities) {
-      const key = `${e.faction}:${Math.floor(e.x / SETTLEMENT_RADIUS)},${Math.floor(e.y / SETTLEMENT_RADIUS)}`;
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key)!.push(e);
-    }
-
-    for (const list of groups.values()) {
-      if (list.length < SETTLEMENT_MIN_POP) continue;
-
-      const entity = list[0];
-      if (!entity) continue;
-      const cx = list.reduce((sum, e) => sum + e.x, 0) / list.length;
-      const cy = list.reduce((sum, e) => sum + e.y, 0) / list.length;
-
-      const settlement = createSettlement(
-        cx,
-        cy,
-        entity.faction,
-        list.length,
-        world.age,
-        settlements,
-      );
-      if (settlement) {
-        settlements.push(settlement);
-      }
-    }
+  cfg: SettlementConfig,
+): number {
+  if (entities.length === 0) {
+    // Still need to recompute pops and remove empties.
   }
 
+  let founded = 0;
+  const foundedFactions = new Set<number>();
+
+  // Count distinct living clusters by (faction, cell).
+  const clusterCount = new Set<string>();
+  for (const e of entities) {
+    if (e.hp <= 0) continue;
+    const cellX = Math.floor(e.x / cfg.radius);
+    const cellY = Math.floor(e.y / cfg.radius);
+    clusterCount.add(e.faction + ':' + cellX + ',' + cellY);
+  }
+
+  // Clustering pass: bucket by (faction, cellX, cellY).
+  const groups = new Map<string, Entity[]>();
+  for (const e of entities) {
+    if (e.hp <= 0) continue;
+    const cellX = Math.floor(e.x / cfg.radius);
+    const cellY = Math.floor(e.y / cfg.radius);
+    const key = e.faction + ':' + cellX + ',' + cellY;
+    const list = groups.get(key);
+    if (list) list.push(e);
+    else groups.set(key, [e]);
+  }
+
+  // Emergence pass.
+  for (const list of groups.values()) {
+    if (list.length < cfg.minPop) continue;
+    const first = list[0];
+    if (!first) continue;
+    const factionId = first.faction;
+    let sumX = 0;
+    let sumY = 0;
+    for (const e of list) {
+      sumX += e.x;
+      sumY += e.y;
+    }
+    const cx = sumX / list.length;
+    const cy = sumY / list.length;
+
+    if (foundedFactions.has(factionId)) continue;
+
+    const exists = settlements.some((s) =>
+      Math.hypot(s.x - cx, s.y - cy) < cfg.minSpacing,
+    );
+    if (exists) continue;
+
+    foundedFactions.add(factionId);
+    settlements.push({
+      id: nextSettlementId++,
+      x: cx,
+      y: cy,
+      faction: factionId,
+      pop: list.length,
+      createdAt: world.age,
+    });
+    founded++;
+  }
+
+  // Pop recompute pass.
   for (const s of settlements) {
-    s.pop = entities.filter(
-      (e) =>
-        e.faction === s.faction && Math.hypot(e.x - s.x, e.y - s.y) < 5,
-    ).length;
+    let count = 0;
+    for (const e of entities) {
+      if (e.faction !== s.faction) continue;
+      if (Math.hypot(e.x - s.x, e.y - s.y) < cfg.radius * 1.5) count++;
+    }
+    s.pop = count;
   }
 
-  return settlements.filter((s) => s.pop > 0);
+  // Remove empty settlements (mutate array in place).
+  for (let i = settlements.length - 1; i >= 0; i--) {
+    const s = settlements[i];
+    if (!s) continue;
+    if (s.pop <= 0) settlements.splice(i, 1);
+  }
+
+  // Do not let settlements outnumber living clusters.
+  // This is the guard that prevents corpse-cluster / over-founding
+  // blowups when population is low or after clusters disperse.
+  if (settlements.length > clusterCount.size && clusterCount.size > 0) {
+    const keepCount = clusterCount.size;
+    settlements.sort((a, b) => {
+      if (b.pop !== a.pop) return b.pop - a.pop;
+      return a.createdAt - b.createdAt;
+    });
+    settlements.splice(keepCount);
+  }
+
+  return founded;
 }

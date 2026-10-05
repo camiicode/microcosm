@@ -7,7 +7,7 @@ function makeWorld(): WorldState {
   const H = 10;
   const tiles = [];
   for (let i = 0; i < W * H; i++) {
-    tiles.push({ t: 'GRASS' as const, food: 10 });
+    tiles.push({ t: 'GRASS' as const, food: 10, degradation: 0 });
   }
   return { W, H, tiles, age: 0 };
 }
