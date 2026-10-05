@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { stepFoodRegen, stepEntities, type SimConfig } from '../tick';
+import { stepFoodRegen, stepSim, type SimConfig } from '../tick';
 import type { WorldState, Entity, Faction } from '../../core/state';
 
 function makeWorld(W: number, H: number): WorldState {
@@ -61,6 +61,10 @@ const cfg: SimConfig = {
     if (type === 'SNOW') return 0;
     return 0;
   },
+  foodRegenBase: 0.05,
+  baseSpeed: 1.5,
+  seekFoodRadius: 4,
+  wanderRadius: 6,
 };
 
 describe('population growth integration', () => {
@@ -82,7 +86,7 @@ describe('population growth integration', () => {
 
     for (let tick = 0; tick < ticks; tick++) {
       stepFoodRegen(world, cfg, dt);
-      const newborns = stepEntities(state, cfg, dt);
+      const newborns = stepSim(world, entities, [faction], cfg, dt);
       for (const child of newborns) {
         child.id = state.entities.length + 1;
         state.entities.push(child);

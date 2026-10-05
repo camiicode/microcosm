@@ -80,8 +80,9 @@ export const RESEARCH_PER_CREATURE = 0.02;
 export const STARTING_RP = 50;
 
 /** Base tile food regeneration per second (docs/GDD.md §15.3).
- *  MVP value; tuned for the current 60-creature population. */
-export const FOOD_REGEN_BASE = 1.5;
+ *  Tuned so a tile takes ~10 minutes to refill from 0 to cap,
+ *  making food a real constraint at high populations. */
+export const FOOD_REGEN_BASE = 0.05;
 
 /** Population ceiling for the MVP (design target: 1500 at Z3). */
 export const MAX_ENTITIES = 700;

@@ -1,6 +1,7 @@
 import './styles/main.css';
 import type { GameState } from './core/state';
-import { TILE_SIZE, SIM_TICK_MS } from './core/config';
+import { TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD, FOOD_REGEN_BASE } from './core/config';
+import type { SimConfig } from './sim/tick';
 import { generateWorld } from './world/generator';
 import { startLoop } from './core/loop';
 import { renderWorld, resizeCanvas, type RenderTarget } from './render/canvas';
@@ -8,7 +9,7 @@ import { mulberry32 } from './core/rng';
 import { makeFaction } from './sim/faction';
 import { spawnEntity } from './sim/entity';
 import { updateTopbar, setActiveSpeed } from './ui/topbar';
-import { stepEntities } from './sim/tick';
+import { stepSim, stepFoodRegen, stepAI } from './sim/tick';
 
 console.log('Microcosm boot OK');
 
@@ -98,6 +99,27 @@ function terrainFoodMax(type: string): number {
 
 /** HP regenerated per simulated second when hunger is low. */
 const HP_REGEN = 2;
+
+/** Module-level simulation configuration, constructed once.
+ *  Kept outside the step callback to avoid reallocating 60+ times/sec. */
+const simCfg: SimConfig = {
+  hungerRate: HUNGER_RATE,
+  starvationDamage: STARVATION_DAMAGE,
+  eatRate: EAT_RATE,
+  eatHungerRelief: EAT_HUNGER_RELIEF,
+  hpRegen: HP_REGEN,
+  reproHungerMax: 30,
+  reproHpMinFraction: 0.7,
+  reproMinAge: 8,
+  reproChancePerTick: 0.05,
+  factionFoodPerEat: 0.2,
+  factionFoodReproCost: 6,
+  terrainFoodMax,
+  foodRegenBase: FOOD_REGEN_BASE,
+  baseSpeed: 1.5,
+  seekFoodRadius: 4,
+  wanderRadius: 6,
+};
 
 // --- Spawn two factions ------------------------------------
 
@@ -201,45 +223,37 @@ startLoop({
     const dt = SIM_TICK_MS / 1000;
 
     // ---- 0. Regenerate tile food toward its terrain max ----
-    {
-      const { W, H, tiles } = state.world;
-      for (let i = 0; i < W * H; i++) {
-        const t = tiles[i];
-        if (!t) continue;
-        if (t.t === 'WATER') continue;
-        const maxFood = terrainFoodMax(t.t);
-        if (t.food >= maxFood) continue;
-        const regen = 1.5 * dt * (1 - t.food / maxFood);
-        t.food = Math.min(maxFood, t.food + regen);
-      }
-    }
+    stepFoodRegen(state.world, simCfg, dt);
 
-    // ---- 1. Age every creature, unconditionally, before AI ----
+    // ---- 1. AI decisions and movement ----
+    stepAI(
+      state.world,
+      state.entities,
+      state.factions,
+      {
+        hungerThreshold: AI_HUNGER_THRESHOLD,
+        fightRelation: -20,
+        fleeRelation: -40,
+        fightRadius: 2.5,
+        fleeRadius: 6,
+        wanderRadius: 6,
+        seekFoodRadius: 4,
+        baseSpeed: 1.5,
+      },
+      dt,
+    );
+
+    // ---- 2. Age every creature, unconditionally, before hunger/eat/repro ----
     for (const e of state.entities) {
       e.age += dt;
     }
 
-    // ---- 2. Run the ported legacy step (hunger, hp, eat, repro, deaths) ----
-    const newborns = stepEntities(
-      {
-        world: state.world,
-        entities: state.entities,
-        factions: state.factions,
-      },
-      {
-        hungerRate: HUNGER_RATE,
-        starvationDamage: STARVATION_DAMAGE,
-        eatRate: EAT_RATE,
-        eatHungerRelief: EAT_HUNGER_RELIEF,
-        hpRegen: HP_REGEN,
-        reproHungerMax: 30,
-        reproHpMinFraction: 0.7,
-        reproMinAge: 8,
-        reproChancePerTick: 0.05,
-        factionFoodPerEat: 0.2,
-        factionFoodReproCost: 6,
-        terrainFoodMax,
-      },
+    // ---- 3. Run the ported legacy step (hunger, hp, eat, repro, deaths) ----
+    const newborns = stepSim(
+      state.world,
+      state.entities,
+      state.factions,
+      simCfg,
       dt,
     );
 
@@ -260,10 +274,7 @@ startLoop({
     renderWorld(state, target);
   },
   getSpeedMultiplier: () => currentSpeed(),
-});    // ---- 8. Age every surviving creature ----
-for (const e of state.entities) {
-  e.age += SIM_TICK_MS / 1000;
-}
+});
 
 document.querySelectorAll<HTMLButtonElement>('#topbar .speed-btn').forEach((btn) => {
   btn.addEventListener('click', () => {

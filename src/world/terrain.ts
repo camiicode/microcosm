@@ -52,3 +52,17 @@ export function tileFood(type: TerrainType): number {
   const idx = (TERRAIN_TYPES as readonly string[]).indexOf(type);
   return idx >= 0 ? TERRAIN_FOOD[idx] ?? 0 : 0;
 }
+
+/** Movement speed multiplier by terrain type.
+ *  Ported from legacy `TERRAIN_SPEED` table.
+ *  Accepts a string because callers frequently have `tile.t` which is
+ *  typed as TerrainType but compared in a string context. */
+export function terrainSpeed(type: string): number {
+  if (type === 'WATER') return 0;
+  if (type === 'SAND') return 1.0;
+  if (type === 'GRASS') return 1.0;
+  if (type === 'FOREST') return 0.7;
+  if (type === 'MOUNTAIN') return 0.4;
+  if (type === 'SNOW') return 0.5;
+  return 1.0;
+}
