@@ -36,14 +36,14 @@ export function renderWorld(state: GameState, target: RenderTarget): void {
   }
 
   // Food glow on grass/forest.
-  ctx.globalAlpha = 0.4;
+  ctx.globalAlpha = 0.85;
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const tile = tiles[y * W + x] ?? null;
       if (!tile) continue;
       if (tile.food > 0.5 && (tile.t === 'GRASS' || tile.t === 'FOREST')) {
         const a = Math.min(1, tile.food / 30);
-        ctx.fillStyle = `rgba(180,255,140,${a})`;
+        ctx.fillStyle = `rgba(255,0,255,${a})`;
         ctx.fillRect(x * 6 + 1, y * 6 + 1, 5, 5);
       }
     }

@@ -984,7 +984,15 @@ TBD — open question: exact collapse/materialization determinism (GDD TBD #4). 
 
 ## 21. Testing Strategy
 
-There is no automated test framework yet (zero-dependency constraint — adding one is a devDependency decision requiring approval, docs/CONTRIBUTING.md §8).
+Microcosm uses **vitest** as its test runner. It is a devDependency only; the runtime bundle remains zero-dependency (principle G2). Tests live next to the code they cover, in `__tests__/` folders, named `<module>.test.ts`.
+
+Every sim/ and core/ module MUST have tests for its pure functions (state in → state out). Tests must not import from render/ or ui/, must not touch the DOM, and must not depend on wall-clock time.
+
+Running tests:
+  npm test          runs the full suite once
+  npm run test:watch  watch mode during development
+
+The rule for every future prompt: if the prompt changes a pure function in sim/ or core/, it MUST add or update a test for the new behavior. The agent's report must state the test count and result.
 
 ### 21.1 What is testable today (manual, scripted)
 

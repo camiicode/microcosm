@@ -12,4 +12,9 @@ export default defineConfig({
     port: 5173,
     open: false,
   },
+  test: {
+    environment: 'node',
+    include: ['src/**/*.test.ts'],
+    globals: false,
+  },
 });

@@ -1,0 +1,97 @@
+import { describe, it, expect } from 'vitest';
+import { stepFoodRegen, stepEntities, type SimConfig } from '../tick';
+import type { WorldState, Entity, Faction } from '../../core/state';
+
+function makeWorld(W: number, H: number): WorldState {
+  const tiles: Array<{ t: 'GRASS'; food: number }> = [];
+  for (let i = 0; i < W * H; i++) tiles.push({ t: 'GRASS', food: 10 });
+  return { W, H, tiles, age: 0 };
+}
+
+function makeFaction(id: number): Faction {
+  return {
+    id,
+    name: 'Test',
+    color: 'hsl(0,0%,50%)',
+    colorDark: 'hsl(0,0%,30%)',
+    food: 20,
+    tech: 0,
+    pop: 0,
+    relations: {},
+    extinct: false,
+  };
+}
+
+function makeEntity(x: number, y: number, factionId: number, id: number): Entity {
+  return {
+    id,
+    x,
+    y,
+    tx: x,
+    ty: y,
+    faction: factionId,
+    hp: 30,
+    maxHp: 30,
+    hunger: 20,
+    age: 0,
+    state: 'WANDER',
+    aiCd: 0,
+    target: null,
+    speed: 1.5,
+  };
+}
+
+const cfg: SimConfig = {
+  hungerRate: 4,
+  starvationDamage: 8,
+  eatRate: 2.5,
+  eatHungerRelief: 20,
+  hpRegen: 2,
+  reproHungerMax: 30,
+  reproHpMinFraction: 0.7,
+  reproMinAge: 8,
+  reproChancePerTick: 0.05,
+  factionFoodPerEat: 0.2,
+  factionFoodReproCost: 6,
+  terrainFoodMax: (type: string): number => {
+    if (type === 'GRASS') return 30;
+    if (type === 'FOREST') return 50;
+    if (type === 'SAND') return 5;
+    if (type === 'MOUNTAIN') return 0;
+    if (type === 'SNOW') return 0;
+    return 0;
+  },
+};
+
+describe('population growth integration', () => {
+  it('grows the population under the ported legacy logic', () => {
+    const W = 20;
+    const H = 20;
+    const world = makeWorld(W, H);
+    const faction = makeFaction(1);
+    const entities: Entity[] = [];
+    for (let i = 0; i < 20; i++) {
+      const x = (i % 5) + 2;
+      const y = Math.floor(i / 5) + 2;
+      entities.push(makeEntity(x + 0.5, y + 0.5, faction.id, i + 1));
+    }
+
+    const state = { world, entities, factions: [faction] };
+    const dt = 0.1;
+    const ticks = 5000;
+
+    for (let tick = 0; tick < ticks; tick++) {
+      stepFoodRegen(world, cfg, dt);
+      const newborns = stepEntities(state, cfg, dt);
+      for (const child of newborns) {
+        child.id = state.entities.length + 1;
+        state.entities.push(child);
+      }
+    }
+
+    const aged = entities.some((e) => e.age > 5);
+    expect(aged).toBe(true);
+
+    expect(state.entities.length).toBeGreaterThan(20);
+  });
+});

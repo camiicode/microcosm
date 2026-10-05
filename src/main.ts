@@ -1,6 +1,6 @@
 import './styles/main.css';
 import type { GameState } from './core/state';
-import { TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD, FOOD_REGEN_BASE } from './core/config';
+import { TILE_SIZE, SIM_TICK_MS } from './core/config';
 import { generateWorld } from './world/generator';
 import { startLoop } from './core/loop';
 import { renderWorld, resizeCanvas, type RenderTarget } from './render/canvas';
@@ -8,6 +8,7 @@ import { mulberry32 } from './core/rng';
 import { makeFaction } from './sim/faction';
 import { spawnEntity } from './sim/entity';
 import { updateTopbar, setActiveSpeed } from './ui/topbar';
+import { stepEntities } from './sim/tick';
 
 console.log('Microcosm boot OK');
 
@@ -27,8 +28,33 @@ const target: RenderTarget = { canvas: canvasEl, ctx: ctx2d };
 
 // --- Build initial state (no entities yet) ------------------
 
+/** Pick a seed that produces an island with enough land to be
+ *  playable. Retries up to 30 times; falls back to the last
+ *  candidate if all attempts fail. */
+function pickPlayableSeed(): number {
+  let bestSeed = 0;
+  let bestLand = -1;
+  const stats: number[] = [];
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const candidate = Math.floor(Math.random() * 1_000_000);
+    const test = generateWorld({ seed: candidate });
+    let land = 0;
+    for (const t of test.tiles) {
+      if (t && t.t !== 'WATER') land++;
+    }
+    stats.push(land);
+    if (land >= 1500 && land <= 8000) return candidate;
+    if (land > bestLand) {
+      bestLand = land;
+      bestSeed = candidate;
+    }
+  }
+  console.log('[worldgen] no ideal seed found; stats', stats);
+  return bestSeed;
+}
+
 const state: GameState = {
-  world: generateWorld({ seed: 12345 }),
+  world: generateWorld({ seed: pickPlayableSeed() }),
   entities: [],
   factions: [],
   settlements: [],
@@ -69,6 +95,9 @@ function terrainFoodMax(type: string): number {
   if (type === 'SNOW') return 0;
   return 0;
 }
+
+/** HP regenerated per simulated second when hunger is low. */
+const HP_REGEN = 2;
 
 // --- Spawn two factions ------------------------------------
 
@@ -148,6 +177,12 @@ spawnCluster(startB.x, startB.y, factionB.id, 30, 43);
 
 console.log('Entities spawned:', state.entities.length);
 
+let landCount = 0;
+for (const t of state.world.tiles) {
+  if (t && t.t !== 'WATER') landCount++;
+}
+console.log('Land tiles:', landCount, '/', state.world.W * state.world.H);
+
 // --- Size the canvas to the world ---------------------------
 
 resizeCanvas(target, state.world.W, state.world.H, TILE_SIZE);
@@ -163,9 +198,10 @@ startLoop({
     // time; era-based scaling comes later.
     simYear += SIM_TICK_MS / 1000;
 
+    const dt = SIM_TICK_MS / 1000;
+
     // ---- 0. Regenerate tile food toward its terrain max ----
     {
-      const dt = SIM_TICK_MS / 1000;
       const { W, H, tiles } = state.world;
       for (let i = 0; i < W * H; i++) {
         const t = tiles[i];
@@ -173,120 +209,46 @@ startLoop({
         if (t.t === 'WATER') continue;
         const maxFood = terrainFoodMax(t.t);
         if (t.food >= maxFood) continue;
-        const regen = FOOD_REGEN_BASE * dt * (1 - t.food / maxFood);
+        const regen = 1.5 * dt * (1 - t.food / maxFood);
         t.food = Math.min(maxFood, t.food + regen);
       }
     }
 
-    const dt = SIM_TICK_MS / 1000;
-
+    // ---- 1. Age every creature, unconditionally, before AI ----
     for (const e of state.entities) {
-      // ---- 1. Hunger rises every tick ----
-      e.hunger = Math.min(100, e.hunger + HUNGER_RATE * dt);
-
-      // ---- 2. Starvation: HP drains when hunger is maxed ----
-      if (e.hunger >= 100) {
-        e.hp -= STARVATION_DAMAGE * dt;
-        if (e.hp <= 0) continue; // will be filtered below
-      }
-
-      // ---- 3. Decide state ----
-      if (e.hunger > AI_HUNGER_THRESHOLD) {
-        e.state = 'SEEK_FOOD';
-      } else if (e.state === 'SEEK_FOOD') {
-        e.state = 'WANDER';
-      }
-
-      // ---- 4. Movement: SEEK_FOOD picks a food tile; WANDER keeps the old logic ----
-      if (e.state === 'SEEK_FOOD') {
-        const cx = Math.floor(e.x);
-        const cy = Math.floor(e.y);
-        let bestX = -1;
-        let bestY = -1;
-        let bestScore = -Infinity;
-        for (let dy = -4; dy <= 4; dy++) {
-          for (let dx = -4; dx <= 4; dx++) {
-            const ix = cx + dx;
-            const iy = cy + dy;
-            if (ix < 0 || iy < 0 || ix >= state.world.W || iy >= state.world.H) continue;
-            const t = state.world.tiles[iy * state.world.W + ix];
-            if (!t || t.t === 'WATER') continue;
-            if (t.food <= 0.1) continue;
-            // Per-creature score: base food minus distance penalty,
-            // plus a deterministic per-(creature,tile) tiebreak so
-            // two creatures standing on the same tile pick
-            // different targets.
-            const dist = Math.hypot(dx, dy);
-            const tiebreak = ((e.id * 2654435761) ^ (ix * 73856093) ^ (iy * 19349663)) >>> 0;
-            const tieValue = (tiebreak % 1000) / 1000; // [0,1)
-            const score = t.food - dist * 2 + tieValue * 0.5;
-            if (score > bestScore) {
-              bestScore = score;
-              bestX = ix;
-              bestY = iy;
-            }
-          }
-        }
-        if (bestX >= 0 && bestY >= 0) {
-          e.tx = bestX + 0.5;
-          e.ty = bestY + 0.5;
-        }
-      } else {
-        // Wander (unchanged from P007a-fix).
-        const hasTarget = e.tx !== null && e.ty !== null;
-        const reached =
-          hasTarget &&
-          Math.hypot((e.tx as number) - e.x, (e.ty as number) - e.y) < 0.1;
-        if (!hasTarget || reached) {
-          const rand = mulberry32((e.id * 7919) ^ Math.floor(e.x * 100));
-          let tries = 0;
-          while (tries < 8) {
-            const dx = Math.floor((rand() - 0.5) * 6);
-            const dy = Math.floor((rand() - 0.5) * 6);
-            const nx = Math.floor(e.x) + dx;
-            const ny = Math.floor(e.y) + dy;
-            if (nx < 0 || ny < 0 || nx >= state.world.W || ny >= state.world.H) {
-              tries++;
-              continue;
-            }
-            const t = state.world.tiles[ny * state.world.W + nx];
-            if (t && t.t !== 'WATER') {
-              e.tx = nx + 0.5;
-              e.ty = ny + 0.5;
-              break;
-            }
-            tries++;
-          }
-        }
-      }
-
-      // ---- 5. Move toward target ----
-      if (e.tx !== null && e.ty !== null) {
-        const dx = e.tx - e.x;
-        const dy = e.ty - e.y;
-        const d = Math.hypot(dx, dy);
-        if (d > 0.01) {
-          const spd = e.speed * (SIM_TICK_MS / 1000);
-          e.x += (dx / d) * spd;
-          e.y += (dy / d) * spd;
-        }
-      }
-
-      // ---- 6. Eat if standing on a food tile ----
-      if (e.state === 'SEEK_FOOD' && e.hunger > 10) {
-        const tx = Math.floor(e.x);
-        const ty = Math.floor(e.y);
-        const tile = state.world.tiles[ty * state.world.W + tx];
-        if (tile && tile.food > 0.05) {
-          const eaten = Math.min(tile.food, EAT_RATE * dt);
-          tile.food -= eaten;
-          e.hunger = Math.max(0, e.hunger - eaten * EAT_HUNGER_RELIEF);
-          if (e.hunger <= 10) e.state = 'WANDER';
-        }
-      }
+      e.age += dt;
     }
 
-    // ---- 7. Remove dead creatures ----
+    // ---- 2. Run the ported legacy step (hunger, hp, eat, repro, deaths) ----
+    const newborns = stepEntities(
+      {
+        world: state.world,
+        entities: state.entities,
+        factions: state.factions,
+      },
+      {
+        hungerRate: HUNGER_RATE,
+        starvationDamage: STARVATION_DAMAGE,
+        eatRate: EAT_RATE,
+        eatHungerRelief: EAT_HUNGER_RELIEF,
+        hpRegen: HP_REGEN,
+        reproHungerMax: 30,
+        reproHpMinFraction: 0.7,
+        reproMinAge: 8,
+        reproChancePerTick: 0.05,
+        factionFoodPerEat: 0.2,
+        factionFoodReproCost: 6,
+        terrainFoodMax,
+      },
+      dt,
+    );
+
+    for (const child of newborns) {
+      child.id = state.nextEntityId++;
+      state.entities.push(child);
+    }
+
+    // ---- 3. Remove dead creatures ----
     state.entities = state.entities.filter((e) => e.hp > 0);
 
     if (state.entities.length === 0) {
@@ -298,7 +260,10 @@ startLoop({
     renderWorld(state, target);
   },
   getSpeedMultiplier: () => currentSpeed(),
-});
+});    // ---- 8. Age every surviving creature ----
+for (const e of state.entities) {
+  e.age += SIM_TICK_MS / 1000;
+}
 
 document.querySelectorAll<HTMLButtonElement>('#topbar .speed-btn').forEach((btn) => {
   btn.addEventListener('click', () => {

@@ -12,7 +12,7 @@ export interface GenerateOptions {
 }
 
 export function generateWorld(options: GenerateOptions): WorldState {
-  const { seed, w = GRID_W, h = GRID_H, islandScale = 2 } = options;
+  const { seed, w = GRID_W, h = GRID_H, islandScale = 1.0 } = options;
   const rand = mulberry32(seed);
   const tiles: Tile[] = new Array(w * h);
 
@@ -21,7 +21,7 @@ export function generateWorld(options: GenerateOptions): WorldState {
       const nx = x / w;
       const ny = y / h;
       const dc = Math.sqrt((nx - 0.5) ** 2 + (ny - 0.5) ** 2) * islandScale;
-      const height = fbm(x * 0.06, y * 0.06, seed, 5) - Math.pow(dc, 2.2) * 0.9;
+      const height = fbm(x * 0.045, y * 0.045, seed, 4) - Math.pow(dc, 1.5) * 0.3;
       const type = classifyTerrain(height);
 
       tiles[y * w + x] = {

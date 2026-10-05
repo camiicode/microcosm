@@ -8,6 +8,18 @@ Acá va la propuesta de fases. Cada fase se convierte en uno o más prompts para
 - Escribir GDD, ARCHITECTURE, ROADMAP, CONTRIBUTING, AGENT.
 - Portar el prototipo a módulos TS.
 
+1. Duplicación de speedIndex. El agente notó que ahora hay dos lugares donde vive el concepto de velocidad:
+
+state.speedIndex (campo de GameState, ya existía del prototipo)
+
+speedIndex local en main.ts (el que agregamos ahora)
+
+Y SPEEDS en config.ts también
+
+Tres fuentes de verdad para lo mismo. No lo arreglamos ahora, pero lo anotamos. Va en un prompt de limpieza que hagamos después de P010 o P011.
+
+2. El año puede saltar cuando la pestaña se detiene. El agente vio "Año 627" después de sus pruebas. Causa: el clamp de MAX_FRAME_DELTA_MS es de 1600ms reales, y se multiplica por la velocidad. A 10x, un stall de 1.6s avanza 16 años simulados de golpe. Es una red de seguridad razonable, pero rompe el determinismo. Anotado como TBD.
+
 **Entregable:** `npm run dev` funciona, el prototipo corre modular.
 
 ## Fase 1 — Motor de simulación base

@@ -38,6 +38,7 @@ Before writing ANY code, read in this order:
 - **R8.** Every new system, tool, or card must follow the recipes in docs/ARCHITECTURE.md (once written). If a recipe does not exist, request it before improvising.
 - **R9.** All commits must follow Conventional Commits (docs/CONTRIBUTING.md §6): `<type>(<scope>): <subject>`.
 - **R10.** TODO format: `// TODO(<handle>): <description>`. Never leave bare TODOs.
+- **R11.** Run `npm test` before declaring any task done. If the prompt touches sim/ or core/ pure logic, the change MUST come with tests. Report the exact test counts (passed / failed / total). Never mark a task complete with a failing test.
 
 **Default branch:** this repository currently uses `master` as its default branch. The docs use "main" in some places as the canonical name; until the default branch is renamed, "main" refers to the current default branch. See docs/CONTRIBUTING.md §5 for the provisional note.
 
