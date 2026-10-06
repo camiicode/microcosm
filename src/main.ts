@@ -9,7 +9,7 @@ import { mulberry32 } from './core/rng';
 import { makeFaction } from './sim/faction';
 import { spawnEntity } from './sim/entity';
 import { updateTopbar, setActiveSpeed } from './ui/topbar';
-import { stepSim, stepFoodRegen, stepAI } from './sim/tick';
+import { stepSim, stepFoodRegen, stepAI, logFactionStats } from './sim/tick';
 import { stepSettlements } from './sim/settlement';
 
 console.log('Microcosm boot OK');
@@ -389,6 +389,12 @@ startLoop({
       reproAccum.failedHunger = 0;
       reproAccum.failedHp = 0;
       reproAccum.failedFactionFood = 0;
+    }
+
+    // ---- Per-faction diagnostic every 100 simulated years ----
+    if (yr % 100 === 0 && yr !== (window as any).__lastFactionLogYear) {
+      (window as any).__lastFactionLogYear = yr;
+      logFactionStats(state.factions, state.entities, state.settlements);
     }
 
     // ---- Population/comida snapshot at t=30/60/120s ----

@@ -45,6 +45,39 @@ export interface AIConfig {
   homeRange: number;
 }
 
+export function logFactionStats(
+  factions: Faction[],
+  entities: Entity[],
+  settlements: Settlement[],
+): void {
+  for (const f of factions) {
+    const members = entities.filter(
+      (e) => e.faction === f.id && e.hp > 0,
+    );
+    const alive = members.length;
+    let foodSum = 0;
+    let avgHunger = 0;
+    let avgAge = 0;
+    if (alive > 0) {
+      for (const e of members) {
+        foodSum += e.hunger;
+        avgAge += e.age;
+      }
+      avgHunger = foodSum / alive;
+      avgAge /= alive;
+    }
+    const home = getFactionHome(factions, settlements, f.id);
+    const homeStr = home
+      ? `home=(${home.x.toFixed(1)},${home.y.toFixed(1)})`
+      : 'no-home';
+    const extinct = f.extinct ? ' EXTINCT' : '';
+    const pop = alive === 0 ? 'extinct' : `${alive}`;
+    console.log(
+      `[faction] id=${f.id} name=${f.name} ${homeStr} pop=${pop} food=${f.food.toFixed(1)} avgHunger=${avgHunger.toFixed(1)} avgAge=${avgAge.toFixed(1)}${extinct}`,
+    );
+  }
+}
+
 export function terrainFoodMax(tile: { t: string; fertile: boolean }): number {
   if (!tile.fertile) return 0;
   if (tile.t === 'GRASS') return 50;
@@ -332,7 +365,15 @@ export function stepAI(
       let bestX = -1;
       let bestY = -1;
       let bestScore = -Infinity;
-      const R = cfg.seekFoodRadius;
+      // Seek food across the full home range, not just the
+      // default seekFoodRadius (7 tiles). Using Math.max ensures
+      // that creatures whose home range is larger than the base
+      // radius can still find food anywhere they are allowed to
+      // be. A distance^2 ring cutoff stops the scan at the home
+      // boundary so creatures do not plan hunger moves outside the
+      // ring.
+      const R = Math.max(cfg.seekFoodRadius, HOME_RANGE);
+      const ringLimit2 = HOME_RANGE * HOME_RANGE;
       for (let dy = -R; dy <= R; dy++) {
         for (let dx = -R; dx <= R; dx++) {
           const ix = cx + dx;
@@ -340,6 +381,9 @@ export function stepAI(
           if (ix < 0 || iy < 0 || ix >= world.W || iy >= world.H) continue;
           const t = world.tiles[indexWorld(iy, ix, world.W)];
           if (!t) continue;
+          // Ring cutoff: skip tiles outside the home range.
+          const d2 = dx * dx + dy * dy;
+          if (d2 > ringLimit2) continue;
           const dist = Math.hypot(dx, dy);
           const homeDist = Math.hypot(ix - e.homeX, iy - e.homeY);
           const tiebreak = ((e.id * 2654435761) ^ (ix * 73856093) ^ (iy * 19349663)) >>> 0;
