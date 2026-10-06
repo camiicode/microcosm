@@ -71,6 +71,10 @@ const cfg: SimConfig = {
   degradationMax: 100,
   passiveFactionIncome: 0.02,
   settlementDrainRate: 0.05,
+  millDistanceThreshold: 15,
+  millCost: 25,
+  millChancePerTick: 0,
+  millMinSpacing: 10,
 };
 
 describe('population growth integration', () => {

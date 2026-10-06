@@ -151,6 +151,21 @@ const DEPOSIT_RADIUS = 1.5;
  *  slower rate. */
 const SETTLEMENT_DRAIN_RATE = 1.0;
 
+/** A carrying villager further than this distance (in tiles)
+ *  from any same-faction settlement may found a mill. */
+const MILL_DISTANCE_THRESHOLD = 15;
+
+/** Food cost to found a mill. */
+const MILL_COST = 25;
+
+/** Probability per tick that an eligible villager founds a
+ *  mill. Low so mills appear slowly. */
+const MILL_CHANCE_PER_TICK = 0.001;
+
+/** Minimum distance between two mills (or a mill and a
+ *  settlement) to avoid clustering. */
+const MILL_MIN_SPACING = 10;
+
 /** Reproduction diagnostic accumulators, reset every 50 simulated years. */
 const reproAccum = {
   eligible: 0,
@@ -182,6 +197,10 @@ const simCfg: SimConfig = {
   factionFoodReproCost: 6,
   passiveFactionIncome: PASSIVE_FACTION_INCOME,
   settlementDrainRate: SETTLEMENT_DRAIN_RATE,
+  millDistanceThreshold: MILL_DISTANCE_THRESHOLD,
+  millCost: MILL_COST,
+  millChancePerTick: MILL_CHANCE_PER_TICK,
+  millMinSpacing: MILL_MIN_SPACING,
   terrainFoodMax,
   foodRegenBase: FOOD_REGEN_BASE,
   baseSpeed: 1.5,
@@ -372,6 +391,10 @@ startLoop({
         homeRange: HOME_RANGE,
         depositRadius: DEPOSIT_RADIUS,
         carryThreshold: CARRY_THRESHOLD,
+        millDistanceThreshold: MILL_DISTANCE_THRESHOLD,
+        millCost: MILL_COST,
+        millChancePerTick: MILL_CHANCE_PER_TICK,
+        millMinSpacing: MILL_MIN_SPACING,
       },
       dt,
     );

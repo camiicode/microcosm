@@ -18,6 +18,10 @@ export interface SimConfig {
   factionFoodReproCost: number;
   passiveFactionIncome: number;
   settlementDrainRate: number;
+  millDistanceThreshold: number;
+  millCost: number;
+  millChancePerTick: number;
+  millMinSpacing: number;
   terrainFoodMax: (tile: { t: string; fertile: boolean }) => number;
   foodRegenBase: number;
   baseSpeed: number;
@@ -46,6 +50,12 @@ export interface AIConfig {
   homeRange: number;
   depositRadius: number;
   carryThreshold: number;
+  // Mill founding params (optional — only stepSim/stepAI in main.ts
+  // pass them; test configs omit them so mills never spawn in tests).
+  millDistanceThreshold?: number;
+  millCost?: number;
+  millChancePerTick?: number;
+  millMinSpacing?: number;
 }
 
 export function logFactionStats(
@@ -477,7 +487,56 @@ export function stepAI(
       e.tx = e.x + (dx / d) * 6;
       e.ty = e.y + (dy / d) * 6;
     } else if (e.state === 'DEPOSIT') {
-      // Walk to nearest same-faction settlement.
+      // Mill founding: a carrying villager far from any
+      // same-faction settlement may found a mill.
+      let nearestSameFactionDist = Infinity;
+      for (const s of settlements) {
+        if (s.faction !== e.faction) continue;
+        const d = Math.hypot(s.x - e.x, s.y - e.y);
+        if (d < nearestSameFactionDist) nearestSameFactionDist = d;
+      }
+
+      const faction = factions.find((f) => f.id === e.faction);
+      if (
+        faction &&
+        cfg.millDistanceThreshold != null &&
+        cfg.millCost != null &&
+        cfg.millChancePerTick != null &&
+        cfg.millMinSpacing != null &&
+        nearestSameFactionDist > cfg.millDistanceThreshold &&
+        faction.food >= cfg.millCost &&
+        Math.random() < cfg.millChancePerTick &&
+        e.carriedFood >= cfg.carryThreshold
+      ) {
+        // Check spacing against ALL settlements (any faction).
+        let tooClose = false;
+        for (const s of settlements) {
+          if (Math.hypot(s.x - e.x, s.y - e.y) < cfg.millMinSpacing) {
+            tooClose = true;
+            break;
+          }
+        }
+        if (!tooClose) {
+          const nextId = settlements.length
+            ? Math.max(...settlements.map((s) => s.id)) + 1
+            : 1;
+          settlements.push({
+            id: nextId,
+            x: e.x,
+            y: e.y,
+            faction: e.faction,
+            pop: 0,
+            createdAt: world.age,
+            kind: 'mill',
+            storedFood: 0,
+          });
+          faction.food -= cfg.millCost;
+          // The villager still needs to reach the mill to deposit.
+          // It will target the new mill next tick.
+        }
+      }
+
+      // Walk to nearest same-faction settlement (including mills).
       let closest: { x: number; y: number; dist: number } | null = null;
       for (const s of settlements) {
         if (s.faction !== e.faction) continue;

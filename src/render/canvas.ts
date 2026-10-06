@@ -184,15 +184,25 @@ export function renderWorld(state: GameState, target: RenderTarget): void {
   for (const s of state.settlements) {
     const faction = factionsById(s.faction, state.factions);
     if (!faction) continue;
-    const size = s.kind === "capital" ? 14 : 6;
-    const half = size / 2;
-    const px = s.x * 6 - half;
-    const py = s.y * 6 - half;
-    ctx.fillStyle = faction.colorDark;
-    ctx.fillRect(px, py, size, size);
-    ctx.strokeStyle = faction.color;
-    ctx.lineWidth = s.kind === "capital" ? 2 : 1;
-    ctx.strokeRect(px + 0.5, py + 0.5, size - 1, size - 1);
+    if (s.kind === 'mill') {
+      // Mill: a brown 10x10 square, distinct from capitals (14x14)
+      // and outposts (6x6).
+      ctx.fillStyle = 'rgb(139, 90, 43)';
+      ctx.fillRect(s.x * 6 - 5, s.y * 6 - 5, 10, 10);
+      ctx.strokeStyle = faction.color;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(s.x * 6 - 4.5, s.y * 6 - 4.5, 9, 9);
+    } else {
+      const size = s.kind === 'capital' ? 14 : 6;
+      const half = size / 2;
+      const px = s.x * 6 - half;
+      const py = s.y * 6 - half;
+      ctx.fillStyle = faction.colorDark;
+      ctx.fillRect(px, py, size, size);
+      ctx.strokeStyle = faction.color;
+      ctx.lineWidth = s.kind === 'capital' ? 2 : 1;
+      ctx.strokeRect(px + 0.5, py + 0.5, size - 1, size - 1);
+    }
   }
 
   // Entities.
