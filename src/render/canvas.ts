@@ -25,7 +25,7 @@ function loadSprite(url: string): HTMLImageElement | null {
   const img = new Image();
   img.src = url;
   img.onload = () => {
-    // no-op — render reads .complete
+    markTerrainDirty();
   };
   img.onerror = () => {
     console.warn('[sprite] failed to load', url);
