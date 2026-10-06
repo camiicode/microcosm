@@ -4,7 +4,7 @@ import { TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD, FOOD_REGEN_BASE, MAX_SETTL
 import type { SimConfig } from './sim/tick';
 import { generateWorld } from './world/generator';
 import { startLoop } from './core/loop';
-import { renderWorld, resizeCanvas, type RenderTarget } from './render/canvas';
+import { renderWorld, resizeCanvas, initSprites, type RenderTarget } from './render/canvas';
 import { mulberry32 } from './core/rng';
 import { makeFaction } from './sim/faction';
 import { spawnEntity } from './sim/entity';
@@ -298,6 +298,8 @@ console.log('Land tiles:', landCount, '/', state.world.W * state.world.H);
 // --- Size the canvas to the world ---------------------------
 
 resizeCanvas(target, state.world.W, state.world.H, TILE_SIZE);
+
+initSprites();
 
 // --- Render loop --------------------------------------------
 

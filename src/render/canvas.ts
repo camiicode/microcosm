@@ -2,6 +2,57 @@ import type { GameState } from "../core/state";
 import { TERRAIN_COLOR } from "../world/terrain";
 import { HOME_RANGE } from "../core/config";
 
+interface SpriteRegistry {
+  grass: HTMLImageElement | null;
+  sand: HTMLImageElement | null;
+  snow: HTMLImageElement | null;
+  stone: HTMLImageElement | null;
+  wheat: HTMLImageElement | null;
+  villager: HTMLImageElement | null;
+}
+
+const sprites: SpriteRegistry = {
+  grass: null,
+  sand: null,
+  snow: null,
+  stone: null,
+  wheat: null,
+  villager: null,
+};
+
+function loadSprite(url: string): HTMLImageElement | null {
+  const img = new Image();
+  img.src = url;
+  img.onload = () => {
+    // no-op — render reads .complete
+  };
+  img.onerror = () => {
+    console.warn('[sprite] failed to load', url);
+  };
+  return img;
+}
+
+export function initSprites(): void {
+  sprites.grass = loadSprite('/sprites/terrain/grass.png');
+  sprites.sand = loadSprite('/sprites/terrain/sand.png');
+  sprites.snow = loadSprite('/sprites/terrain/snow.png');
+  sprites.stone = loadSprite('/sprites/terrain/stone.png');
+  sprites.wheat = loadSprite('/sprites/overlay/wheat.png');
+  sprites.villager = loadSprite('/sprites/creatures/villager.png');
+}
+
+function spriteReady(img: HTMLImageElement | null): img is HTMLImageElement {
+  return img !== null && img.complete && img.naturalWidth > 0;
+}
+
+function terrainSpriteFor(type: string): HTMLImageElement | null {
+  if (type === 'GRASS' || type === 'FOREST' || type === 'JUNGLE') return sprites.grass;
+  if (type === 'SAND' || type === 'DESERT') return sprites.sand;
+  if (type === 'SNOW' || type === 'TUNDRA') return sprites.snow;
+  if (type === 'MOUNTAIN' || type === 'VOLCANO') return sprites.stone;
+  return null;
+}
+
 const TERRAIN_INDEX = (t: string): number => {
   if (t === "WATER") return 0;
   if (t === "SAND") return 1;
@@ -26,21 +77,40 @@ export function resizeCanvas(
   target.canvas.height = H * tile;
 }
 
+function drawTerrainTile(
+  ctx: CanvasRenderingContext2D,
+  tileType: string,
+  px: number,
+  py: number,
+  size: number,
+  fallbackColor: string,
+): void {
+  const sprite = terrainSpriteFor(tileType);
+  if (spriteReady(sprite)) {
+    ctx.drawImage(sprite, px, py, size, size);
+  } else {
+    ctx.fillStyle = fallbackColor;
+    ctx.fillRect(px, py, size, size);
+  }
+}
+
 export function renderWorld(state: GameState, target: RenderTarget): void {
   const { W, H, tiles } = state.world;
   const { ctx } = target;
+
+  ctx.imageSmoothingEnabled = false;
 
   // Terrain tiles.
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const tile = tiles[y * W + x] ?? null;
       if (!tile) continue;
-      ctx.fillStyle = TERRAIN_COLOR[TERRAIN_INDEX(tile.t)] as string;
-      ctx.fillRect(x * 6, y * 6, 6, 6);
+      const fallbackColor = TERRAIN_COLOR[TERRAIN_INDEX(tile.t)] as string;
+      drawTerrainTile(ctx, tile.t, x * 6, y * 6, 6, fallbackColor);
     }
   }
 
-  // Food glow on grass/forest.
+  // Food overlay — wheat sprite where available, pink fallback.
   ctx.globalAlpha = 0.85;
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
@@ -48,8 +118,12 @@ export function renderWorld(state: GameState, target: RenderTarget): void {
       if (!tile) continue;
       if (tile.fertile && tile.food > 0.5) {
         const a = Math.min(1, tile.food / 30);
-        ctx.fillStyle = `rgba(255,0,255,${a})`;
-        ctx.fillRect(x * 6 + 1, y * 6 + 1, 5, 5);
+        if (spriteReady(sprites.wheat)) {
+          ctx.drawImage(sprites.wheat, x * 6, y * 6, 6, 6);
+        } else {
+          ctx.fillStyle = `rgba(255,0,255,${a})`;
+          ctx.fillRect(x * 6 + 1, y * 6 + 1, 5, 5);
+        }
       }
     }
   }
@@ -88,8 +162,12 @@ export function renderWorld(state: GameState, target: RenderTarget): void {
     if (!faction) continue;
     const px = e.x * 6;
     const py = e.y * 6;
-    ctx.fillStyle = faction.color;
-    ctx.fillRect(px - 2, py - 2, 4, 4);
+    if (spriteReady(sprites.villager)) {
+      ctx.drawImage(sprites.villager, px - 3, py - 3, 8, 8);
+    } else {
+      ctx.fillStyle = faction.color;
+      ctx.fillRect(px - 2, py - 2, 4, 4);
+    }
     if (e.state === "FIGHT") {
       ctx.fillStyle = "#ff4444";
       ctx.fillRect(px - 1, py - 4, 2, 1);
