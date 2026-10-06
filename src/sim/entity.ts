@@ -35,6 +35,8 @@ export function spawnEntity(
     y: iy + 0.5,
     tx: ix + 0.5,
     ty: iy + 0.5,
+    homeX: ix + 0.5,
+    homeY: iy + 0.5,
     faction: faction.id,
     hp: 30,
     maxHp: 30,

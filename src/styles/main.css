@@ -10,8 +10,16 @@
   --gold: #f4d35e;
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { height: 100%; }
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
 
 body {
   background: var(--bg);
@@ -28,19 +36,36 @@ body {
     "topbar topbar topbar"
     "left   world  right"
     "bottom bottom bottom";
-  grid-template-columns: 240px 1fr 240px;
+  grid-template-columns: 75px 1fr 240px;
   grid-template-rows: 40px 1fr 40px;
   gap: 4px;
   padding: 4px;
 }
 
-#topbar        { grid-area: topbar; }
-#left-sidebar  { grid-area: left; }
-#world         { grid-area: world; }
-#right-sidebar { grid-area: right; }
-#bottom-strip  { grid-area: bottom; }
+#topbar {
+  grid-area: topbar;
+}
 
-#topbar, #left-sidebar, #right-sidebar, #bottom-strip {
+#left-sidebar {
+  grid-area: left;
+}
+
+#world {
+  grid-area: world;
+}
+
+#right-sidebar {
+  grid-area: right;
+}
+
+#bottom-strip {
+  grid-area: bottom;
+}
+
+#topbar,
+#left-sidebar,
+#right-sidebar,
+#bottom-strip {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 4px;
@@ -94,19 +119,23 @@ body {
   gap: 12px;
   font-size: 13px;
 }
+
 #topbar .stat {
   display: flex;
   gap: 6px;
   color: var(--text);
 }
+
 #topbar .label {
   color: var(--text-dim);
   font-size: 12px;
 }
+
 #topbar .speed-group {
   display: flex;
   gap: 4px;
 }
+
 #topbar .speed-btn {
   background: var(--panel-2);
   color: var(--text);
@@ -117,6 +146,7 @@ body {
   font-size: 12px;
   cursor: pointer;
 }
+
 #topbar .speed-btn.active {
   background: var(--accent);
   color: var(--bg);

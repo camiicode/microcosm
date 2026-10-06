@@ -40,11 +40,11 @@ export function tileSpeed(type: TerrainType): number {
 }
 
 export function classifyTerrain(height: number): TerrainType {
-  if (height < 0.28) return 'WATER';
-  if (height < 0.32) return 'SAND';
-  if (height < 0.60) return 'GRASS';
-  if (height < 0.72) return 'FOREST';
-  if (height < 0.82) return 'MOUNTAIN';
+  if (height < 0.20) return 'WATER';
+  if (height < 0.24) return 'SAND';
+  if (height < 0.55) return 'GRASS';
+  if (height < 0.67) return 'FOREST';
+  if (height < 0.78) return 'MOUNTAIN';
   return 'SNOW';
 }
 

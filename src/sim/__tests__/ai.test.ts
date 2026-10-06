@@ -5,8 +5,8 @@ import type { WorldState, Entity, Faction } from '../../core/state';
 function makeWorld(): WorldState {
   const W = 20;
   const H = 20;
-  const tiles: Array<{ t: 'GRASS'; food: number; degradation: number }> = [];
-  for (let i = 0; i < W * H; i++) tiles.push({ t: 'GRASS', food: 5, degradation: 0 });
+  const tiles: Array<{ t: 'GRASS'; food: number; degradation: number; fertile: boolean }> = [];
+  for (let i = 0; i < W * H; i++) tiles.push({ t: 'GRASS', food: 5, degradation: 0, fertile: true });
   return { W, H, tiles, age: 0 };
 }
 
@@ -31,6 +31,8 @@ function makeEntity(overrides: Partial<Entity> = {}): Entity {
     y: 5,
     tx: null,
     ty: null,
+    homeX: 5,
+    homeY: 5,
     faction: 1,
     hp: 30,
     maxHp: 30,
@@ -53,6 +55,7 @@ const aiCfg: AIConfig = {
   wanderRadius: 6,
   seekFoodRadius: 4,
   baseSpeed: 1.5,
+  homeRange: 15,
 };
 
 describe('stepAI', () => {

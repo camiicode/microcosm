@@ -10,8 +10,8 @@ const cfg = {
   maxSettlements: 3,
 };  function makeWorld(): WorldState {
     const W = 100, H = 100;
-    const tiles: Array<{ t: 'GRASS'; food: number; degradation: number }> = [];
-    for (let i = 0; i < W * H; i++) tiles.push({ t: 'GRASS', food: 5, degradation: 0 });
+    const tiles: Array<{ t: 'GRASS'; food: number; degradation: number; fertile: boolean }> = [];
+    for (let i = 0; i < W * H; i++) tiles.push({ t: 'GRASS', food: 5, degradation: 0, fertile: true });
     return { W, H, tiles, age: 0 };
   }
 
@@ -36,6 +36,8 @@ function makeEntity(id: number, x: number, y: number, faction: number): Entity {
     y,
     tx: null,
     ty: null,
+    homeX: x,
+    homeY: y,
     faction,
     hp: 30,
     maxHp: 30,

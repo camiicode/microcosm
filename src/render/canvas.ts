@@ -1,5 +1,6 @@
 import type { GameState } from '../core/state';
 import { TERRAIN_COLOR } from '../world/terrain';
+import { HOME_RANGE } from '../core/config';
 
 
 const TERRAIN_INDEX = (t: string): number => {
@@ -41,7 +42,7 @@ export function renderWorld(state: GameState, target: RenderTarget): void {
     for (let x = 0; x < W; x++) {
       const tile = tiles[y * W + x] ?? null;
       if (!tile) continue;
-      if (tile.food > 0.5 && (tile.t === 'GRASS' || tile.t === 'FOREST')) {
+      if (tile.fertile && tile.food > 0.5) {
         const a = Math.min(1, tile.food / 30);
         ctx.fillStyle = `rgba(255,0,255,${a})`;
         ctx.fillRect(x * 6 + 1, y * 6 + 1, 5, 5);
@@ -49,6 +50,18 @@ export function renderWorld(state: GameState, target: RenderTarget): void {
     }
   }
   ctx.globalAlpha = 1;
+
+  // Home range hint — very faint ring around each settlement.
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.lineWidth = 1;
+  for (const s of state.settlements) {
+    const cx = s.x * 6;
+    const cy = s.y * 6;
+    const r = HOME_RANGE * 6;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
 
   // Settlements.
   for (const s of state.settlements) {

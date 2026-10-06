@@ -3,8 +3,8 @@ import { stepFoodRegen, stepSim, type SimConfig } from '../tick';
 import type { WorldState, Entity, Faction } from '../../core/state';
 
 function makeWorld(W: number, H: number): WorldState {
-  const tiles: Array<{ t: 'GRASS'; food: number; degradation: number }> = [];
-  for (let i = 0; i < W * H; i++) tiles.push({ t: 'GRASS', food: 10, degradation: 0 });
+  const tiles: Array<{ t: 'GRASS'; food: number; degradation: number; fertile: boolean }> = [];
+  for (let i = 0; i < W * H; i++) tiles.push({ t: 'GRASS', food: 10, degradation: 0, fertile: true });
   return { W, H, tiles, age: 0 };
 }
 
@@ -29,6 +29,8 @@ function makeEntity(x: number, y: number, factionId: number, id: number): Entity
     y,
     tx: x,
     ty: y,
+    homeX: x,
+    homeY: y,
     faction: factionId,
     hp: 30,
     maxHp: 30,
@@ -53,12 +55,10 @@ const cfg: SimConfig = {
   reproChancePerTick: 0.05,
   factionFoodPerEat: 0.2,
   factionFoodReproCost: 6,
-  terrainFoodMax: (type: string): number => {
-    if (type === 'GRASS') return 30;
-    if (type === 'FOREST') return 50;
-    if (type === 'SAND') return 0;
-    if (type === 'MOUNTAIN') return 0;
-    if (type === 'SNOW') return 0;
+  terrainFoodMax: (tile: { t: string; fertile: boolean }): number => {
+    if (!tile.fertile) return 0;
+    if (tile.t === 'GRASS') return 30;
+    if (tile.t === 'FOREST') return 50;
     return 0;
   },
   foodRegenBase: 0.05,

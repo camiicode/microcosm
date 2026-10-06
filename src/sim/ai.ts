@@ -77,6 +77,19 @@ export function aiTick(
     e.ty = e.y + (dy / dist) * 6;
   }
 
+  // Home-range steering: steer back toward birth position if out of range.
+  {
+    const distFromHome = Math.hypot(e.x - e.homeX, e.y - e.homeY);
+    if (distFromHome > 15) {
+      e.tx = e.homeX + (e.x - e.homeX) * 0.5;
+      e.ty = e.homeY + (e.y - e.homeY) * 0.5;
+      if (e.state === 'FIGHT') {
+        e.state = 'WANDER';
+        e.target = null;
+      }
+    }
+  }
+
   // Eat from the current tile.
   const tile = tileAt(world, e.x, e.y);
   if (tile && tile.food > 0.05 && e.hunger > 15) {

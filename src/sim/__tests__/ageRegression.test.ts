@@ -7,6 +7,7 @@ const cfg = { hungerMax: 45, hpMinFraction: 0.7, minAge: 8 };
 function makeEntity(overrides: Partial<Entity> = {}): Entity {
   return {
     id: 1, x: 0, y: 0, tx: null, ty: null,
+    homeX: 0, homeY: 0,
     faction: 1, hp: 30, maxHp: 30, hunger: 10,
     age: 0, state: 'WANDER', aiCd: 0,
     target: null, speed: 1, ...overrides,

@@ -15,7 +15,7 @@ export interface SimConfig {
   reproChancePerTick: number;
   factionFoodPerEat: number;
   factionFoodReproCost: number;
-  terrainFoodMax: (type: string) => number;
+  terrainFoodMax: (tile: { t: string; fertile: boolean }) => number;
   foodRegenBase: number;
   baseSpeed: number;
   seekFoodRadius: number;  wanderRadius: number;
@@ -40,14 +40,13 @@ export interface AIConfig {
   wanderRadius: number;
   seekFoodRadius: number;
   baseSpeed: number;
+  homeRange: number;
 }
 
-export function terrainFoodMax(type: string): number {
-  if (type === 'GRASS') return 30;
-  if (type === 'FOREST') return 50;
-  if (type === 'SAND') return 0;
-  if (type === 'MOUNTAIN') return 0;
-  if (type === 'SNOW') return 0;
+export function terrainFoodMax(tile: { t: string; fertile: boolean }): number {
+  if (!tile.fertile) return 0;
+  if (tile.t === 'GRASS') return 30;
+  if (tile.t === 'FOREST') return 50;
   return 0;
 }
 
@@ -56,8 +55,8 @@ export function stepFoodRegen(world: WorldState, cfg: SimConfig, dt: number): vo
   for (let i = 0; i < tiles.length; i++) {
     const t = tiles[i];
     if (!t) continue;
-    if (t.t === 'WATER') continue;
-    const maxFood = cfg.terrainFoodMax(t.t);
+    if (!t.fertile) continue;
+    const maxFood = cfg.terrainFoodMax(t);
     if (t.food >= maxFood) continue;
     const r = cfg.foodRegenBase * dt * (1 - t.food / maxFood);
     t.food = Math.min(maxFood, t.food + r);
@@ -156,6 +155,8 @@ export function makeChild(
     y: pos.y,
     tx: pos.x,
     ty: pos.y,
+    homeX: parent.homeX,
+    homeY: parent.homeY,
     faction: parent.faction,
     hp: 30,
     maxHp: 30,

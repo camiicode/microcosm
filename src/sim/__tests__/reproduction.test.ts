@@ -11,6 +11,8 @@ function makeEntity(overrides: Partial<Entity> = {}): Entity {
     y: 0,
     tx: null,
     ty: null,
+    homeX: 0,
+    homeY: 0,
     faction: 1,
     hp: 30,
     maxHp: 30,

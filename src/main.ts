@@ -1,6 +1,6 @@
 import './styles/main.css';
 import type { GameState } from './core/state';
-import { TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD, FOOD_REGEN_BASE, MAX_SETTLEMENTS, SETTLEMENT_MIN_SPACING, SETTLEMENT_OUTPOST_MIN_POP, MAX_ENTITIES } from './core/config';
+import { TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD, FOOD_REGEN_BASE, MAX_SETTLEMENTS, SETTLEMENT_MIN_SPACING, SETTLEMENT_OUTPOST_MIN_POP, MAX_ENTITIES, HOME_RANGE } from './core/config';
 import type { SimConfig } from './sim/tick';
 import { generateWorld } from './world/generator';
 import { startLoop } from './core/loop';
@@ -96,13 +96,12 @@ const EAT_RATE = 2.5;
 /** Fraction of hunger restored per unit of food eaten. */
 const EAT_HUNGER_RELIEF = 20;
 
-/** Maximum food a tile can hold, by terrain type. */
-function terrainFoodMax(type: string): number {
-  if (type === 'GRASS') return 30;
-  if (type === 'FOREST') return 50;
-  if (type === 'SAND') return 0;
-  if (type === 'MOUNTAIN') return 0;
-  if (type === 'SNOW') return 0;
+/** Maximum food a tile can hold, by terrain type.
+ *  Only fertile tiles can hold food. */
+function terrainFoodMax(tile: { t: string; fertile: boolean }): number {
+  if (!tile.fertile) return 0;
+  if (tile.t === 'GRASS') return 30;
+  if (tile.t === 'FOREST') return 50;
   return 0;
 }
 
@@ -305,6 +304,7 @@ startLoop({
         wanderRadius: 6,
         seekFoodRadius: 4,
         baseSpeed: 1.5,
+        homeRange: HOME_RANGE,
       },
       dt,
     );

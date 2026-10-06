@@ -24,18 +24,21 @@ export function generateWorld(options: GenerateOptions): WorldState {
       // Island: highest in the center, water at the edges.
       // Push the height field high enough that the new classifyTerrain
       // thresholds produce GRASS and FOREST across the interior.
-      const raw = fbm(x * 0.045, y * 0.045, seed, 4);
+      const raw = Math.max(0, Math.min(1, fbm(x * 0.045, y * 0.045, seed, 4)));
       const falloff = Math.max(0, 1 - dc * 1.4);
       const height = (raw * 1.6 + 0.35) * falloff;
       const type = classifyTerrain(height);
 
+      const fertilityNoise = Math.max(0, Math.min(1, fbm(x * 0.045, y * 0.045, seed + 7919, 4)));
+      const isLand = type !== 'WATER' && type !== 'SAND' && type !== 'MOUNTAIN' && type !== 'SNOW';
+      const fertile = isLand && fertilityNoise >= 0.30;
+
       tiles[y * w + x] = {
         t: type,
-        food: tileFood(type) * (0.5 + rand() * 0.5),
+        food: fertile ? tileFood(type) * (0.5 + rand() * 0.5) : 0,
         degradation: 0,
+        fertile,
       };
-
-
     }
   }
 

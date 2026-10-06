@@ -13,8 +13,8 @@ const cfg = {
 
 function makeWorld(): WorldState {
   const W = 50, H = 50;
-  const tiles: Array<{ t: 'GRASS'; food: number; degradation: number }> = [];
-  for (let i = 0; i < W * H; i++) tiles.push({ t: 'GRASS', food: 5, degradation: 0 });
+  const tiles: Array<{ t: 'GRASS'; food: number; degradation: number; fertile: boolean }> = [];
+  for (let i = 0; i < W * H; i++) tiles.push({ t: 'GRASS', food: 5, degradation: 0, fertile: true });
   return { W, H, tiles, age: 0 };
 }
 
@@ -24,15 +24,14 @@ function makeFaction(id: number): Faction {
     color: 'hsl(0,0%,50%)', colorDark: 'hsl(0,0%,30%)',
     food: 0, tech: 0, pop: 0, relations: {}, extinct: false,
   };
-}
-
-function makeEntity(id: number, x: number, y: number, faction: number): Entity {
-  return {
-    id, x, y, tx: null, ty: null, faction,
-    hp: 30, maxHp: 30, hunger: 20, age: 10,
-    state: 'WANDER', aiCd: 0, target: null, speed: 1.5,
-  };
-}
+}function makeEntity(id: number, x: number, y: number, faction: number): Entity {
+    return {
+      id, x, y, tx: null, ty: null, faction,
+      homeX: x, homeY: y,
+      hp: 30, maxHp: 30, hunger: 20, age: 10,
+      state: 'WANDER', aiCd: 0, target: null, speed: 1.5,
+    };
+  }
 
 describe('stepSettlements', () => {
   it('founds a settlement when 4+ same-faction creatures cluster', () => {

@@ -7,6 +7,9 @@ export interface Tile {
    *  eats from this tile. At DEGRADATION_MAX, the tile changes
    *  type (grass → sand). Permanent; no recovery. */
   degradation: number;
+  /** True if this tile is inside a food patch. Only fertile
+   *  tiles start with food and only they regrow it. */
+  fertile: boolean;
 }
 
 export interface WorldState {
@@ -31,6 +34,11 @@ export interface Entity {
   aiCd: number;
   target: Entity | null;
   speed: number;
+  /** X coordinate (in tiles) of this creature's birth position.
+   *  Used as the center of its home range. */
+  homeX: number;
+  /** Y coordinate of the birth position. */
+  homeY: number;
 }
 
 export type EntityState =

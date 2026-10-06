@@ -49,6 +49,10 @@ export const SETTLEMENT_MIN_SPACING = 20;
 /** Minimum population for a non-capital outpost. */
 export const SETTLEMENT_OUTPOST_MIN_POP = 6;
 
+/** Maximum distance (in tiles) a creature can wander from its birth position.
+ *  Will become a soft limit once the "exploration" skill is unlockable. */
+export const HOME_RANGE = 15;
+
 // --- AI ------------------------------------------------------
 // (docs/GDD.md §13.2)
 
@@ -122,7 +126,7 @@ export const BACKGROUND_TICK_FRAMES = 60;
 // (docs/GDD.md §24; docs/ARCHITECTURE.md §14)
 
 export const SAVE_INTERVAL_MS = 15000;
-export const SAVE_KEY = 'microcosm_v1';
+export const SAVE_KEY = "microcosm_v1";
 
 /** Ring-buffer cap for the event log (10 lines visible). */
 export const MAX_LOG_ENTRIES = 200;
