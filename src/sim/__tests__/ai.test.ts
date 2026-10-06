@@ -44,6 +44,7 @@ function makeEntity(overrides: Partial<Entity> = {}): Entity {
     aiCd: 0,
     target: null,
     speed: 1.5,
+    carriedFood: 0,
     ...overrides,
   };
 }

@@ -39,6 +39,10 @@ export interface Entity {
   homeX: number;
   /** Y coordinate of the birth position. */
   homeY: number;
+  /** Food this creature is currently carrying, in units. When
+   *  it exceeds CARRY_CAPACITY the creature will walk to a mill
+   *  to deposit it. Initialized to 0 at spawn. */
+  carriedFood: number;
 }
 
 export type EntityState =
@@ -71,8 +75,14 @@ export interface Settlement {
   pop: number;
   createdAt: number;
   /** 'capital' for the faction's primary settlement;
-   *  'outpost' for secondary ones. */
-  kind: 'capital' | 'outpost';
+   *  'outpost' for secondary ones; 'mill' for grain mills that
+   *  store deposited food. */
+  kind: 'capital' | 'outpost' | 'mill';
+  /** Food deposited by villagers at this settlement. For
+   *  capital and outpost kinds this stays 0; only mills use
+   *  it. A separate field from faction.food so we can drain
+   *  it at a controlled rate later. */
+  storedFood: number;
 }
 
 export interface Player {

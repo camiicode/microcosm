@@ -10,7 +10,7 @@ function makeEntity(overrides: Partial<Entity> = {}): Entity {
     homeX: 0, homeY: 0,
     faction: 1, hp: 30, maxHp: 30, hunger: 10,
     age: 0, state: 'WANDER', aiCd: 0,
-    target: null, speed: 1, ...overrides,
+    target: null, speed: 1, carriedFood: 0, ...overrides,
   };
 }
 

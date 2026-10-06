@@ -100,6 +100,7 @@ export function stepSettlements(
         pop: list.length,
         createdAt: world.age,
         kind,
+        storedFood: 0,
       });
       founded++;
     }

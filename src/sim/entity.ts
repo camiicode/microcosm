@@ -48,6 +48,7 @@ export function spawnEntity(
     aiCd: Math.random() * AI_TICK,
     target: null,
     speed: 1.5,
+    carriedFood: 0,
   };
 
   return [entity];

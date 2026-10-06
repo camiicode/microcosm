@@ -49,6 +49,7 @@ function makeEntity(id: number, x: number, y: number, faction: number): Entity {
     aiCd: 0,
     target: null,
     speed: 1.5,
+    carriedFood: 0,
   };
 }
 
@@ -102,6 +103,7 @@ describe('settlement cap', () => {
         pop: 8,
         createdAt: 0,
         kind: 'capital',
+        storedFood: 0,
       },
     ];
     const entities: Entity[] = [];

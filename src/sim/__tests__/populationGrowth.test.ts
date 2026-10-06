@@ -42,6 +42,7 @@ function makeEntity(x: number, y: number, factionId: number, id: number): Entity
     aiCd: 0,
     target: null,
     speed: 1.5,
+    carriedFood: 0,
   };
 }
 

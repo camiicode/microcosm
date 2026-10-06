@@ -36,6 +36,7 @@ function makeWorld(): WorldState {
       homeX: x, homeY: y,
       hp: 30, maxHp: 30, hunger: 20, age: 10,
       state: 'WANDER', aiCd: 0, target: null, speed: 1.5,
+      carriedFood: 0,
     };
   }
 
@@ -93,7 +94,7 @@ describe('stepSettlements', () => {
     const entities: Entity[] = [];
     const factions = [makeFaction(1)];
     const settlements: Settlement[] = [
-      { id: 1, x: 10, y: 10, faction: 1, pop: 5, createdAt: 0, kind: 'capital' },
+      { id: 1, x: 10, y: 10, faction: 1, pop: 5, createdAt: 0, kind: 'capital', storedFood: 0 },
     ];
     stepSettlements(world, entities, factions, settlements, cfg);
     expect(settlements).toHaveLength(0);
@@ -108,7 +109,7 @@ describe('stepSettlements', () => {
     ];
     const factions = [makeFaction(1)];
     const settlements: Settlement[] = [
-      { id: 1, x: 10, y: 10, faction: 1, pop: 0, createdAt: 0, kind: 'capital' },
+      { id: 1, x: 10, y: 10, faction: 1, pop: 0, createdAt: 0, kind: 'capital', storedFood: 0 },
     ];
     stepSettlements(world, entities, factions, settlements, cfg);
     expect(settlements).toHaveLength(1);
@@ -122,7 +123,7 @@ describe('stepSettlements', () => {
     // it so stepSettlements sees a live cluster, recomputes pop,
     // and keeps the capital at its founding tile.
     const capital: Settlement = {
-      id: 1, x: 10, y: 10, faction: 1, pop: 5, createdAt: 0, kind: 'capital',
+      id: 1, x: 10, y: 10, faction: 1, pop: 5, createdAt: 0, kind: 'capital', storedFood: 0,
     };
     const settlements: Settlement[] = [capital];
     const entities: Entity[] = [

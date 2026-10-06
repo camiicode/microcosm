@@ -32,6 +32,7 @@ function makeEntity(id: number, x: number, y: number, faction: number): Entity {
     id, x, y, tx: null, ty: null, homeX: 10, homeY: 10,
     faction, hp: 30, maxHp: 30, hunger: 20, age: 10,
     state: 'WANDER', aiCd: 0, target: null, speed: 1.5,
+    carriedFood: 0,
   };
 }
 
@@ -40,7 +41,7 @@ describe('settlement persistence', () => {
     const world = makeWorld();
     const factions = [makeFaction(1)];
     const settlements: Settlement[] = [
-      { id: 1, x: 10, y: 10, faction: 1, pop: 4, createdAt: 0, kind: 'capital' },
+      { id: 1, x: 10, y: 10, faction: 1, pop: 4, createdAt: 0, kind: 'capital', storedFood: 0 },
     ];
     // One entity alive, but far from the settlement so local pop = 0.
     const entities: Entity[] = [makeEntity(1, 90, 90, 1)];
@@ -53,7 +54,7 @@ describe('settlement persistence', () => {
     const world = makeWorld();
     const factions = [makeFaction(1)];
     const settlements: Settlement[] = [
-      { id: 1, x: 10, y: 10, faction: 1, pop: 4, createdAt: 0, kind: 'capital' },
+      { id: 1, x: 10, y: 10, faction: 1, pop: 4, createdAt: 0, kind: 'capital', storedFood: 0 },
     ];
     const entities: Entity[] = [];
     stepSettlements(world, entities, factions, settlements, cfg);
