@@ -115,11 +115,19 @@ export function stepSettlements(
     s.pop = count;
   }
 
-  // Remove empty settlements (mutate array in place).
+  // Remove a settlement only when the faction that owns it
+  // has no living members anywhere. Local pop may be 0 for a
+  // while while creatures disperse outside the settlement radius,
+  // but the settlement persists until total faction extinction,
+  // which prevents the visible found/remove/found flicker.
   for (let i = settlements.length - 1; i >= 0; i--) {
     const s = settlements[i];
     if (!s) continue;
-    if (s.pop <= 0) settlements.splice(i, 1);
+    if (s.pop > 0) continue;
+    const factionAlive = entities.some(
+      (e) => e.faction === s.faction && e.hp > 0,
+    );
+    if (!factionAlive) settlements.splice(i, 1);
   }
 
   // Do not let settlements outnumber living clusters.

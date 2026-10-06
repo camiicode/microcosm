@@ -8,7 +8,7 @@ function makeWorld(W: number, H: number): WorldState {
   return { W, H, tiles, age: 0 };
 }
 
-function makeFaction(id: number): Faction {
+function makeFaction(id: number, homeX = 0, homeY = 0): Faction {
   return {
     id,
     name: 'Test',
@@ -19,6 +19,8 @@ function makeFaction(id: number): Faction {
     pop: 0,
     relations: {},
     extinct: false,
+    homeX,
+    homeY,
   };
 }
 

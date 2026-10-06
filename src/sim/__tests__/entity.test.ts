@@ -23,6 +23,8 @@ function makeFaction(id: number): Faction {
     pop: 0,
     relations: {},
     extinct: false,
+    homeX: 0,
+    homeY: 0,
   };
 }
 

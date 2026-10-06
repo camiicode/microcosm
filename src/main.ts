@@ -90,18 +90,26 @@ const HUNGER_RATE = 4;
 /** HP lost per simulation second once hunger reaches 100. */
 const STARVATION_DAMAGE = 8;
 
-/** Food removed from a tile per second of eating. */
-const EAT_RATE = 2.5;
+/** Food removed from a tile per second of eating.
+ *  Raised after observing that faction.food was the dominant
+ *  reproduction blocker on long runs; faster eating throughput
+ *  lets the faction accumulate reproduction food again. */
+const EAT_RATE = 5.0;
 
-/** Fraction of hunger restored per unit of food eaten. */
-const EAT_HUNGER_RELIEF = 20;
+/** Fraction of hunger restored per unit of food eaten.
+ *  Raised alongside EAT_RATE so each grazing session both
+ *  relieves hunger and pushes more faction food into the pool. */
+const EAT_HUNGER_RELIEF = 25;
 
 /** Maximum food a tile can hold, by terrain type.
- *  Only fertile tiles can hold food. */
+ *  Only fertile tiles can hold food.
+ *  Raised after observing that a single grazing session emptied a
+ *  tile before the next creature could feed, which starved the
+ *  interior food supply and forced creatures to the depleted ring. */
 function terrainFoodMax(tile: { t: string; fertile: boolean }): number {
   if (!tile.fertile) return 0;
-  if (tile.t === 'GRASS') return 30;
-  if (tile.t === 'FOREST') return 50;
+  if (tile.t === 'GRASS') return 50;
+  if (tile.t === 'FOREST') return 80;
   return 0;
 }
 
@@ -125,6 +133,9 @@ const reproAccum = {
 
 /** Population-cap diagnostic: log once per 100 simulated years while at the ceiling. */
 let capLastLogYear = -1;
+
+/** Population/comida snapshot at t=30/60/120s. */
+let popSnapYr = -1;
 
 
 /** Module-level simulation configuration, constructed once.
@@ -193,6 +204,7 @@ function pickSpawnInQuadrant(
   for (let i = 0; i < 200; i++) {
     const x = minX + Math.floor(rng() * (maxX - minX));
     const y = minY + Math.floor(rng() * (maxY - minY));
+    if (x < 0 || y < 0 || x >= W || y >= H) continue;
     const tile = state.world.tiles[y * W + x];
     if (!tile || tile.t === 'WATER') continue;
     let score = 0;
@@ -218,6 +230,13 @@ const startA = pickSpawnInQuadrant(0, 0, pickRand); // top-left
 const startB = pickSpawnInQuadrant(1, 1, pickRand); // bottom-right
 
 console.log('startA:', startA, 'startB:', startB);
+
+// Faction-level home anchors: all creatures of a faction share the same
+// home, which matches the rendered home-range circle around a settlement.
+factionA.homeX = startA.x + 0.5;
+factionA.homeY = startA.y + 0.5;
+factionB.homeX = startB.x + 0.5;
+factionB.homeY = startB.y + 0.5;
 
 state.entities = [];
 
@@ -248,6 +267,7 @@ function spawnCluster(
       state.entities,
       state.nextEntityId,
       state.factions,
+      state.settlements,
     );
     for (const e of created) state.entities.push(e);
     if (created.length > 0) placed++;
@@ -321,6 +341,7 @@ startLoop({
       state.factions,
       simCfg,
       dt,
+      state.settlements,
     );
 
     for (const child of newborns) {
@@ -368,6 +389,19 @@ startLoop({
       reproAccum.failedHunger = 0;
       reproAccum.failedHp = 0;
       reproAccum.failedFactionFood = 0;
+    }
+
+    // ---- Population/comida snapshot at t=30/60/120s ----
+    const snapshotYr = Math.floor(simYear);
+    if ([30, 60, 120, 180].includes(snapshotYr) && snapshotYr !== popSnapYr) {
+      popSnapYr = snapshotYr;
+      let foodSum = 0;
+      for (const t of state.world.tiles) {
+        if (t && t.t !== 'WATER') foodSum += t.food;
+      }
+      console.log(
+        `[snapshot] year=${snapshotYr} pop=${state.entities.length} food=${foodSum.toFixed(0)}`,
+      );
     }
   },
   render: () => {

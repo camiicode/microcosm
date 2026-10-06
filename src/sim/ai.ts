@@ -1,5 +1,6 @@
 import { tileSpeed, isWalkable } from '../world/terrain';
-import { RESEARCH_PER_CREATURE } from '../core/config';
+import { indexWorld } from '../world/grid';
+import { HOME_RANGE, RESEARCH_PER_CREATURE } from '../core/config';
 import { findNearestEntity, tileAt, spawnEntity } from './entity';
 import type { Entity, Faction, WorldState } from '../core/state';
 
@@ -12,6 +13,10 @@ export function aiTick(
   player: { research: number },
 ): Entity[] {
   const me = factionById(e.faction, factions);
+  if (!e.homeX && !e.homeY) {
+    e.homeX = e.x;
+    e.homeY = e.y;
+  }
   if (!me) return [];
 
   e.hunger = Math.min(100, e.hunger + 4 * dt);
@@ -20,6 +25,58 @@ export function aiTick(
   if (e.hunger >= 100) {
     e.hp -= 8 * dt;
     if (e.hp <= 0) return [];
+  }
+
+  // If the creature is currently outside its home range, homeward movement
+  // takes priority this tick and the position is clamped to the ring.
+  const distFromHome = Math.hypot(e.x - e.homeX, e.y - e.homeY);
+  const alreadyOutside = distFromHome > HOME_RANGE;
+  if (alreadyOutside) {
+    // Move directly toward home this tick, as far as is walkable.
+    const homeStep = Math.min(e.speed * dt, distFromHome);
+    const nx = e.x + ((e.homeX - e.x) / distFromHome) * homeStep;
+    const ny = e.y + ((e.homeY - e.y) / distFromHome) * homeStep;
+    const ntx = Math.floor(nx);
+    const nty = Math.floor(ny);
+    if (ntx >= 0 && nty >= 0 && ntx < world.W && nty < world.H) {
+      const nt = world.tiles[indexWorld(nty, ntx, world.W)];
+      if (nt && isWalkable(nt.t)) {
+        // Clamp the result strictly onto the home-range ring.
+        const ddx = nx - e.homeX;
+        const ddy = ny - e.homeY;
+        const dd = Math.hypot(ddx, ddy);
+        if (dd > HOME_RANGE) {
+          const k = HOME_RANGE / dd;
+          e.x = e.homeX + ddx * k;
+          e.y = e.homeY + ddy * k;
+        } else {
+          e.x = nx;
+          e.y = ny;
+        }
+      } else {
+        // Can't move toward home this tick: clamp in place.
+        const ddx = e.x - e.homeX;
+        const ddy = e.y - e.homeY;
+        const dd = Math.hypot(ddx, ddy);
+        if (dd > HOME_RANGE) {
+          const k = HOME_RANGE / dd;
+          e.x = e.homeX + ddx * k;
+          e.y = e.homeY + ddy * k;
+        }
+      }
+    } else {
+      // Walkable-world edge: clamp in place.
+      const ddx = e.x - e.homeX;
+      const ddy = e.y - e.homeY;
+      const dd = Math.hypot(ddx, ddy);
+      if (dd > HOME_RANGE) {
+        const k = HOME_RANGE / dd;
+        e.x = e.homeX + ddx * k;
+        e.y = e.homeY + ddy * k;
+      }
+    }
+    // Do not proceed to target-based movement this tick.
+    return [];
   }
 
   const near = findNearestEntity(
@@ -77,15 +134,45 @@ export function aiTick(
     e.ty = e.y + (dy / dist) * 6;
   }
 
-  // Home-range steering: steer back toward birth position if out of range.
-  {
-    const distFromHome = Math.hypot(e.x - e.homeX, e.y - e.homeY);
-    if (distFromHome > 15) {
-      e.tx = e.homeX + (e.x - e.homeX) * 0.5;
-      e.ty = e.homeY + (e.y - e.homeY) * 0.5;
-      if (e.state === 'FIGHT') {
-        e.state = 'WANDER';
-        e.target = null;
+
+  // Move toward target (if any).
+  if (e.tx !== null && e.ty !== null) {
+    const dx = e.tx - e.x;
+    const dy = e.ty - e.y;
+    const d = Math.hypot(dx, dy);
+    if (d > 0.05) {
+      const tx = Math.floor(e.x);
+      const ty = Math.floor(e.y);
+      const t = world.tiles[indexWorld(ty, tx, world.W)];
+      const spd = t ? tileSpeed(t.t) : 1;
+      const step = e.speed * spd * dt;
+      const nx = e.x + (dx / d) * step;
+      const ny = e.y + (dy / d) * step;
+      const ntx = Math.floor(nx);
+      const nty = Math.floor(ny);
+      if (ntx >= 0 && nty >= 0 && ntx < world.W && nty < world.H) {
+        const nt = world.tiles[indexWorld(nty, ntx, world.W)];
+        if (nt && isWalkable(nt.t)) {
+          // Hard clamp to home range: never step outside the ring,
+          // regardless of the target.
+      const ddx = nx - e.homeX;
+      const ddy = ny - e.homeY;
+      const dd = Math.hypot(ddx, ddy);
+      if (dd > HOME_RANGE) {
+        const k = HOME_RANGE / dd;
+        e.x = e.homeX + ddx * k;
+        e.y = e.homeY + ddy * k;
+      } else {
+        e.x = nx;
+        e.y = ny;
+      }
+        } else {
+          e.tx = null;
+          e.ty = null;
+        }
+      } else {
+        e.x = e.tx;
+        e.y = e.ty;
       }
     }
   }
@@ -118,44 +205,18 @@ export function aiTick(
   // Research points accrual.
   if (player) player.research += RESEARCH_PER_CREATURE * dt;
 
-  return children;
+  return [];
 }
 
+// NOTE: movement is now folded into aiTick() so the home-range clamp
+// can be applied at the single point where position is committed.
+// This legacy moveEntity() is kept only as a no-op compatibility shim.
 export function moveEntity(
-  e: Entity,
-  dt: number,
-  world: WorldState,
+  _e: Entity,
+  _dt: number,
+  _world: WorldState,
 ): void {
-  if (e.tx == null || e.ty == null) return;
-
-  const dx = e.tx - e.x;
-  const dy = e.ty - e.y;
-  const dist = Math.hypot(dx, dy);
-  if (dist < 0.08) return;
-
-  const tile = tileAt(world, e.x, e.y);
-  const terrainSpeed = tile ? tileSpeed(tile.t) : 1;
-  const step = e.speed * terrainSpeed * dt;
-
-  const nx = e.x + (dx / dist) * step;
-  const ny = e.y + (dy / dist) * step;
-
-  // Border clamp.
-  if (nx < 0 || nx >= world.W || ny < 0 || ny >= world.H) {
-    e.tx = null;
-    e.ty = null;
-    return;
-  }
-
-  const blocked = tileAt(world, nx, ny) && !isWalkable(tileAt(world, nx, ny)!.t);
-  if (blocked) {
-    e.tx = null;
-    e.ty = null;
-    return;
-  }
-
-  e.x = nx;
-  e.y = ny;
+  // no-op
 }
 
 function randomWalkableNear(

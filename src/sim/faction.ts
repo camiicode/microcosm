@@ -12,6 +12,8 @@ export function makeFaction(name: string, factions: Faction[], nextId: number): 
     pop: 0,
     relations: {},
     extinct: false,
+    homeX: 0,
+    homeY: 0,
   };
   factions.push(f);
   return f;

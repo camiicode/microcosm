@@ -1,14 +1,13 @@
-import type { GameState } from '../core/state';
-import { TERRAIN_COLOR } from '../world/terrain';
-import { HOME_RANGE } from '../core/config';
-
+import type { GameState } from "../core/state";
+import { TERRAIN_COLOR } from "../world/terrain";
+import { HOME_RANGE } from "../core/config";
 
 const TERRAIN_INDEX = (t: string): number => {
-  if (t === 'WATER') return 0;
-  if (t === 'SAND') return 1;
-  if (t === 'GRASS') return 2;
-  if (t === 'FOREST') return 3;
-  if (t === 'MOUNTAIN') return 4;
+  if (t === "WATER") return 0;
+  if (t === "SAND") return 1;
+  if (t === "GRASS") return 2;
+  if (t === "FOREST") return 3;
+  if (t === "MOUNTAIN") return 4;
   return 5;
 };
 
@@ -17,7 +16,12 @@ export interface RenderTarget {
   ctx: CanvasRenderingContext2D;
 }
 
-export function resizeCanvas(target: RenderTarget, W: number, H: number, tile: number): void {
+export function resizeCanvas(
+  target: RenderTarget,
+  W: number,
+  H: number,
+  tile: number,
+): void {
   target.canvas.width = W * tile;
   target.canvas.height = H * tile;
 }
@@ -52,7 +56,7 @@ export function renderWorld(state: GameState, target: RenderTarget): void {
   ctx.globalAlpha = 1;
 
   // Home range hint — very faint ring around each settlement.
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
   ctx.lineWidth = 1;
   for (const s of state.settlements) {
     const cx = s.x * 6;
@@ -67,14 +71,14 @@ export function renderWorld(state: GameState, target: RenderTarget): void {
   for (const s of state.settlements) {
     const faction = factionsById(s.faction, state.factions);
     if (!faction) continue;
-    const size = s.kind === 'capital' ? 14 : 6;
+    const size = s.kind === "capital" ? 14 : 6;
     const half = size / 2;
     const px = s.x * 6 - half;
     const py = s.y * 6 - half;
     ctx.fillStyle = faction.colorDark;
     ctx.fillRect(px, py, size, size);
     ctx.strokeStyle = faction.color;
-    ctx.lineWidth = s.kind === 'capital' ? 2 : 1;
+    ctx.lineWidth = s.kind === "capital" ? 2 : 1;
     ctx.strokeRect(px + 0.5, py + 0.5, size - 1, size - 1);
   }
 
@@ -86,17 +90,20 @@ export function renderWorld(state: GameState, target: RenderTarget): void {
     const py = e.y * 6;
     ctx.fillStyle = faction.color;
     ctx.fillRect(px - 2, py - 2, 4, 4);
-    if (e.state === 'FIGHT') {
-      ctx.fillStyle = '#ff4444';
+    if (e.state === "FIGHT") {
+      ctx.fillStyle = "#ff4444";
       ctx.fillRect(px - 1, py - 4, 2, 1);
-    } else if (e.state === 'SEEK_FOOD') {
-      ctx.fillStyle = '#ffdd44';
+    } else if (e.state === "SEEK_FOOD") {
+      ctx.fillStyle = "#ffdd44";
       ctx.fillRect(px - 1, py - 4, 2, 1);
     }
   }
 }
 
-function factionsById(id: number, factions: GameState['factions']): { color: string; colorDark: string } | undefined {
+function factionsById(
+  id: number,
+  factions: GameState["factions"],
+): { color: string; colorDark: string } | undefined {
   const f = factions.find((ff) => ff.id === id);
   return f ? { color: f.color, colorDark: f.colorDark } : undefined;
 }

@@ -1,7 +1,7 @@
 import { isWalkable } from "../world/terrain";
 import { indexWorld } from "../world/grid";
 import { GRID_W, GRID_H, AI_TICK, MAX_ENTITIES } from "../core/config";
-import type { Entity, Faction, Tile, WorldState } from "../core/state";
+import type { Entity, Faction, Settlement, Tile, WorldState } from "../core/state";
 
 export interface NearestResult {
   entity: Entity;
@@ -16,6 +16,7 @@ export function spawnEntity(
   entities: Entity[],
   nextEntityId: number,
   factions: Faction[],
+  settlements?: Settlement[],
 ): Entity[] {
   if (entities.length >= MAX_ENTITIES) return [];
 
@@ -29,14 +30,15 @@ export function spawnEntity(
   const faction = factionsById(factionId, factions);
   if (!faction || faction.extinct) return [];
 
+  const home = getFactionHome(factions, settlements, factionId);
   const entity: Entity = {
     id: nextEntityId,
     x: ix + 0.5,
     y: iy + 0.5,
     tx: ix + 0.5,
     ty: iy + 0.5,
-    homeX: ix + 0.5,
-    homeY: iy + 0.5,
+    homeX: home.x,
+    homeY: home.y,
     faction: faction.id,
     hp: 30,
     maxHp: 30,
@@ -80,7 +82,21 @@ export function tileAt(world: WorldState, x: number, y: number): Tile | null {
   return world.tiles[indexWorld(iy, ix, world.W)] ?? null;
 }
 
-function factionsById(factionId: number, factions: Faction[]): { id: number; extinct: boolean } | undefined {
+function factionsById(factionId: number, factions: Faction[]): Faction | undefined {
   return factions.find((f) => f.id === factionId);
+}
+
+export function getFactionHome(
+  factions: Faction[],
+  settlements: Settlement[] | undefined,
+  factionId: number,
+): { x: number; y: number } {
+  const faction = factions.find((f) => f.id === factionId);
+  if (!faction) return { x: 0, y: 0 };
+  if (settlements) {
+    const capital = settlements.find((s) => s.faction === factionId && s.kind === "capital");
+    if (capital) return { x: capital.x, y: capital.y };
+  }
+  return { x: faction.homeX, y: faction.homeY };
 }
 

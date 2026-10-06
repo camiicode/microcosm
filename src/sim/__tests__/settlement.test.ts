@@ -16,13 +16,19 @@ function makeWorld(): WorldState {
   const tiles: Array<{ t: 'GRASS'; food: number; degradation: number; fertile: boolean }> = [];
   for (let i = 0; i < W * H; i++) tiles.push({ t: 'GRASS', food: 5, degradation: 0, fertile: true });
   return { W, H, tiles, age: 0 };
-}
-
-function makeFaction(id: number): Faction {
+}function makeFaction(id: number, homeX = 0, homeY = 0): Faction {
   return {
-    id, name: 'F' + id,
-    color: 'hsl(0,0%,50%)', colorDark: 'hsl(0,0%,30%)',
-    food: 0, tech: 0, pop: 0, relations: {}, extinct: false,
+    id,
+    name: 'F' + id,
+    color: 'hsl(0,0%,50%)',
+    colorDark: 'hsl(0,0%,30%)',
+    food: 0,
+    tech: 0,
+    pop: 0,
+    relations: {},
+    extinct: false,
+    homeX,
+    homeY,
   };
 }function makeEntity(id: number, x: number, y: number, faction: number): Entity {
     return {
@@ -107,5 +113,29 @@ describe('stepSettlements', () => {
     stepSettlements(world, entities, factions, settlements, cfg);
     expect(settlements).toHaveLength(1);
     expect(settlements[0]?.pop).toBe(3);
+  });
+
+  it('an existing settlement never changes position', () => {
+    const world = makeWorld();
+    const factions = [makeFaction(1)];
+    // Put the capital at 10,10 and 3 faction-1 entities on top of
+    // it so stepSettlements sees a live cluster, recomputes pop,
+    // and keeps the capital at its founding tile.
+    const capital: Settlement = {
+      id: 1, x: 10, y: 10, faction: 1, pop: 5, createdAt: 0, kind: 'capital',
+    };
+    const settlements: Settlement[] = [capital];
+    const entities: Entity[] = [
+      makeEntity(101, 10, 10, 1),
+      makeEntity(102, 10.5, 10, 1),
+      makeEntity(103, 10, 10.5, 1),
+    ];
+    const beforeX = capital.x;
+    const beforeY = capital.y;
+    stepSettlements(world, entities, factions, settlements, cfg);
+    const after = settlements.find((s) => s.id === 1);
+    expect(after).toBeDefined();
+    expect(after?.x).toBe(beforeX);
+    expect(after?.y).toBe(beforeY);
   });
 });

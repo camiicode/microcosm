@@ -1,7 +1,9 @@
-import type { WorldState, Entity, Faction } from '../core/state';
+import type { WorldState, Entity, Faction, Settlement } from '../core/state';
+import { getFactionHome } from './entity';
 import { indexWorld } from '../world/grid';
 import { isWalkable, terrainSpeed } from '../world/terrain';
 import { degradeTile } from '../world/degradation';
+import { HOME_RANGE } from '../core/config';
 
 export interface SimConfig {
   hungerRate: number;
@@ -45,8 +47,8 @@ export interface AIConfig {
 
 export function terrainFoodMax(tile: { t: string; fertile: boolean }): number {
   if (!tile.fertile) return 0;
-  if (tile.t === 'GRASS') return 30;
-  if (tile.t === 'FOREST') return 50;
+  if (tile.t === 'GRASS') return 50;
+  if (tile.t === 'FOREST') return 80;
   return 0;
 }
 
@@ -69,6 +71,7 @@ export function stepSim(
   factions: Faction[],
   cfg: SimConfig,
   dt: number,
+  settlements?: Settlement[],
 ): Array<Entity> {
   const newborns: Entity[] = [];
 
@@ -125,7 +128,7 @@ export function stepSim(
     if (me2.food <= cfg.factionFoodReproCost) { failedFactionFood++; continue; }
     eligible++;
     if (Math.random() < cfg.reproChancePerTick) {
-      const child = makeChild(world, e, factions);
+      const child = makeChild(world, e, factions, settlements);
       if (child) {
         newborns.push(child);
         me2.food -= cfg.factionFoodReproCost;
@@ -144,19 +147,34 @@ export function makeChild(
   world: WorldState,
   parent: Entity,
   factions: Faction[],
+  settlements?: Settlement[],
 ): Entity | null {
   const pos = randomWalkableNear(world, parent.x, parent.y, 1.5);
   if (!pos) return null;
   const faction = factions.find((f) => f.id === parent.faction);
   if (!faction || faction.extinct) return null;
+  const home = getFactionHome(factions, settlements, parent.faction);
+  // A child born near a parent at the ring edge would land outside
+  // the ring. Clamp the birth position to the home range so no
+  // entity is ever created outside it.
+  const ddx = pos.x - home.x;
+  const ddy = pos.y - home.y;
+  const dd = Math.hypot(ddx, ddy);
+  let birthX = pos.x;
+  let birthY = pos.y;
+  if (dd > HOME_RANGE) {
+    const k = HOME_RANGE / dd;
+    birthX = home.x + ddx * k;
+    birthY = home.y + ddy * k;
+  }
   return {
     id: 0,
-    x: pos.x,
-    y: pos.y,
-    tx: pos.x,
-    ty: pos.y,
-    homeX: parent.homeX,
-    homeY: parent.homeY,
+    x: birthX,
+    y: birthY,
+    tx: birthX,
+    ty: birthY,
+    homeX: home.x,
+    homeY: home.y,
     faction: parent.faction,
     hp: 30,
     maxHp: 30,
@@ -201,6 +219,32 @@ export function stepAI(
     const me = factions.find((f) => f.id === e.faction);
     if (!me) continue;
 
+    // If the creature is currently outside its home range, homeward
+    // movement takes priority this tick and the position is clamped to
+    // the ring. The creature skips target selection and reproduction
+    // this tick (it is focused on getting home).
+    const distFromHome = Math.hypot(e.x - e.homeX, e.y - e.homeY);
+    if (distFromHome > HOME_RANGE) {
+      const homeStep = Math.min(cfg.baseSpeed * dt, distFromHome);
+      const nx = e.x + ((e.homeX - e.x) / distFromHome) * homeStep;
+      const ny = e.y + ((e.homeY - e.y) / distFromHome) * homeStep;
+      const ntx = Math.floor(nx);
+      const nty = Math.floor(ny);
+      if (ntx >= 0 && nty >= 0 && ntx < world.W && nty < world.H) {
+        const nt = world.tiles[indexWorld(nty, ntx, world.W)];
+        if (nt && isWalkable(nt.t)) {
+          const clamped = clampToRing(e, nx, ny);
+          e.x = clamped.x;
+          e.y = clamped.y;
+        } else {
+          clampInPlace(e);
+        }
+      } else {
+        clampInPlace(e);
+      }
+      continue;
+    }
+
     let nearest: { entity: Entity; dist: number } | null = null;
     let nearestDist = Infinity;
     for (const o of entities) {
@@ -242,10 +286,27 @@ export function stepAI(
       const reached = !noTarget &&
         Math.hypot((e.tx as number) - e.x, (e.ty as number) - e.y) < 0.1;
       if (noTarget || reached) {
-        const p = randomWalkableNear(world, e.x, e.y, cfg.wanderRadius);
-        if (p) {
-          e.tx = p.x;
-          e.ty = p.y;
+        // Try up to 4 candidates and pick the one closest to home.
+        // This keeps the creature circulating through the full home
+        // area instead of drifting to the ring boundary.
+        let bestX = 0;
+        let bestY = 0;
+        let bestScore = Infinity;
+        let found = false;
+        for (let attempt = 0; attempt < 4; attempt++) {
+          const p = randomWalkableNear(world, e.x, e.y, cfg.wanderRadius);
+          if (!p) continue;
+          const homeDist = Math.hypot(p.x - e.homeX, p.y - e.homeY);
+          if (homeDist < bestScore) {
+            bestScore = homeDist;
+            bestX = p.x;
+            bestY = p.y;
+            found = true;
+          }
+        }
+        if (found) {
+          e.tx = bestX;
+          e.ty = bestY;
         }
       }
     } else if (e.state === 'SEEK_FOOD') {
@@ -253,7 +314,7 @@ export function stepAI(
       const cy = Math.floor(e.y);
       let bestX = -1;
       let bestY = -1;
-      let bestFood = 0.1;
+      let bestScore = -Infinity;
       const R = cfg.seekFoodRadius;
       for (let dy = -R; dy <= R; dy++) {
         for (let dx = -R; dx <= R; dx++) {
@@ -262,8 +323,13 @@ export function stepAI(
           if (ix < 0 || iy < 0 || ix >= world.W || iy >= world.H) continue;
           const t = world.tiles[indexWorld(iy, ix, world.W)];
           if (!t) continue;
-          if (t.food > bestFood) {
-            bestFood = t.food;
+          const dist = Math.hypot(dx, dy);
+          const homeDist = Math.hypot(ix - e.homeX, iy - e.homeY);
+          const tiebreak = ((e.id * 2654435761) ^ (ix * 73856093) ^ (iy * 19349663)) >>> 0;
+          const tieValue = (tiebreak % 1000) / 1000;
+          const score = t.food - dist * 2 - homeDist * 0.4 + tieValue * 0.5;
+          if (score > bestScore) {
+            bestScore = score;
             bestX = ix;
             bestY = iy;
           }
@@ -312,8 +378,9 @@ export function stepAI(
         if (ntx >= 0 && nty >= 0 && ntx < world.W && nty < world.H) {
           const nt = world.tiles[indexWorld(nty, ntx, world.W)];
           if (nt && isWalkable(nt.t)) {
-            e.x = nx;
-            e.y = ny;
+            const clamped = clampToRing(e, nx, ny);
+            e.x = clamped.x;
+            e.y = clamped.y;
           } else {
             e.tx = null;
             e.ty = null;
@@ -321,8 +388,31 @@ export function stepAI(
         } else {
           e.x = e.tx;
           e.y = e.ty;
+          clampInPlace(e);
         }
       }
     }
+    clampInPlace(e);
   }
 }
+
+function clampToRing(e: Entity, nx: number, ny: number): { x: number; y: number } {
+  const ddx = nx - e.homeX;
+  const ddy = ny - e.homeY;
+  const dd = Math.hypot(ddx, ddy);
+  if (dd <= HOME_RANGE) return { x: nx, y: ny };
+  const k = HOME_RANGE / dd;
+  return { x: e.homeX + ddx * k, y: e.homeY + ddy * k };
+}
+
+function clampInPlace(e: Entity): void {
+  const ddx = e.x - e.homeX;
+  const ddy = e.y - e.homeY;
+  const dd = Math.hypot(ddx, ddy);
+  if (dd > HOME_RANGE) {
+    const k = HOME_RANGE / dd;
+    e.x = e.homeX + ddx * k;
+    e.y = e.homeY + ddy * k;
+  }
+}
+

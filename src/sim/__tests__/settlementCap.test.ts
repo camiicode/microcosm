@@ -15,7 +15,7 @@ const cfg = {
     return { W, H, tiles, age: 0 };
   }
 
-function makeFaction(id: number): Faction {
+function makeFaction(id: number, homeX = 0, homeY = 0): Faction {
   return {
     id,
     name: 'F' + id,
@@ -26,6 +26,8 @@ function makeFaction(id: number): Faction {
     pop: 0,
     relations: {},
     extinct: false,
+    homeX,
+    homeY,
   };
 }
 

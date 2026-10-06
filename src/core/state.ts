@@ -57,6 +57,10 @@ export interface Faction {
   pop: number;
   relations: Record<number, number>;
   extinct: boolean;
+  /** The faction's "home" — the center of its initial territory.
+   *  Set when the faction is created. */
+  homeX: number;
+  homeY: number;
 }
 
 export interface Settlement {
