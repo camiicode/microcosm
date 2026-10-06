@@ -1,6 +1,6 @@
 import './styles/main.css';
 import type { GameState } from './core/state';
-import { TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD, FOOD_REGEN_BASE, MAX_SETTLEMENTS, SETTLEMENT_MIN_SPACING, SETTLEMENT_OUTPOST_MIN_POP, MAX_ENTITIES, HOME_RANGE } from './core/config';
+import { TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD, FOOD_REGEN_BASE, MAX_SETTLEMENTS, SETTLEMENT_MIN_SPACING, SETTLEMENT_OUTPOST_MIN_POP, MAX_ENTITIES, HOME_RANGE, SECONDS_PER_YEAR } from './core/config';
 import type { SimConfig } from './sim/tick';
 import { generateWorld } from './world/generator';
 import { startLoop } from './core/loop';
@@ -75,6 +75,16 @@ const state: GameState = {
 };
 
 let simYear = 0;
+
+/** Era index (0..9), matching SECONDS_PER_YEAR in config.ts. */
+let eraIndex = 0;
+
+/** Sim years at which each era starts. Placeholder threshold
+ *  progression until real GDD triggers are implemented.
+ *  Index N corresponds to the sim year when era N begins. */
+const ERA_THRESHOLDS: readonly number[] = [
+  0, 500, 1500, 3000, 5000, 8000, 12000, 17000, 23000, 30000,
+];
 
 let speedIndex = 1;
 let extinctionReported = false;
@@ -295,10 +305,19 @@ setActiveSpeed(currentSpeed());
 
 startLoop({
   step: () => {
-    // Each fixed step advances the year by one real second of
-    // simulation time. For now, one year = one second of real
-    // time; era-based scaling comes later.
-    simYear += SIM_TICK_MS / 1000;
+    const realSeconds = SIM_TICK_MS / 1000;
+    const eraSecondsPerYear = SECONDS_PER_YEAR[eraIndex] ?? 2;
+    simYear += realSeconds / eraSecondsPerYear;
+
+    // Advance eras by year threshold (placeholder until real
+    // GDD triggers such as fire or writing are implemented).
+    for (let i = ERA_THRESHOLDS.length - 1; i >= 0; i--) {
+      if (simYear >= ERA_THRESHOLDS[i]! && eraIndex < i) {
+        eraIndex = i;
+        console.log('[era] advanced to era', eraIndex, 'at year', Math.floor(simYear));
+        break;
+      }
+    }
 
     const dt = SIM_TICK_MS / 1000;
 
