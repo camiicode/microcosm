@@ -117,7 +117,8 @@ export function stepSim(
     ).length;
     let cost: number;
     if (pop < 5) cost = 1;
-    else if (pop < 20) cost = 3;
+    else if (pop < 20) cost = 2;
+    else if (pop < 50) cost = 4;
     else cost = cfg.factionFoodReproCost;
     reproCostByFaction.set(f.id, cost);
   }
