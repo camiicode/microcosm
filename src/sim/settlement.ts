@@ -3,21 +3,20 @@ import type { WorldState, Entity, Faction, Settlement } from '../core/state';
 let nextSettlementId = 1;
 
 export interface SettlementConfig {
-  /** Minimum population in a cluster to found a settlement. */
+  /** Minimum population for a faction's first (capital) settlement. */
   minPop: number;
   /** Clustering cell size (tiles). */
   radius: number;
-  /** Minimum distance between two settlements of the same faction. */
+  /** Minimum distance between settlements (outpost spacing). */
   minSpacing: number;
+  /** Minimum population for a non-capital outpost. */
+  outpostMinPop: number;
+  /** Global cap on simultaneous settlements (capital + outposts). */
+  maxSettlements: number;
 }
 
-/** Pure port of the legacy updateSettlements.
-
- *  Mutates the `settlements` array in place: appends new ones,
- *  recomputes pop for existing ones, removes empty ones.
- *  Returns the number of settlements founded this tick (for
- *  logging / events later).
- */
+/** Consolidated settlement model: each faction gets at most one capital,
+ *  then a small number of outposts. Enforces a global settlement cap. */
 export function stepSettlements(
   world: WorldState,
   entities: Entity[],
@@ -30,7 +29,7 @@ export function stepSettlements(
   }
 
   let founded = 0;
-  const foundedFactions = new Set<number>();
+  const foundedCapitalsThisTick = new Set<number>();
 
   // Count distinct living clusters by (faction, cell).
   const clusterCount = new Set<string>();
@@ -53,38 +52,57 @@ export function stepSettlements(
     else groups.set(key, [e]);
   }
 
-  // Emergence pass.
-  for (const list of groups.values()) {
-    if (list.length < cfg.minPop) continue;
-    const first = list[0];
-    if (!first) continue;
-    const factionId = first.faction;
-    let sumX = 0;
-    let sumY = 0;
-    for (const e of list) {
-      sumX += e.x;
-      sumY += e.y;
+  // Emergence pass: only when under the global settlement cap.
+  if (settlements.length < cfg.maxSettlements) {
+    for (const list of groups.values()) {
+      if (settlements.length >= cfg.maxSettlements) break;
+
+      if (list.length < cfg.minPop) continue;
+      const first = list[0];
+      if (!first) continue;
+      const factionId = first.faction;
+
+      const hasCapital = settlements.some(
+        (s) => s.faction === factionId && s.kind === 'capital',
+      );
+      const kind: 'capital' | 'outpost' = hasCapital ? 'outpost' : 'capital';
+      const requiredPop = kind === 'capital' ? cfg.minPop : cfg.outpostMinPop;
+      if (list.length < requiredPop) continue;
+
+      if (kind === 'capital' && foundedCapitalsThisTick.has(factionId)) {
+        continue;
+      }
+
+      let sumX = 0;
+      let sumY = 0;
+      for (const e of list) {
+        sumX += e.x;
+        sumY += e.y;
+      }
+      const cx = sumX / list.length;
+      const cy = sumY / list.length;
+
+      const minDist = kind === 'capital' ? cfg.minSpacing * 1.5 : cfg.minSpacing;
+      const exists = settlements.some(
+        (s) => Math.hypot(s.x - cx, s.y - cy) < minDist,
+      );
+      if (exists) continue;
+
+      if (kind === 'capital') {
+        foundedCapitalsThisTick.add(factionId);
+      }
+
+      settlements.push({
+        id: nextSettlementId++,
+        x: cx,
+        y: cy,
+        faction: factionId,
+        pop: list.length,
+        createdAt: world.age,
+        kind,
+      });
+      founded++;
     }
-    const cx = sumX / list.length;
-    const cy = sumY / list.length;
-
-    if (foundedFactions.has(factionId)) continue;
-
-    const exists = settlements.some((s) =>
-      Math.hypot(s.x - cx, s.y - cy) < cfg.minSpacing,
-    );
-    if (exists) continue;
-
-    foundedFactions.add(factionId);
-    settlements.push({
-      id: nextSettlementId++,
-      x: cx,
-      y: cy,
-      faction: factionId,
-      pop: list.length,
-      createdAt: world.age,
-    });
-    founded++;
   }
 
   // Pop recompute pass.

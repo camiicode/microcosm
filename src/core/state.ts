@@ -58,6 +58,9 @@ export interface Settlement {
   faction: number;
   pop: number;
   createdAt: number;
+  /** 'capital' for the faction's primary settlement;
+   *  'outpost' for secondary ones. */
+  kind: 'capital' | 'outpost';
 }
 
 export interface Player {

@@ -18,12 +18,20 @@ export interface SimConfig {
   terrainFoodMax: (type: string) => number;
   foodRegenBase: number;
   baseSpeed: number;
-  seekFoodRadius: number;
-  wanderRadius: number;
+  seekFoodRadius: number;  wanderRadius: number;
   degradationPerEaten: number;
   degradationMax: number;
+  /** Optional diagnostic callback, called with per-tick
+   *  eligibility counts. Called only if defined. */
+  onReproStats?: (s: {
+    eligible: number;
+    failedHunger: number;
+    failedHp: number;
+    failedFactionFood: number;
+  }) => void;
 }
-export interface AIConfig {
+
+export interface AIConfig {
   hungerThreshold: number;
   fightRelation: number;
   fleeRelation: number;
@@ -37,7 +45,7 @@ export interface SimConfig {
 export function terrainFoodMax(type: string): number {
   if (type === 'GRASS') return 30;
   if (type === 'FOREST') return 50;
-  if (type === 'SAND') return 5;
+  if (type === 'SAND') return 0;
   if (type === 'MOUNTAIN') return 0;
   if (type === 'SNOW') return 0;
   return 0;
@@ -64,6 +72,11 @@ export function stepSim(
   dt: number,
 ): Array<Entity> {
   const newborns: Entity[] = [];
+
+  let eligible = 0;
+  let failedHunger = 0;
+  let failedHp = 0;
+  let failedFactionFood = 0;
 
   for (const e of entities) {
     // Age first, unconditionally, every tick.
@@ -105,15 +118,24 @@ export function stepSim(
     }
 
     // Reproduction.
-    const me = factions.find((f) => f.id === e.faction);
-    if (me && e.hunger < cfg.reproHungerMax && e.hp > e.maxHp * cfg.reproHpMinFraction
-        && me.food > cfg.factionFoodReproCost && Math.random() < cfg.reproChancePerTick) {
+    const me2 = factions.find((f) => f.id === e.faction);
+    if (!me2) continue;
+
+    if (e.hunger >= cfg.reproHungerMax) { failedHunger++; continue; }
+    if (e.hp <= e.maxHp * cfg.reproHpMinFraction) { failedHp++; continue; }
+    if (me2.food <= cfg.factionFoodReproCost) { failedFactionFood++; continue; }
+    eligible++;
+    if (Math.random() < cfg.reproChancePerTick) {
       const child = makeChild(world, e, factions);
       if (child) {
         newborns.push(child);
-        me.food -= cfg.factionFoodReproCost;
+        me2.food -= cfg.factionFoodReproCost;
       }
     }
+  }
+
+  if (cfg.onReproStats) {
+    cfg.onReproStats({ eligible, failedHunger, failedHp, failedFactionFood });
   }
 
   return newborns;

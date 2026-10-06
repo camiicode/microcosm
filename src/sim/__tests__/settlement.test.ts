@@ -1,8 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { stepSettlements } from '../settlement';
+import { SETTLEMENT_MIN_SPACING, SETTLEMENT_OUTPOST_MIN_POP, MAX_SETTLEMENTS } from '../../core/config';
 import type { WorldState, Entity, Faction, Settlement } from '../../core/state';
 
-const cfg = { minPop: 4, radius: 5, minSpacing: 5 };
+const cfg = {
+  minPop: 4,
+  radius: 5,
+  minSpacing: SETTLEMENT_MIN_SPACING,
+  outpostMinPop: SETTLEMENT_OUTPOST_MIN_POP,
+  maxSettlements: MAX_SETTLEMENTS,
+};
 
 function makeWorld(): WorldState {
   const W = 50, H = 50;
@@ -81,7 +88,7 @@ describe('stepSettlements', () => {
     const entities: Entity[] = [];
     const factions = [makeFaction(1)];
     const settlements: Settlement[] = [
-      { id: 1, x: 10, y: 10, faction: 1, pop: 5, createdAt: 0 },
+      { id: 1, x: 10, y: 10, faction: 1, pop: 5, createdAt: 0, kind: 'capital' },
     ];
     stepSettlements(world, entities, factions, settlements, cfg);
     expect(settlements).toHaveLength(0);
@@ -96,7 +103,7 @@ describe('stepSettlements', () => {
     ];
     const factions = [makeFaction(1)];
     const settlements: Settlement[] = [
-      { id: 1, x: 10, y: 10, faction: 1, pop: 0, createdAt: 0 },
+      { id: 1, x: 10, y: 10, faction: 1, pop: 0, createdAt: 0, kind: 'capital' },
     ];
     stepSettlements(world, entities, factions, settlements, cfg);
     expect(settlements).toHaveLength(1);

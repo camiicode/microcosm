@@ -1,6 +1,6 @@
 import './styles/main.css';
 import type { GameState } from './core/state';
-import { TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD, FOOD_REGEN_BASE } from './core/config';
+import { TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD, FOOD_REGEN_BASE, MAX_SETTLEMENTS, SETTLEMENT_MIN_SPACING, SETTLEMENT_OUTPOST_MIN_POP, MAX_ENTITIES } from './core/config';
 import type { SimConfig } from './sim/tick';
 import { generateWorld } from './world/generator';
 import { startLoop } from './core/loop';
@@ -30,28 +30,35 @@ const target: RenderTarget = { canvas: canvasEl, ctx: ctx2d };
 
 // --- Build initial state (no entities yet) ------------------
 
-/** Pick a seed that produces an island with enough land to be
- *  playable. Retries up to 30 times; falls back to the last
- *  candidate if all attempts fail. */
+/** Pick a seed that produces an island with enough land and enough
+ *  green terrain (GRASS or FOREST) to be playable. Retries up to 40
+ *  times; falls back to the best green candidate if all attempts fail. */
 function pickPlayableSeed(): number {
   let bestSeed = 0;
-  let bestLand = -1;
-  const stats: number[] = [];
-  for (let attempt = 0; attempt < 30; attempt++) {
+  let bestGreen = -1;
+  const stats: Array<{ land: number; green: number }> = [];
+  for (let attempt = 0; attempt < 40; attempt++) {
     const candidate = Math.floor(Math.random() * 1_000_000);
     const test = generateWorld({ seed: candidate });
     let land = 0;
+    let green = 0;
     for (const t of test.tiles) {
-      if (t && t.t !== 'WATER') land++;
+      if (!t) continue;
+      if (t.t === 'WATER') continue;
+      land++;
+      if (t.t === 'GRASS' || t.t === 'FOREST') green++;
     }
-    stats.push(land);
-    if (land >= 1500 && land <= 8000) return candidate;
-    if (land > bestLand) {
-      bestLand = land;
+    stats.push({ land, green });
+    const minGreen = 2000;
+    if (land >= 1500 && land <= 8000 && green >= minGreen) {
+      return candidate;
+    }
+    if (green > bestGreen) {
+      bestGreen = green;
       bestSeed = candidate;
     }
   }
-  console.log('[worldgen] no ideal seed found; stats', stats);
+  console.log('[worldgen] no ideal seed; stats', stats);
   return bestSeed;
 }
 
@@ -108,6 +115,19 @@ const DEGRADATION_PER_EATEN = 0.8;
 /** Degradation at which a tile changes type. */
 const DEGRADATION_MAX = 100;
 
+/** Reproduction diagnostic accumulators, reset every 50 simulated years. */
+const reproAccum = {
+  eligible: 0,
+  failedHunger: 0,
+  failedHp: 0,
+  failedFactionFood: 0,
+  lastLogYear: -1,
+};
+
+/** Population-cap diagnostic: log once per 100 simulated years while at the ceiling. */
+let capLastLogYear = -1;
+
+
 /** Module-level simulation configuration, constructed once.
  *  Kept outside the step callback to avoid reallocating 60+ times/sec. */
 const simCfg: SimConfig = {
@@ -129,12 +149,20 @@ const simCfg: SimConfig = {
   wanderRadius: 6,
   degradationPerEaten: DEGRADATION_PER_EATEN,
   degradationMax: DEGRADATION_MAX,
+  onReproStats: (s) => {
+    reproAccum.eligible += s.eligible;
+    reproAccum.failedHunger += s.failedHunger;
+    reproAccum.failedHp += s.failedHp;
+    reproAccum.failedFactionFood += s.failedFactionFood;
+  },
 };
 
 const SETTLEMENT_CFG = {
   minPop: 4,
   radius: 5,
-  minSpacing: 5,
+  minSpacing: SETTLEMENT_MIN_SPACING,
+  outpostMinPop: SETTLEMENT_OUTPOST_MIN_POP,
+  maxSettlements: MAX_SETTLEMENTS,
 };
 
 // --- Spawn two factions ------------------------------------
@@ -147,33 +175,50 @@ factionB.color = 'hsl(40, 65%, 55%)';
 factionB.colorDark = 'hsl(40, 65%, 30%)';
 
 // --- Two walkable starting positions -------------------------
-// Collect every walkable tile on the map, then pick two distinct ones (seed 42).
+// Pick each faction's spawn in a different quadrant, biased toward local food density.
 
-const walkables: Array<{ x: number; y: number }> = [];
-for (let y = 0; y < state.world.H; y++) {
-  for (let x = 0; x < state.world.W; x++) {
-    const t = state.world.tiles[y * state.world.W + x];
-    if (t && t.t !== 'WATER') walkables.push({ x, y });
+function pickSpawnInQuadrant(
+  qx: 0 | 1,
+  qy: 0 | 1,
+  rng: () => number,
+): { x: number; y: number } {
+  const W = state.world.W;
+  const H = state.world.H;
+  const minX = qx === 0 ? 0 : Math.floor(W / 2);
+  const maxX = qx === 0 ? Math.floor(W / 2) : W;
+  const minY = qy === 0 ? 0 : Math.floor(H / 2);
+  const maxY = qy === 0 ? Math.floor(H / 2) : H;
+
+  let best: { x: number; y: number } | null = null;
+  let bestScore = -1;
+  for (let i = 0; i < 200; i++) {
+    const x = minX + Math.floor(rng() * (maxX - minX));
+    const y = minY + Math.floor(rng() * (maxY - minY));
+    const tile = state.world.tiles[y * W + x];
+    if (!tile || tile.t === 'WATER') continue;
+    let score = 0;
+    for (let dy = -5; dy <= 5; dy++) {
+      for (let dx = -5; dx <= 5; dx++) {
+        const ix = x + dx;
+        const iy = y + dy;
+        if (ix < 0 || iy < 0 || ix >= W || iy >= H) continue;
+        const t = state.world.tiles[iy * W + ix];
+        if (t) score += t.food;
+      }
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = { x, y };
+    }
   }
-}
-if (walkables.length === 0) {
-  throw new Error('world has no walkable tiles; cannot spawn');
+  return best ?? { x: Math.floor(W / 2), y: Math.floor(H / 2) };
 }
 
 const pickRand = mulberry32(42);
-const startA = walkables[Math.floor(pickRand() * walkables.length)] as { x: number; y: number };
-let startB = startA;
-for (let attempt = 0; attempt < 100; attempt++) {
-  const candidate = walkables[Math.floor(pickRand() * walkables.length)] as { x: number; y: number };
-  const dx = candidate.x - startA.x;
-  const dy = candidate.y - startA.y;
-  if (Math.hypot(dx, dy) > 8) {
-    startB = candidate;
-    break;
-  }
-}
+const startA = pickSpawnInQuadrant(0, 0, pickRand); // top-left
+const startB = pickSpawnInQuadrant(1, 1, pickRand); // bottom-right
 
-console.log('Walkable tiles:', walkables.length, 'startA:', startA, 'startB:', startB);
+console.log('startA:', startA, 'startB:', startB);
 
 state.entities = [];
 
@@ -279,8 +324,15 @@ startLoop({
     );
 
     for (const child of newborns) {
+      if (state.entities.length >= MAX_ENTITIES) break;
       child.id = state.nextEntityId++;
       state.entities.push(child);
+    }
+
+    const capYr = Math.floor(simYear);
+    if (state.entities.length >= MAX_ENTITIES && capYr % 100 === 0 && capYr !== capLastLogYear) {
+      capLastLogYear = capYr;
+      console.log('[cap] population at ceiling', MAX_ENTITIES, 'year', capYr);
     }
 
     // ---- 3. Remove dead creatures (before settlements, so corpses are not clustered) ----
@@ -303,6 +355,19 @@ startLoop({
     );
     if (founded > 0) {
       console.log('[settlements] founded', founded, 'total', state.settlements.length);
+    }
+
+    // ---- 5. Reproduction diagnostic every 50 simulated years ----
+    const yr = Math.floor(simYear);
+    if (yr % 50 === 0 && yr !== reproAccum.lastLogYear) {
+      reproAccum.lastLogYear = yr;
+      console.log(
+        `[repro] year=${yr} pop=${state.entities.length} eligible=${reproAccum.eligible} failedHunger=${reproAccum.failedHunger} failedHp=${reproAccum.failedHp} failedFactionFood=${reproAccum.failedFactionFood}`,
+      );
+      reproAccum.eligible = 0;
+      reproAccum.failedHunger = 0;
+      reproAccum.failedHp = 0;
+      reproAccum.failedFactionFood = 0;
     }
   },
   render: () => {

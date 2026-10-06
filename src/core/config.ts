@@ -40,6 +40,15 @@ export const SETTLEMENT_MIN_POP = 4;
 /** Clustering radius in tiles for settlement detection. */
 export const SETTLEMENT_RADIUS = 5;
 
+/** Global cap on simultaneous settlements (capital + outposts). */
+export const MAX_SETTLEMENTS = 24;
+
+/** Minimum distance between any two settlements. */
+export const SETTLEMENT_MIN_SPACING = 20;
+
+/** Minimum population for a non-capital outpost. */
+export const SETTLEMENT_OUTPOST_MIN_POP = 6;
+
 // --- AI ------------------------------------------------------
 // (docs/GDD.md §13.2)
 

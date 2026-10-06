@@ -1,0 +1,113 @@
+import { describe, it, expect } from 'vitest';
+import { stepSettlements } from '../settlement';
+import type { WorldState, Entity, Faction, Settlement } from '../../core/state';
+
+const cfg = {
+  minPop: 4,
+  radius: 5,
+  minSpacing: 20,
+  outpostMinPop: 6,
+  maxSettlements: 3,
+};  function makeWorld(): WorldState {
+    const W = 100, H = 100;
+    const tiles: Array<{ t: 'GRASS'; food: number; degradation: number }> = [];
+    for (let i = 0; i < W * H; i++) tiles.push({ t: 'GRASS', food: 5, degradation: 0 });
+    return { W, H, tiles, age: 0 };
+  }
+
+function makeFaction(id: number): Faction {
+  return {
+    id,
+    name: 'F' + id,
+    color: 'hsl(0,0%,50%)',
+    colorDark: 'hsl(0,0%,30%)',
+    food: 0,
+    tech: 0,
+    pop: 0,
+    relations: {},
+    extinct: false,
+  };
+}
+
+function makeEntity(id: number, x: number, y: number, faction: number): Entity {
+  return {
+    id,
+    x,
+    y,
+    tx: null,
+    ty: null,
+    faction,
+    hp: 30,
+    maxHp: 30,
+    hunger: 20,
+    age: 10,
+    state: 'WANDER',
+    aiCd: 0,
+    target: null,
+    speed: 1.5,
+  };
+}
+
+describe('settlement cap', () => {
+  it('does not found more than maxSettlements settlements', () => {
+    const world = makeWorld();
+    const factions = [makeFaction(1)];
+    const settlements: Settlement[] = [];
+    const entities: Entity[] = [];
+    let id = 1;
+    for (const [cx = 0, cy = 0] of [
+      [10, 10],
+      [40, 10],
+      [70, 10],
+      [10, 40],
+      [40, 40],
+    ]) {
+      for (let i = 0; i < 8; i++) {
+        const ex = cx + i * 0.3;
+        entities.push(makeEntity(id++, ex, cy, 1));
+      }
+    }
+    stepSettlements(world, entities, factions, settlements, cfg);
+    expect(settlements.length).toBeLessThanOrEqual(cfg.maxSettlements);
+  });
+
+  it('first settlement of a faction is a capital', () => {
+    const world = makeWorld();
+    const factions = [makeFaction(1)];
+    const settlements: Settlement[] = [];
+    const entities: Entity[] = [
+      makeEntity(1, 10, 10, 1),
+      makeEntity(2, 10.5, 10, 1),
+      makeEntity(3, 10, 10.5, 1),
+      makeEntity(4, 10.5, 10.5, 1),
+    ];
+    stepSettlements(world, entities, factions, settlements, cfg);
+    expect(settlements).toHaveLength(1);
+    expect(settlements[0]?.kind).toBe('capital');
+  });
+
+  it('second settlement of same faction is an outpost', () => {
+    const world = makeWorld();
+    const factions = [makeFaction(1)];
+    const settlements: Settlement[] = [
+      {
+        id: 1,
+        x: 10,
+        y: 10,
+        faction: 1,
+        pop: 8,
+        createdAt: 0,
+        kind: 'capital',
+      },
+    ];
+    const entities: Entity[] = [];
+    let id = 1;
+    for (let i = 0; i < 8; i++) {
+      const cx = 50 + i * 0.3;
+      entities.push(makeEntity(id++, cx, 50, 1));
+    }
+    stepSettlements(world, entities, factions, settlements, cfg);
+    const outpost = settlements.find((s) => s.kind === 'outpost');
+    expect(outpost).toBeDefined();
+  });
+});

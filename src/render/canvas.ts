@@ -54,13 +54,15 @@ export function renderWorld(state: GameState, target: RenderTarget): void {
   for (const s of state.settlements) {
     const faction = factionsById(s.faction, state.factions);
     if (!faction) continue;
-    const px = s.x * 6 - 5;
-    const py = s.y * 6 - 5;
+    const size = s.kind === 'capital' ? 14 : 6;
+    const half = size / 2;
+    const px = s.x * 6 - half;
+    const py = s.y * 6 - half;
     ctx.fillStyle = faction.colorDark;
-    ctx.fillRect(px, py, 10, 10);
+    ctx.fillRect(px, py, size, size);
     ctx.strokeStyle = faction.color;
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(px + 0.5, py + 0.5, 9, 9);
+    ctx.lineWidth = s.kind === 'capital' ? 2 : 1;
+    ctx.strokeRect(px + 0.5, py + 0.5, size - 1, size - 1);
   }
 
   // Entities.
