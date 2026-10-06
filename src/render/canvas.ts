@@ -1,6 +1,7 @@
 import type { GameState } from "../core/state";
 import { TERRAIN_COLOR } from "../world/terrain";
 import { HOME_RANGE } from "../core/config";
+import { terrainFoodMax } from "../sim/tick";
 
 interface SpriteRegistry {
   grass: HTMLImageElement | null;
@@ -116,14 +117,17 @@ export function renderWorld(state: GameState, target: RenderTarget): void {
     for (let x = 0; x < W; x++) {
       const tile = tiles[y * W + x] ?? null;
       if (!tile) continue;
-      if (tile.fertile && tile.food > 0.5) {
-        const a = Math.min(1, tile.food / 30);
+      if (tile.fertile && tile.food > 1) {
+        const cap = terrainFoodMax(tile);
+        const alpha = cap > 0 ? Math.min(1, tile.food / cap) : 0;
+        ctx.globalAlpha = alpha;
         if (spriteReady(sprites.wheat)) {
           ctx.drawImage(sprites.wheat, x * 6, y * 6, 6, 6);
         } else {
-          ctx.fillStyle = `rgba(255,0,255,${a})`;
-          ctx.fillRect(x * 6 + 1, y * 6 + 1, 5, 5);
+          ctx.fillStyle = 'rgb(255, 0, 255)';
+          ctx.fillRect(x * 6, y * 6, 6, 6);
         }
+        ctx.globalAlpha = 1;
       }
     }
   }
