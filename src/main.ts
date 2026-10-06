@@ -145,9 +145,11 @@ const PASSIVE_FACTION_INCOME = 0.02;
 const DEPOSIT_RADIUS = 1.5;
 
 /** Fraction of a settlement's stored food that drains into
- *  the faction pool per second. 0.05 = 5% per second, so a
- *  stock of 100 fully transfers in ~60 seconds (asymptotic). */
-const SETTLEMENT_DRAIN_RATE = 0.05;
+ *  the faction pool per second. 1.0 = 100% per second, so a
+ *  stock of 100 transfers almost entirely within ~3 seconds.
+ *  Raised from 0.05 after observing economy collapse at the
+ *  slower rate. */
+const SETTLEMENT_DRAIN_RATE = 1.0;
 
 /** Reproduction diagnostic accumulators, reset every 50 simulated years. */
 const reproAccum = {
@@ -208,9 +210,11 @@ const SETTLEMENT_CFG = {
 const factionA = makeFaction('Primigenios', state.factions, state.nextFactionId++);
 factionA.color = 'hsl(200, 65%, 55%)';
 factionA.colorDark = 'hsl(200, 65%, 30%)';
+factionA.food = 5;
 const factionB = makeFaction('Simbiontes', state.factions, state.nextFactionId++);
 factionB.color = 'hsl(40, 65%, 55%)';
 factionB.colorDark = 'hsl(40, 65%, 30%)';
+factionB.food = 5;
 
 // --- Two walkable starting positions -------------------------
 // Pick each faction's spawn in a different quadrant, biased toward local food density.
@@ -302,8 +306,8 @@ function spawnCluster(
   }
 }
 
-spawnCluster(startA.x, startA.y, factionA.id, 30, 42);
-spawnCluster(startB.x, startB.y, factionB.id, 30, 43);
+spawnCluster(startA.x, startA.y, factionA.id, 2, 42);
+spawnCluster(startB.x, startB.y, factionB.id, 2, 43);
 
 console.log('Entities spawned:', state.entities.length);
 
