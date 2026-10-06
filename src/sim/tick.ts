@@ -75,6 +75,20 @@ export function stepSim(
 ): Array<Entity> {
   const newborns: Entity[] = [];
 
+  // Per-faction reproduction cost for this tick, scaled by faction
+  // size to avoid extinction vortices in small factions.
+  const reproCostByFaction = new Map<number, number>();
+  for (const f of factions) {
+    const pop = entities.filter(
+      (other) => other.faction === f.id && other.hp > 0,
+    ).length;
+    let cost: number;
+    if (pop < 5) cost = 1;
+    else if (pop < 20) cost = 3;
+    else cost = cfg.factionFoodReproCost;
+    reproCostByFaction.set(f.id, cost);
+  }
+
   let eligible = 0;
   let failedHunger = 0;
   let failedHp = 0;
@@ -123,15 +137,18 @@ export function stepSim(
     const me2 = factions.find((f) => f.id === e.faction);
     if (!me2) continue;
 
+    const cost = reproCostByFaction.get(e.faction)
+      ?? cfg.factionFoodReproCost;
+
     if (e.hunger >= cfg.reproHungerMax) { failedHunger++; continue; }
     if (e.hp <= e.maxHp * cfg.reproHpMinFraction) { failedHp++; continue; }
-    if (me2.food <= cfg.factionFoodReproCost) { failedFactionFood++; continue; }
+    if (me2.food <= cost) { failedFactionFood++; continue; }
     eligible++;
     if (Math.random() < cfg.reproChancePerTick) {
       const child = makeChild(world, e, factions, settlements);
       if (child) {
         newborns.push(child);
-        me2.food -= cfg.factionFoodReproCost;
+        me2.food -= cost;
       }
     }
   }

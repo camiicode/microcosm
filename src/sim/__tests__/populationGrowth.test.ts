@@ -59,8 +59,8 @@ const cfg: SimConfig = {
   factionFoodReproCost: 6,
   terrainFoodMax: (tile: { t: string; fertile: boolean }): number => {
     if (!tile.fertile) return 0;
-    if (tile.t === 'GRASS') return 30;
-    if (tile.t === 'FOREST') return 50;
+    if (tile.t === 'GRASS') return 50;
+    if (tile.t === 'FOREST') return 80;
     return 0;
   },
   foodRegenBase: 0.05,
