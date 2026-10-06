@@ -132,6 +132,23 @@ const DEGRADATION_PER_EATEN = 0.8;
 /** Degradation at which a tile changes type. */
 const DEGRADATION_MAX = 100;
 
+/** Food a creature must carry before returning to deposit. */
+const CARRY_THRESHOLD = 5;
+
+/** Food per creature per second credited to the faction
+ *  automatically. Prevents economy collapse when creatures
+ *  are traveling. Tuned low — deposits should dominate. */
+const PASSIVE_FACTION_INCOME = 0.02;
+
+/** How far (in tiles) a creature must be from a settlement to
+ *  count as "arrived" and deposit. */
+const DEPOSIT_RADIUS = 1.5;
+
+/** Fraction of a settlement's stored food that drains into
+ *  the faction pool per second. 0.05 = 5% per second, so a
+ *  stock of 100 fully transfers in ~60 seconds (asymptotic). */
+const SETTLEMENT_DRAIN_RATE = 0.05;
+
 /** Reproduction diagnostic accumulators, reset every 50 simulated years. */
 const reproAccum = {
   eligible: 0,
@@ -160,8 +177,9 @@ const simCfg: SimConfig = {
   reproHpMinFraction: 0.7,
   reproMinAge: 8,
   reproChancePerTick: 0.05,
-  factionFoodPerEat: 0.5,
   factionFoodReproCost: 6,
+  passiveFactionIncome: PASSIVE_FACTION_INCOME,
+  settlementDrainRate: SETTLEMENT_DRAIN_RATE,
   terrainFoodMax,
   foodRegenBase: FOOD_REGEN_BASE,
   baseSpeed: 1.5,
@@ -337,6 +355,7 @@ startLoop({
       state.world,
       state.entities,
       state.factions,
+      state.settlements,
       {
         hungerThreshold: AI_HUNGER_THRESHOLD,
         fightRelation: -20,
@@ -347,6 +366,8 @@ startLoop({
         seekFoodRadius: 7,
         baseSpeed: 1.5,
         homeRange: HOME_RANGE,
+        depositRadius: DEPOSIT_RADIUS,
+        carryThreshold: CARRY_THRESHOLD,
       },
       dt,
     );

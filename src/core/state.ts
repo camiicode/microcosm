@@ -49,7 +49,8 @@ export type EntityState =
   | 'WANDER'
   | 'SEEK_FOOD'
   | 'FLEE'
-  | 'FIGHT';
+  | 'FIGHT'
+  | 'DEPOSIT';
 
 export interface Faction {
   id: number;

@@ -56,7 +56,6 @@ const cfg: SimConfig = {
   reproHpMinFraction: 0.7,
   reproMinAge: 8,
   reproChancePerTick: 0.05,
-  factionFoodPerEat: 0.2,
   factionFoodReproCost: 6,
   terrainFoodMax: (tile: { t: string; fertile: boolean }): number => {
     if (!tile.fertile) return 0;
@@ -70,6 +69,8 @@ const cfg: SimConfig = {
   wanderRadius: 6,
   degradationPerEaten: 0.8,
   degradationMax: 100,
+  passiveFactionIncome: 0.02,
+  settlementDrainRate: 0.05,
 };
 
 describe('population growth integration', () => {

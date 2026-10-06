@@ -214,6 +214,15 @@ export function renderWorld(state: GameState, target: RenderTarget): void {
       ctx.fillStyle = "#ffdd44";
       ctx.fillRect(px - 1, py - 4, 2, 1);
     }
+    if (e.state === 'DEPOSIT' && e.carriedFood > 0) {
+      const fill = Math.min(1, e.carriedFood / 5);
+      ctx.fillStyle = `rgba(244, 211, 94, ${0.6 + 0.4 * fill})`;
+      ctx.fillRect(px - 2, py - 7, 4, 3);
+      // dark outline so it contrasts on any terrain
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px - 2.5, py - 7.5, 5, 4);
+    }
   }
 }
 

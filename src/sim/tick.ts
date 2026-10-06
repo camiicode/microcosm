@@ -15,8 +15,9 @@ export interface SimConfig {
   reproHpMinFraction: number;
   reproMinAge: number;
   reproChancePerTick: number;
-  factionFoodPerEat: number;
   factionFoodReproCost: number;
+  passiveFactionIncome: number;
+  settlementDrainRate: number;
   terrainFoodMax: (tile: { t: string; fertile: boolean }) => number;
   foodRegenBase: number;
   baseSpeed: number;
@@ -43,6 +44,8 @@ export interface AIConfig {
   seekFoodRadius: number;
   baseSpeed: number;
   homeRange: number;
+  depositRadius: number;
+  carryThreshold: number;
 }
 
 export function logFactionStats(
@@ -72,9 +75,27 @@ export function logFactionStats(
       : 'no-home';
     const extinct = f.extinct ? ' EXTINCT' : '';
     const pop = alive === 0 ? 'extinct' : `${alive}`;
+    let carrying = 0;
+    let totalCarried = 0;
+    for (const e of entities) {
+      if (e.faction === f.id && e.carriedFood > 0) {
+        carrying++;
+        totalCarried += e.carriedFood;
+      }
+    }
     console.log(
-      `[faction] id=${f.id} name=${f.name} ${homeStr} pop=${pop} food=${f.food.toFixed(1)} avgHunger=${avgHunger.toFixed(1)} avgAge=${avgAge.toFixed(1)}${extinct}`,
+      `[faction] id=${f.id} name=${f.name} ${homeStr} pop=${pop} food=${f.food.toFixed(1)} avgHunger=${avgHunger.toFixed(1)} avgAge=${avgAge.toFixed(1)} carrying=${carrying} carried=${totalCarried.toFixed(1)}${extinct}`,
     );
+    const ownSettlements = settlements.filter(
+      (s) => s.faction === f.id,
+    );
+    if (ownSettlements.length > 0) {
+      const parts = ownSettlements.map(
+        (s) =>
+          `${s.kind}#${s.id}@(${Math.floor(s.x)},${Math.floor(s.y)}) pop=${s.pop} food=${s.storedFood.toFixed(1)}`,
+      );
+      console.log('[settlements]', 'faction=' + f.id, parts.join(' | '));
+    }
   }
 }
 
@@ -158,8 +179,7 @@ export function stepSim(
         const eaten = Math.min(tile.food, cfg.eatRate * dt);
         tile.food -= eaten;
         e.hunger = Math.max(0, e.hunger - eaten * cfg.eatHungerRelief);
-        const faction = factions.find((f) => f.id === e.faction);
-        if (faction) faction.food += eaten * cfg.factionFoodPerEat;
+        e.carriedFood += eaten;
         degradeTile(tile, eaten, {
           perEaten: cfg.degradationPerEaten,
           maxDegradation: cfg.degradationMax,
@@ -184,6 +204,36 @@ export function stepSim(
         newborns.push(child);
         me2.food -= cost;
       }
+    }
+  }
+
+  // Passive faction income: each living creature contributes a small
+  // amount of food to its faction per second. This is separate from
+  // the deposit mechanic and prevents a death spiral when creatures
+  // spend most of their time traveling.
+  for (const f of factions) {
+    if (f.extinct) continue;
+    let alive = 0;
+    for (const e of entities) {
+      if (e.faction === f.id && e.hp > 0) alive++;
+    }
+    if (alive > 0) {
+      f.food += alive * cfg.passiveFactionIncome * dt;
+    }
+  }
+
+  // Each settlement drains a small fraction of its stored food into
+  // its faction's pool per tick. This makes settlement location matter:
+  // remote outposts feed the faction slowly, capitals feed it faster
+  // (they have more deposit traffic stocking them).
+  if (settlements) {
+    for (const s of settlements) {
+    if (s.storedFood <= 0) continue;
+    const faction = factions.find((f) => f.id === s.faction);
+    if (!faction) continue;
+    const drain = s.storedFood * cfg.settlementDrainRate * dt;
+    s.storedFood -= drain;
+    faction.food += drain;
     }
   }
 
@@ -264,6 +314,7 @@ export function stepAI(
   world: WorldState,
   entities: Entity[],
   factions: Faction[],
+  settlements: Settlement[],
   cfg: AIConfig,
   dt: number,
 ): void {
@@ -315,6 +366,10 @@ export function stepAI(
     if (nearest && nearest.dist < cfg.fightRadius) {
       e.state = 'FIGHT';
       e.target = nearest.entity;
+    } else if (e.carriedFood >= cfg.carryThreshold
+             && e.hunger < cfg.hungerThreshold) {
+      e.state = 'DEPOSIT';
+      e.target = null;
     } else if (e.hunger > cfg.hungerThreshold) {
       e.state = 'SEEK_FOOD';
       e.target = null;
@@ -421,6 +476,44 @@ export function stepAI(
       const d = Math.hypot(dx, dy) || 1;
       e.tx = e.x + (dx / d) * 6;
       e.ty = e.y + (dy / d) * 6;
+    } else if (e.state === 'DEPOSIT') {
+      // Walk to nearest same-faction settlement.
+      let closest: { x: number; y: number; dist: number } | null = null;
+      for (const s of settlements) {
+        if (s.faction !== e.faction) continue;
+        const d = Math.hypot(s.x - e.x, s.y - e.y);
+        if (!closest || d < closest.dist) {
+          closest = { x: s.x, y: s.y, dist: d };
+        }
+      }
+      if (closest && closest.dist > cfg.depositRadius) {
+        e.tx = closest.x;
+        e.ty = closest.y;
+      } else if (closest) {
+        // Arrived: deposit into the settlement's storedFood.
+        const target = settlements.find(
+          (s) => s.faction === e.faction
+            && Math.abs(s.x - closest.x) < 0.01
+            && Math.abs(s.y - closest.y) < 0.01,
+        );
+        if (target) {
+          target.storedFood += e.carriedFood;
+        } else {
+          // fallback if the settlement object lookup fails
+          const faction = factions.find((f) => f.id === e.faction);
+          if (faction) faction.food += e.carriedFood;
+        }
+        e.carriedFood = 0;
+        e.state = 'WANDER';
+        e.tx = null;
+        e.ty = null;
+      } else {
+        // No settlement of this faction exists; credit the faction.
+        const faction = factions.find((f) => f.id === e.faction);
+        if (faction) faction.food += e.carriedFood;
+        e.carriedFood = 0;
+        e.state = 'WANDER';
+      }
     }
 
     // Move toward target (if any).

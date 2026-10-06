@@ -41,6 +41,8 @@ const cfg = {
   seekFoodRadius: 4,
   baseSpeed: 1.5,
   homeRange: 15,
+  depositRadius: 1.5,
+  carryThreshold: 5,
 };
 
 const EPS = 0.001; // strict: only floating-point noise allowed
@@ -50,7 +52,7 @@ describe('home range hard clamp (strict)', () => {
     const world = makeWorld();
     const factions = [makeFaction(1, 50, 50)];
     const e = makeEntity(50, 50, { x: 65, y: 50, tx: 100, ty: 50 });
-    stepAI(world, [e], factions, cfg, 0.1);
+    stepAI(world, [e], factions, [], cfg, 0.1);
     const dist = Math.hypot(e.x - 50, e.y - 50);
     expect(dist).toBeLessThanOrEqual(15 + EPS);
   });
@@ -60,7 +62,7 @@ describe('home range hard clamp (strict)', () => {
     const factions = [makeFaction(1, 50, 50)];
     const e = makeEntity(50, 50);
     for (let i = 0; i < 500; i++) {
-      stepAI(world, [e], factions, cfg, 0.1);
+      stepAI(world, [e], factions, [], cfg, 0.1);
         expect(Math.hypot(e.x - 50, e.y - 50)).toBeLessThanOrEqual(15 + EPS);
     }
   });
@@ -71,7 +73,7 @@ describe('home range hard clamp (strict)', () => {
     const e = makeEntity(50, 50, { hunger: 90 });
     for (let i = 0; i < 500; i++) {
       e.hunger = 90; // force SEEK_FOOD every tick
-      stepAI(world, [e], factions, cfg, 0.1);
+      stepAI(world, [e], factions, [], cfg, 0.1);
         expect(Math.hypot(e.x - 50, e.y - 50)).toBeLessThanOrEqual(15 + EPS);
     }
   });  it('500 ticks of FIGHT/FLEE still respect the range', () => {
@@ -87,7 +89,7 @@ describe('home range hard clamp (strict)', () => {
       enemy.y = e.y + 3;
       enemy.homeX = enemy.x;
       enemy.homeY = enemy.y;
-      stepAI(world, [e, enemy], factions, cfg, 0.1);
+      stepAI(world, [e, enemy], factions, [], cfg, 0.1);
         expect(Math.hypot(e.x - 50, e.y - 50)).toBeLessThanOrEqual(15 + EPS);
     }
   });
@@ -98,7 +100,7 @@ describe('home range hard clamp (strict)', () => {
     const e = makeEntity(50, 50, { x: 100, y: 50 });
     let returned = false;
     for (let i = 0; i < 200; i++) {
-      stepAI(world, [e], factions, cfg, 0.1);
+      stepAI(world, [e], factions, [], cfg, 0.1);
       const dist = Math.hypot(e.x - 50, e.y - 50);
       if (dist <= 15 + EPS) { returned = true; break; }
     }
@@ -127,7 +129,7 @@ describe('home range hard clamp (strict)', () => {
     const edge = world.tiles[50 * world.W + 64];
     if (edge) edge.food = 10;
     const e = makeEntity(52, 50, { hunger: 90 });
-    stepAI(world, [e], factions, cfg, 0.1);
+    stepAI(world, [e], factions, [], cfg, 0.1);
     // After the step, the target should be closer to home than
     // the edge tile at x=64.
     const targetHomeDist = e.tx !== null
