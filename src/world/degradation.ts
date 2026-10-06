@@ -1,4 +1,5 @@
 import type { Tile, TerrainType } from '../core/state';
+import { markTerrainDirty } from '../render/canvas';
 
 export interface DegradationConfig {
   /** Degradation added per unit of food eaten from a tile. */
@@ -46,5 +47,7 @@ export function degradeTile(
     tile.t = next;
     tile.food = 0;
     tile.degradation = 0;
+    markTerrainDirty();
   }
 }
+

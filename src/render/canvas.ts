@@ -1,6 +1,6 @@
 import type { GameState } from "../core/state";
 import { TERRAIN_COLOR } from "../world/terrain";
-import { HOME_RANGE } from "../core/config";
+import { HOME_RANGE, TILE_SIZE } from "../core/config";
 import { terrainFoodMax } from "../sim/tick";
 
 interface SpriteRegistry {
@@ -63,6 +63,44 @@ const TERRAIN_INDEX = (t: string): number => {
   return 5;
 };
 
+let terrainCache: HTMLCanvasElement | null = null;
+let terrainCacheCtx: CanvasRenderingContext2D | null = null;
+let terrainDirty = true;
+
+/** Call this when the terrain changes (terraform, degrade,
+ *  worldgen). The next render pass rebuilds the cache. */
+export function markTerrainDirty(): void {
+  terrainDirty = true;
+}
+
+function buildTerrainCache(world: import("../core/state").WorldState): void {
+  if (!terrainCache) {
+    terrainCache = document.createElement('canvas');
+    terrainCacheCtx = terrainCache.getContext('2d');
+  }
+  const tile = TILE_SIZE;
+  const cw = world.W * tile;
+  const ch = world.H * tile;
+  if (terrainCache.width !== cw || terrainCache.height !== ch) {
+    terrainCache.width = cw;
+    terrainCache.height = ch;
+  }
+  const c = terrainCacheCtx;
+  if (!c) return;
+  c.imageSmoothingEnabled = false;
+  c.clearRect(0, 0, cw, ch);
+  const tiles = world.tiles;
+  for (let y = 0; y < world.H; y++) {
+    for (let x = 0; x < world.W; x++) {
+      const t = tiles[y * world.W + x];
+      if (!t) continue;
+      const fallbackColor = TERRAIN_COLOR[TERRAIN_INDEX(t.t)] ?? '#000';
+      drawTerrainTile(c, t.t, x * tile, y * tile, tile, fallbackColor);
+    }
+  }
+  terrainDirty = false;
+}
+
 export interface RenderTarget {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
@@ -101,14 +139,11 @@ export function renderWorld(state: GameState, target: RenderTarget): void {
 
   ctx.imageSmoothingEnabled = false;
 
-  // Terrain tiles.
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const tile = tiles[y * W + x] ?? null;
-      if (!tile) continue;
-      const fallbackColor = TERRAIN_COLOR[TERRAIN_INDEX(tile.t)] as string;
-      drawTerrainTile(ctx, tile.t, x * 6, y * 6, 6, fallbackColor);
-    }
+  if (terrainDirty || !terrainCache) {
+    buildTerrainCache(state.world);
+  }
+  if (terrainCache) {
+    ctx.drawImage(terrainCache, 0, 0);
   }
 
   // Food overlay — wheat sprite where available, pink fallback.
