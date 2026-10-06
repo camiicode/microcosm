@@ -47,10 +47,10 @@ function spriteReady(img: HTMLImageElement | null): img is HTMLImageElement {
 }
 
 function terrainSpriteFor(type: string): HTMLImageElement | null {
-  if (type === 'GRASS' || type === 'FOREST' || type === 'JUNGLE') return sprites.grass;
-  if (type === 'SAND' || type === 'DESERT') return sprites.sand;
-  if (type === 'SNOW' || type === 'TUNDRA') return sprites.snow;
-  if (type === 'MOUNTAIN' || type === 'VOLCANO') return sprites.stone;
+  if (type === 'GRASS') return sprites.grass;
+  if (type === 'SAND') return sprites.sand;
+  if (type === 'SNOW') return sprites.snow;
+  if (type === 'MOUNTAIN') return sprites.stone;
   return null;
 }
 
