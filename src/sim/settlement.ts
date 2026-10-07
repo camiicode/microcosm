@@ -121,6 +121,10 @@ export function stepSettlements(
   // while while creatures disperse outside the settlement radius,
   // but the settlement persists until total faction extinction,
   // which prevents the visible found/remove/found flicker.
+  //
+  // Capital hard-lock: a capital is never removed while its faction
+  // has any living creature, even if local pop is 0. The capital is
+  // the faction's permanent anchor.
   for (let i = settlements.length - 1; i >= 0; i--) {
     const s = settlements[i];
     if (!s) continue;
@@ -128,7 +132,17 @@ export function stepSettlements(
     const factionAlive = entities.some(
       (e) => e.faction === s.faction && e.hp > 0,
     );
-    if (!factionAlive) settlements.splice(i, 1);
+    if (s.kind === 'capital' && factionAlive) {
+      // Capital persists even at pop 0 while the faction lives.
+      continue;
+    }
+    if (!factionAlive) {
+      console.log(
+        '[removal] settlement', s.kind, '#' + s.id,
+        'faction', s.faction, 'at', Math.floor(s.x), Math.floor(s.y),
+      );
+      settlements.splice(i, 1);
+    }
   }
 
   // Do not let settlements outnumber living clusters.

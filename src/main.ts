@@ -145,22 +145,30 @@ const PASSIVE_FACTION_INCOME = 0.02;
 const DEPOSIT_RADIUS = 1.5;
 
 /** Fraction of a settlement's stored food that drains into
- *  the faction pool per second. 1.0 = 100% per second, so a
- *  stock of 100 transfers almost entirely within ~3 seconds.
- *  Raised from 0.05 after observing economy collapse at the
- *  slower rate. */
-const SETTLEMENT_DRAIN_RATE = 1.0;
+ *  the faction pool per second. 0.2 = 20% per second, so a
+ *  stock of 100 reaches equilibrium around 30-50 under normal
+ *  deposit rates — slow enough to accumulate, fast enough to
+ *  feed the faction. Lowered from 1.0 so settlements can hold
+ *  reserves and so faction food can reach MILL_COST. */
+const SETTLEMENT_DRAIN_RATE = 0.2;
 
 /** A carrying villager further than this distance (in tiles)
- *  from any same-faction settlement may found a mill. */
-const MILL_DISTANCE_THRESHOLD = 15;
+ *  from any same-faction settlement may found a mill.
+ *  Lowered from 15 to 10 so creatures eating in the outer 5-tile
+ *  ring of their HOME_RANGE (15) can actually found mills.
+ *  15 == HOME_RANGE made founding unreachable. */
+const MILL_DISTANCE_THRESHOLD = 10;
 
-/** Food cost to found a mill. */
-const MILL_COST = 25;
+/** Food cost to found a mill. Lowered from 25 to 8 so the
+ *  economy (faction food oscillates 5-15 with drain 0.2) can
+ *  actually afford to found mills. */
+const MILL_COST = 8;
 
 /** Probability per tick that an eligible villager founds a
- *  mill. Low so mills appear slowly. */
-const MILL_CHANCE_PER_TICK = 0.001;
+ *  mill. Raised from 0.001 to 0.005 for this diagnostic pass
+ *  so the mechanic fires at a visible rate (~1 mill/sec at 10x
+ *  with ~200 eligible creatures). Will be tuned down later. */
+const MILL_CHANCE_PER_TICK = 0.005;
 
 /** Minimum distance between two mills (or a mill and a
  *  settlement) to avoid clustering. */

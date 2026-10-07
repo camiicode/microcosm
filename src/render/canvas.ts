@@ -185,13 +185,14 @@ export function renderWorld(state: GameState, target: RenderTarget): void {
     const faction = factionsById(s.faction, state.factions);
     if (!faction) continue;
     if (s.kind === 'mill') {
-      // Mill: a brown 10x10 square, distinct from capitals (14x14)
+      // Mill: a brown 7x7 square, distinct from capitals (14x14)
       // and outposts (6x6).
+      const half = 3.5;
       ctx.fillStyle = 'rgb(139, 90, 43)';
-      ctx.fillRect(s.x * 6 - 5, s.y * 6 - 5, 10, 10);
+      ctx.fillRect(s.x * 6 - half, s.y * 6 - half, 7, 7);
       ctx.strokeStyle = faction.color;
       ctx.lineWidth = 1;
-      ctx.strokeRect(s.x * 6 - 4.5, s.y * 6 - 4.5, 9, 9);
+      ctx.strokeRect(s.x * 6 - half + 0.5, s.y * 6 - half + 0.5, 6, 6);
     } else {
       const size = s.kind === 'capital' ? 14 : 6;
       const half = size / 2;
