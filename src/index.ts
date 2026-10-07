@@ -7,7 +7,6 @@ export * from './sim/ai';
 export * from './sim/faction';
 export * from './sim/settlement';
 export * from './render/canvas';
-export * from './ui/skills';
 export * from './ui/tools';
 export * from './ui/log';
 export * from './ui/topbar';

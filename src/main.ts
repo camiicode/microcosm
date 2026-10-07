@@ -9,6 +9,7 @@ import { mulberry32 } from './core/rng';
 import { makeFaction } from './sim/faction';
 import { spawnEntity } from './sim/entity';
 import { updateTopbar, setActiveSpeed } from './ui/topbar';
+import { initLeftSidebar } from './ui/leftSidebar';
 import { stepSim, stepFoodRegen, stepAI, logFactionStats } from './sim/tick';
 import { stepSettlements } from './sim/settlement';
 
@@ -350,6 +351,8 @@ resizeCanvas(target, state.world.W, state.world.H, TILE_SIZE);
 
 initSprites();
 markTerrainDirty();
+
+initLeftSidebar();
 
 // --- Render loop --------------------------------------------
 
