@@ -168,13 +168,23 @@ export function renderWorld(state: GameState, target: RenderTarget): void {
   }
   ctx.globalAlpha = 1;
 
-  // Home range hint — very faint ring around each settlement.
+  // Home range hint — faint ring around each settlement,
+  // scaled by kind: capitals full range, outposts 60%,
+  // mills a small deposit zone (25%).
   ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
   ctx.lineWidth = 1;
   for (const s of state.settlements) {
     const cx = s.x * 6;
     const cy = s.y * 6;
-    const r = HOME_RANGE * 6;
+    let radiusTiles: number;
+    if (s.kind === 'capital') {
+      radiusTiles = HOME_RANGE; // 15
+    } else if (s.kind === 'outpost') {
+      radiusTiles = HOME_RANGE * 0.6; // 9
+    } else {
+      radiusTiles = HOME_RANGE * 0.25; // ~3.75 for mills
+    }
+    const r = radiusTiles * 6;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.stroke();
