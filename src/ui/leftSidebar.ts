@@ -1,5 +1,6 @@
-/** Left sidebar — navigation to modals. The modal system is
- *  not yet implemented; clicking a button logs for now. */
+import { openModal } from './modal';
+
+/** Left sidebar — navigation to modals. */
 export function initLeftSidebar(): void {
   const nav = document.getElementById('left-sidebar-nav');
   if (!nav) return;
@@ -10,6 +11,6 @@ export function initLeftSidebar(): void {
     if (btn.disabled) return;
     const modal = btn.dataset.modal;
     if (!modal) return;
-    console.log('[ui] modal requested:', modal);
+    openModal(modal);
   });
 }

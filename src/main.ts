@@ -11,6 +11,8 @@ import { makeFaction } from './sim/faction';
 import { spawnEntity } from './sim/entity';
 import { updateTopbar, setActiveSpeed } from './ui/topbar';
 import { initLeftSidebar } from './ui/leftSidebar';
+import { initModalSystem, registerModal } from './ui/modal';
+import { renderDnaTree } from './ui/modals/dnaTree';
 import { stepSim, stepFoodRegen, stepAI, logFactionStats } from './sim/tick';
 import { stepSettlements } from './sim/settlement';
 
@@ -368,6 +370,11 @@ initSprites();
 markTerrainDirty();
 
 initLeftSidebar();
+initModalSystem(state);
+registerModal('dna', {
+  title: 'Árbol de ADN',
+  render: renderDnaTree,
+});
 fitCanvasToContainer();
 window.addEventListener('resize', fitCanvasToContainer);
 
