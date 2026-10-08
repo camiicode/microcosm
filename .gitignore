@@ -13,7 +13,6 @@ coverage/
 *.tsbuildinfo
 .vite/
 .cache/
-.agents/
-skills-lock.json
+.agents/skills-lock.json
 milestones.md
-`n*.pxo
+*.pxo
