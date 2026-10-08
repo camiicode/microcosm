@@ -13,3 +13,5 @@ coverage/
 *.tsbuildinfo
 .vite/
 .cache/
+.agents/
+skills-lock.json
