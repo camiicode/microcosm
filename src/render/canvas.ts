@@ -159,10 +159,20 @@ export function renderWorld(state: GameState, target: RenderTarget, camera: Came
     ctx.drawImage(terrainCache, 0, 0);
   }
 
+  // Food overlay — wheat cache, rebuilt every 6 frames.
+  wheatFrameCounter += 1;
+  if (wheatFrameCounter >= 6) {
+    wheatFrameCounter = 0;
+    buildWheatCache(state.world);
+  }
+  if (wheatCache) {
+    ctx.drawImage(wheatCache, 0, 0);
+  }
 
   // Home range hint — faint ring around each settlement,
   // scaled by kind: capitals full range, outposts 60%,
-  // mills a small deposit zone (25%).
+  // mills a small deposit zone (25%). Decorative: drawn
+  // below entities so it never overlays the villagers.
   ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
   ctx.lineWidth = 1;
   for (const s of state.settlements) {
@@ -180,32 +190,6 @@ export function renderWorld(state: GameState, target: RenderTarget, camera: Came
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.stroke();
-  }
-
-  // Settlements.
-  for (const s of state.settlements) {
-    const faction = factionsById(s.faction, state.factions);
-    if (!faction) continue;
-    if (s.kind === 'mill') {
-      // Mill: a brown 7x7 square, distinct from capitals (14x14)
-      // and outposts (6x6).
-      const half = 3.5;
-      ctx.fillStyle = 'rgb(139, 90, 43)';
-      ctx.fillRect(s.x * 6 - half, s.y * 6 - half, 7, 7);
-      ctx.strokeStyle = faction.color;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(s.x * 6 - half + 0.5, s.y * 6 - half + 0.5, 6, 6);
-    } else {
-      const size = s.kind === 'capital' ? 14 : 6;
-      const half = size / 2;
-      const px = s.x * 6 - half;
-      const py = s.y * 6 - half;
-      ctx.fillStyle = faction.colorDark;
-      ctx.fillRect(px, py, size, size);
-      ctx.strokeStyle = faction.color;
-      ctx.lineWidth = s.kind === 'capital' ? 2 : 1;
-      ctx.strokeRect(px + 0.5, py + 0.5, size - 1, size - 1);
-    }
   }
 
   // Entities.
@@ -238,14 +222,45 @@ export function renderWorld(state: GameState, target: RenderTarget, camera: Came
     }
   }
 
-  // Food overlay — wheat cache, rebuilt every 6 frames.
-  wheatFrameCounter += 1;
-  if (wheatFrameCounter >= 6) {
-    wheatFrameCounter = 0;
-    buildWheatCache(state.world);
-  }
-  if (wheatCache) {
-    ctx.drawImage(wheatCache, 0, 0);
+  // Settlements — interactive layer, drawn above entities.
+  // Larger squares with a dark halo so they read against any
+  // terrain.
+  for (const s of state.settlements) {
+    const faction = factionsById(s.faction, state.factions);
+    if (!faction) continue;
+    if (s.kind === 'mill') {
+      const size = 10;
+      const half = 5;
+      const px = s.x * 6 - half;
+      const py = s.y * 6 - half;
+      // dark contrast halo
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(px - 1.5, py - 1.5, size + 3, size + 3);
+      // brown fill
+      ctx.fillStyle = 'rgb(139, 90, 43)';
+      ctx.fillRect(px, py, size, size);
+      // faction-colored inner stroke (inset by 0.5px)
+      ctx.strokeStyle = faction.color;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px + 0.5, py + 0.5, size - 1, size - 1);
+    } else {
+      const size = s.kind === 'capital' ? 16 : 8;
+      const half = size / 2;
+      const px = s.x * 6 - half;
+      const py = s.y * 6 - half;
+      // dark contrast halo
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(px - 1.5, py - 1.5, size + 3, size + 3);
+      // faction fill
+      ctx.fillStyle = faction.colorDark;
+      ctx.fillRect(px, py, size, size);
+      // faction-colored inner stroke (inset by 0.5px)
+      ctx.strokeStyle = faction.color;
+      ctx.lineWidth = s.kind === 'capital' ? 2 : 1;
+      ctx.strokeRect(px + 0.5, py + 0.5, size - 1, size - 1);
+    }
   }
 
   ctx.restore();
