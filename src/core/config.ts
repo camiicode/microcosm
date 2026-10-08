@@ -28,8 +28,8 @@ export const SPEEDS: readonly number[] = [0, 1, 3, 10];
 
 /** Grid width and height in tiles (MVP value; design target is
  *  500–1000 — see docs/GDD.md §10.1). */
-export const GRID_W = 100;
-export const GRID_H = 100;
+export const GRID_W = 200;
+export const GRID_H = 200;
 
 export const TILE_SIZE = 6;
 

@@ -68,10 +68,21 @@ let terrainCache: HTMLCanvasElement | null = null;
 let terrainCacheCtx: CanvasRenderingContext2D | null = null;
 let terrainDirty = true;
 
+let wheatCache: HTMLCanvasElement | null = null;
+let wheatCacheCtx: CanvasRenderingContext2D | null = null;
+let wheatFrameCounter = 0;
+
 /** Call this when the terrain changes (terraform, degrade,
  *  worldgen). The next render pass rebuilds the cache. */
 export function markTerrainDirty(): void {
   terrainDirty = true;
+  markWheatDirty();
+}
+
+/** Called when tile.fertile or tile.t changes, so the wheat
+ *  cache is rebuilt. Also called by markTerrainDirty. */
+export function markWheatDirty(): void {
+  wheatFrameCounter = 999; // force immediate rebuild
 }
 
 function buildTerrainCache(world: import("../core/state").WorldState): void {
@@ -134,7 +145,6 @@ function drawTerrainTile(
 }
 
 export function renderWorld(state: GameState, target: RenderTarget, camera: Camera): void {
-  const { W, H, tiles } = state.world;
   const { ctx } = target;
 
   ctx.imageSmoothingEnabled = false;
@@ -149,27 +159,6 @@ export function renderWorld(state: GameState, target: RenderTarget, camera: Came
     ctx.drawImage(terrainCache, 0, 0);
   }
 
-  // Food overlay — wheat sprite where available, pink fallback.
-  ctx.globalAlpha = 0.85;
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const tile = tiles[y * W + x] ?? null;
-      if (!tile) continue;
-      if (tile.fertile && tile.food > 1) {
-        const cap = terrainFoodMax(tile);
-        const alpha = cap > 0 ? Math.min(1, tile.food / cap) : 0;
-        ctx.globalAlpha = alpha;
-        if (spriteReady(sprites.wheat)) {
-          ctx.drawImage(sprites.wheat, x * 6, y * 6, 6, 6);
-        } else {
-          ctx.fillStyle = 'rgb(255, 0, 255)';
-          ctx.fillRect(x * 6, y * 6, 6, 6);
-        }
-        ctx.globalAlpha = 1;
-      }
-    }
-  }
-  ctx.globalAlpha = 1;
 
   // Home range hint — faint ring around each settlement,
   // scaled by kind: capitals full range, outposts 60%,
@@ -249,7 +238,53 @@ export function renderWorld(state: GameState, target: RenderTarget, camera: Came
     }
   }
 
+  // Food overlay — wheat cache, rebuilt every 6 frames.
+  wheatFrameCounter += 1;
+  if (wheatFrameCounter >= 6) {
+    wheatFrameCounter = 0;
+    buildWheatCache(state.world);
+  }
+  if (wheatCache) {
+    ctx.drawImage(wheatCache, 0, 0);
+  }
+
   ctx.restore();
+}
+
+function buildWheatCache(world: import("../core/state").WorldState): void {
+  if (!wheatCache) {
+    wheatCache = document.createElement('canvas');
+    wheatCacheCtx = wheatCache.getContext('2d');
+  }
+  const tile = TILE_SIZE;
+  const cw = world.W * tile;
+  const ch = world.H * tile;
+  if (wheatCache.width !== cw || wheatCache.height !== ch) {
+    wheatCache.width = cw;
+    wheatCache.height = ch;
+  }
+  const c = wheatCacheCtx;
+  if (!c) return;
+  c.imageSmoothingEnabled = false;
+  c.clearRect(0, 0, cw, ch);
+  const tiles = world.tiles;
+  for (let y = 0; y < world.H; y++) {
+    for (let x = 0; x < world.W; x++) {
+      const t = tiles[y * world.W + x];
+      if (!t) continue;
+      if (!t.fertile || t.food <= 1) continue;
+      const cap = terrainFoodMax(t);
+      const alpha = cap > 0 ? Math.min(1, t.food / cap) : 0;
+      c.globalAlpha = alpha;
+      if (spriteReady(sprites.wheat)) {
+        c.drawImage(sprites.wheat, x * tile, y * tile, tile, tile);
+      } else {
+        c.fillStyle = 'rgb(255, 0, 255)';
+        c.fillRect(x * tile, y * tile, tile, tile);
+      }
+    }
+  }
+  c.globalAlpha = 1;
 }
 
 function factionsById(

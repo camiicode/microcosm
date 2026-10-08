@@ -68,7 +68,7 @@ function pickPlayableSeed(): number {
     }
     stats.push({ land, green });
     const minGreen = 2000;
-    if (land >= 1500 && land <= 8000 && green >= minGreen) {
+    if (land >= 6000 && land <= 32000 && green >= minGreen) {
       return candidate;
     }
     if (green > bestGreen) {
