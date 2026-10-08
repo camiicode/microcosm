@@ -4,7 +4,8 @@ import { TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD, FOOD_REGEN_BASE, MAX_SETTL
 import type { SimConfig } from './sim/tick';
 import { generateWorld } from './world/generator';
 import { startLoop } from './core/loop';
-import { renderWorld, resizeCanvas, initSprites, markTerrainDirty, type RenderTarget } from './render/canvas';
+import { renderWorld, resizeCanvasToViewport, initSprites, markTerrainDirty, type RenderTarget } from './render/canvas';
+import { createCamera, setViewport, beginDrag, updateDrag, endDrag } from './render/camera';
 import { mulberry32 } from './core/rng';
 import { makeFaction } from './sim/faction';
 import { spawnEntity } from './sim/entity';
@@ -28,6 +29,22 @@ if (!ctx2d) {
 }
 
 const target: RenderTarget = { canvas: canvasEl, ctx: ctx2d };
+
+const camera = createCamera();
+
+function fitCanvasToContainer(): void {
+  const wrap = document.getElementById('canvas-wrap');
+  if (!wrap) return;
+  const rect = wrap.getBoundingClientRect();
+  const viewW = Math.max(1, Math.floor(rect.width));
+  const viewH = Math.max(1, Math.floor(rect.height));
+  resizeCanvasToViewport(target, viewW, viewH);
+  setViewport(
+    camera, viewW, viewH,
+    state.world.W * TILE_SIZE,
+    state.world.H * TILE_SIZE,
+  );
+}
 
 // --- Build initial state (no entities yet) ------------------
 
@@ -347,12 +364,32 @@ console.log('Land tiles:', landCount, '/', state.world.W * state.world.H);
 
 // --- Size the canvas to the world ---------------------------
 
-resizeCanvas(target, state.world.W, state.world.H, TILE_SIZE);
-
 initSprites();
 markTerrainDirty();
 
 initLeftSidebar();
+fitCanvasToContainer();
+window.addEventListener('resize', fitCanvasToContainer);
+
+canvasEl.addEventListener('pointerdown', (ev) => {
+  if (ev.button !== 0) return;
+  beginDrag(camera, ev.clientX, ev.clientY);
+  canvasEl.classList.add('dragging');
+  canvasEl.setPointerCapture(ev.pointerId);
+});
+canvasEl.addEventListener('pointermove', (ev) => {
+  if (!camera.dragging) return;
+  updateDrag(camera, ev.clientX, ev.clientY);
+});
+canvasEl.addEventListener('pointerup', (ev) => {
+  endDrag(camera);
+  canvasEl.classList.remove('dragging');
+  canvasEl.releasePointerCapture(ev.pointerId);
+});
+canvasEl.addEventListener('pointercancel', () => {
+  endDrag(camera);
+  canvasEl.classList.remove('dragging');
+});
 
 // --- Render loop --------------------------------------------
 
@@ -493,7 +530,7 @@ startLoop({
   },
   render: () => {
     updateTopbar(state, simYear);
-    renderWorld(state, target);
+    renderWorld(state, target, camera);
   },
   getSpeedMultiplier: () => currentSpeed(),
 });

@@ -2,6 +2,7 @@ import type { GameState } from "../core/state";
 import { TERRAIN_COLOR } from "../world/terrain";
 import { HOME_RANGE, TILE_SIZE } from "../core/config";
 import { terrainFoodMax } from "../sim/tick";
+import type { Camera } from './camera';
 
 interface SpriteRegistry {
   grass: HTMLImageElement | null;
@@ -106,14 +107,13 @@ export interface RenderTarget {
   ctx: CanvasRenderingContext2D;
 }
 
-export function resizeCanvas(
+export function resizeCanvasToViewport(
   target: RenderTarget,
-  W: number,
-  H: number,
-  tile: number,
+  viewW: number,
+  viewH: number,
 ): void {
-  target.canvas.width = W * tile;
-  target.canvas.height = H * tile;
+  target.canvas.width = viewW;
+  target.canvas.height = viewH;
 }
 
 function drawTerrainTile(
@@ -133,11 +133,14 @@ function drawTerrainTile(
   }
 }
 
-export function renderWorld(state: GameState, target: RenderTarget): void {
+export function renderWorld(state: GameState, target: RenderTarget, camera: Camera): void {
   const { W, H, tiles } = state.world;
   const { ctx } = target;
 
   ctx.imageSmoothingEnabled = false;
+  ctx.save();
+  ctx.translate(-camera.x * camera.zoom, -camera.y * camera.zoom);
+  ctx.scale(camera.zoom, camera.zoom);
 
   if (terrainDirty || !terrainCache) {
     buildTerrainCache(state.world);
@@ -245,6 +248,8 @@ export function renderWorld(state: GameState, target: RenderTarget): void {
       ctx.strokeRect(px - 2.5, py - 7.5, 5, 4);
     }
   }
+
+  ctx.restore();
 }
 
 function factionsById(
