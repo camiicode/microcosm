@@ -11,6 +11,10 @@ export interface Camera {
   worldH: number;
   /** Pixels per world pixel. 1 = 1:1. */
   zoom: number;
+  /** Minimum allowed zoom (computed from fit-to-viewport ratio). */
+  minZoom: number;
+  /** Maximum allowed zoom. */
+  maxZoom: number;
   /** Whether the user is currently dragging. */
   dragging: boolean;
   dragStartX: number;
@@ -25,6 +29,8 @@ export function createCamera(): Camera {
     viewW: 0, viewH: 0,
     worldW: 0, worldH: 0,
     zoom: 1,
+    minZoom: 1,
+    maxZoom: 4,
     dragging: false,
     dragStartX: 0, dragStartY: 0,
     dragStartCamX: 0, dragStartCamY: 0,
@@ -39,6 +45,18 @@ export function setViewport(
   cam.viewH = h;
   cam.worldW = worldW;
   cam.worldH = worldH;
+  // Minimum zoom: the world must always fill the viewport.
+  // This is the ratio of viewport pixels to world pixels,
+  // whichever axis requires the larger scale.
+  const minByW = cam.viewW / cam.worldW;
+  const minByH = cam.viewH / cam.worldH;
+  cam.minZoom = Math.max(minByW, minByH);
+  // Max zoom: 4x pixel scale, or minZoom if minZoom is already
+  // higher (happens for very large worlds vs small viewports).
+  cam.maxZoom = Math.max(cam.minZoom, 4);
+  // Clamp current zoom to the new bounds.
+  if (cam.zoom < cam.minZoom) cam.zoom = cam.minZoom;
+  if (cam.zoom > cam.maxZoom) cam.zoom = cam.maxZoom;
   clampCamera(cam);
 }
 
@@ -76,4 +94,31 @@ export function updateDrag(cam: Camera, sx: number, sy: number): void {
 
 export function endDrag(cam: Camera): void {
   cam.dragging = false;
+}
+
+/** Zoom toward a screen position. screenX/screenY are
+ *  relative to the canvas top-left. factor > 1 zooms in,
+ *  factor < 1 zooms out. */
+export function zoomAt(
+  cam: Camera,
+  screenX: number,
+  screenY: number,
+  factor: number,
+): void {
+  // World point under the cursor before zoom.
+  const wx = cam.x + screenX / cam.zoom;
+  const wy = cam.y + screenY / cam.zoom;
+
+  // Apply zoom with clamping.
+  let newZoom = cam.zoom * factor;
+  if (newZoom < cam.minZoom) newZoom = cam.minZoom;
+  if (newZoom > cam.maxZoom) newZoom = cam.maxZoom;
+  if (newZoom === cam.zoom) return;
+  cam.zoom = newZoom;
+
+  // Keep the world point under the cursor.
+  cam.x = wx - screenX / cam.zoom;
+  cam.y = wy - screenY / cam.zoom;
+
+  clampCamera(cam);
 }

@@ -5,7 +5,7 @@ import type { SimConfig } from './sim/tick';
 import { generateWorld } from './world/generator';
 import { startLoop } from './core/loop';
 import { renderWorld, resizeCanvasToViewport, initSprites, markTerrainDirty, type RenderTarget } from './render/canvas';
-import { createCamera, setViewport, beginDrag, updateDrag, endDrag } from './render/camera';
+import { createCamera, setViewport, beginDrag, updateDrag, endDrag, zoomAt } from './render/camera';
 import { mulberry32 } from './core/rng';
 import { makeFaction } from './sim/faction';
 import { spawnEntity } from './sim/entity';
@@ -390,6 +390,15 @@ canvasEl.addEventListener('pointercancel', () => {
   endDrag(camera);
   canvasEl.classList.remove('dragging');
 });
+
+canvasEl.addEventListener('wheel', (ev: WheelEvent) => {
+  ev.preventDefault();
+  const rect = canvasEl.getBoundingClientRect();
+  const sx = ev.clientX - rect.left;
+  const sy = ev.clientY - rect.top;
+  const factor = ev.deltaY < 0 ? 1.15 : 1 / 1.15;
+  zoomAt(camera, sx, sy, factor);
+}, { passive: false });
 
 // --- Render loop --------------------------------------------
 
