@@ -11,6 +11,8 @@ interface SpriteRegistry {
   stone: HTMLImageElement | null;
   wheat: HTMLImageElement | null;
   villager: HTMLImageElement | null;
+  capital: HTMLImageElement | null;
+  mill: HTMLImageElement | null;
 }
 
 const sprites: SpriteRegistry = {
@@ -20,6 +22,8 @@ const sprites: SpriteRegistry = {
   stone: null,
   wheat: null,
   villager: null,
+  capital: null,
+  mill: null,
 };
 
 function loadSprite(url: string): HTMLImageElement | null {
@@ -41,6 +45,8 @@ export function initSprites(): void {
   sprites.stone = loadSprite('/sprites/terrain/stone.png');
   sprites.wheat = loadSprite('/sprites/overlay/wheat.png');
   sprites.villager = loadSprite('/sprites/creatures/villager.png');
+  sprites.capital = loadSprite('/sprites/structures/capital.png');
+  sprites.mill = loadSprite('/sprites/structures/mill.png');
 }
 
 function spriteReady(img: HTMLImageElement | null): img is HTMLImageElement {
@@ -223,32 +229,70 @@ export function renderWorld(state: GameState, target: RenderTarget, camera: Came
   }
 
   // Settlements — interactive layer, drawn above entities.
-  // Larger squares with a dark halo so they read against any
-  // terrain.
+  // Capital and mill now use sprites when loaded; outposts keep
+  // the colored square. Dark halo is only on the fallback square.
+  const TILE = TILE_SIZE;
   for (const s of state.settlements) {
     const faction = factionsById(s.faction, state.factions);
     if (!faction) continue;
-    if (s.kind === 'mill') {
-      const size = 10;
-      const half = 5;
-      const px = s.x * 6 - half;
-      const py = s.y * 6 - half;
-      // dark contrast halo
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(px - 1.5, py - 1.5, size + 3, size + 3);
-      // brown fill
-      ctx.fillStyle = 'rgb(139, 90, 43)';
-      ctx.fillRect(px, py, size, size);
-      // faction-colored inner stroke (inset by 0.5px)
-      ctx.strokeStyle = faction.color;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(px + 0.5, py + 0.5, size - 1, size - 1);
+    if (s.kind === 'capital') {
+      if (spriteReady(sprites.capital)) {
+        ctx.drawImage(
+          sprites.capital,
+          s.x * TILE - 16,
+          s.y * TILE - 16,
+          32,
+          32,
+        );
+      } else {
+        const size = 16;
+        const half = size / 2;
+        const px = s.x * TILE - half;
+        const py = s.y * TILE - half;
+        // dark contrast halo (fallback only)
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(px - 1.5, py - 1.5, size + 3, size + 3);
+        // faction fill
+        ctx.fillStyle = faction.colorDark;
+        ctx.fillRect(px, py, size, size);
+        // faction-colored inner stroke (inset by 0.5px)
+        ctx.strokeStyle = faction.color;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(px + 0.5, py + 0.5, size - 1, size - 1);
+      }
+    } else if (s.kind === 'mill') {
+      if (spriteReady(sprites.mill)) {
+        ctx.drawImage(
+          sprites.mill,
+          s.x * TILE - 10,
+          s.y * TILE - 10,
+          20,
+          20,
+        );
+      } else {
+        const size = 10;
+        const half = size / 2;
+        const px = s.x * TILE - half;
+        const py = s.y * TILE - half;
+        // dark contrast halo (fallback only)
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(px - 1.5, py - 1.5, size + 3, size + 3);
+        // brown fill
+        ctx.fillStyle = 'rgb(139, 90, 43)';
+        ctx.fillRect(px, py, size, size);
+        // faction-colored inner stroke (inset by 0.5px)
+        ctx.strokeStyle = faction.color;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px + 0.5, py + 0.5, size - 1, size - 1);
+      }
     } else {
-      const size = s.kind === 'capital' ? 16 : 8;
+      // Outpost: keep existing 8x8 colored square, no sprite yet.
+      const size = 8;
       const half = size / 2;
-      const px = s.x * 6 - half;
-      const py = s.y * 6 - half;
+      const px = s.x * TILE - half;
+      const py = s.y * TILE - half;
       // dark contrast halo
       ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
       ctx.lineWidth = 3;
@@ -258,7 +302,7 @@ export function renderWorld(state: GameState, target: RenderTarget, camera: Came
       ctx.fillRect(px, py, size, size);
       // faction-colored inner stroke (inset by 0.5px)
       ctx.strokeStyle = faction.color;
-      ctx.lineWidth = s.kind === 'capital' ? 2 : 1;
+      ctx.lineWidth = 1;
       ctx.strokeRect(px + 0.5, py + 0.5, size - 1, size - 1);
     }
   }
