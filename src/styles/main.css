@@ -325,16 +325,69 @@ canvas#world-canvas.dragging {
   line-height: 1.4;
 }
 
-.dna-branch-placeholder {
+.dna-skill-list {
   flex: 1;
-  border: 1px dashed var(--border);
-  border-radius: 4px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 4px;
+}
+
+.dna-skill-btn {
   display: flex;
   align-items: center;
-  justify-content: center;
-  color: var(--text-dim);
+  gap: 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 8px 10px;
+  color: var(--text);
+  font-family: inherit;
   font-size: 12px;
+  text-align: left;
+  cursor: not-allowed;
+  opacity: 0.55;
+  width: 100%;
+}
+
+.dna-skill-btn:hover {
+  border-color: var(--border);
   opacity: 0.6;
+}
+
+.dna-skill-icon {
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.dna-skill-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dna-skill-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dna-skill-status {
+  font-size: 10px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.dna-skill-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.dna-skill-list::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 3px;
 }
 
 .boot-marker {
