@@ -99,6 +99,21 @@ export function endDrag(cam: Camera): void {
 /** Zoom toward a screen position. screenX/screenY are
  *  relative to the canvas top-left. factor > 1 zooms in,
  *  factor < 1 zooms out. */
+/**
+ * Convert screen coordinates (relative to the canvas
+ * top-left) into world pixel coordinates.
+ */
+export function screenToWorld(
+  cam: Camera,
+  sx: number,
+  sy: number,
+): { x: number; y: number } {
+  return {
+    x: cam.x + sx / cam.zoom,
+    y: cam.y + sy / cam.zoom,
+  };
+}
+
 export function zoomAt(
   cam: Camera,
   screenX: number,

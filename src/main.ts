@@ -11,8 +11,11 @@ import { makeFaction } from './sim/faction';
 import { spawnEntity } from './sim/entity';
 import { updateTopbar, setActiveSpeed } from './ui/topbar';
 import { initLeftSidebar } from './ui/leftSidebar';
-import { initModalSystem, registerModal } from './ui/modal';
+import { initModalSystem, registerModal, openModal } from './ui/modal';
 import { renderDnaTree } from './ui/modals/dnaTree';
+import { renderSettlementDossier } from './ui/modals/settlementDossier';
+import { renderCreatureDossier } from './ui/modals/creatureDossier';
+import { screenToWorld } from './render/camera';
 import { stepSim, stepFoodRegen, stepAI, logFactionStats } from './sim/tick';
 import { stepSettlements } from './sim/settlement';
 
@@ -375,11 +378,27 @@ registerModal('dna', {
   title: 'Árbol de ADN',
   render: renderDnaTree,
 });
+registerModal('settlement', {
+  title: 'Asentamiento',
+  render: renderSettlementDossier,
+  mode: 'panel',
+});
+registerModal('creature', {
+  title: 'Criatura',
+  render: renderCreatureDossier,
+  mode: 'panel',
+});
 fitCanvasToContainer();
 window.addEventListener('resize', fitCanvasToContainer);
 
+let pointerDownX = 0;
+let pointerDownY = 0;
+
 canvasEl.addEventListener('pointerdown', (ev) => {
   if (ev.button !== 0) return;
+  const rect = canvasEl.getBoundingClientRect();
+  pointerDownX = ev.clientX - rect.left;
+  pointerDownY = ev.clientY - rect.top;
   beginDrag(camera, ev.clientX, ev.clientY);
   canvasEl.classList.add('dragging');
   canvasEl.setPointerCapture(ev.pointerId);
@@ -392,7 +411,60 @@ canvasEl.addEventListener('pointerup', (ev) => {
   endDrag(camera);
   canvasEl.classList.remove('dragging');
   canvasEl.releasePointerCapture(ev.pointerId);
+  const rect = canvasEl.getBoundingClientRect();
+  const canvasX = ev.clientX - rect.left;
+  const canvasY = ev.clientY - rect.top;
+  const dx = canvasX - pointerDownX;
+  const dy = canvasY - pointerDownY;
+  if (Math.hypot(dx, dy) < 6) {
+    handleCanvasClick(canvasX, canvasY, ev.clientX, ev.clientY);
+  }
 });
+canvasEl.addEventListener('pointercancel', () => {
+  endDrag(camera);
+  canvasEl.classList.remove('dragging');
+});
+
+function handleCanvasClick(
+  canvasX: number,
+  canvasY: number,
+  clientX: number,
+  clientY: number,
+): void {
+  const world = screenToWorld(camera, canvasX, canvasY);
+  const wx = world.x / TILE_SIZE;
+  const wy = world.y / TILE_SIZE;
+
+  // 1. Settlements first (top layer visually).
+  for (const s of state.settlements) {
+    const halfPx =
+      s.kind === 'capital' ? 16
+      : s.kind === 'mill' ? 10
+      : 4;
+    const halfTiles = halfPx / TILE_SIZE;
+    const padding = 0.3;
+    const dx = wx - s.x;
+    const dy = wy - s.y;
+    if (
+      Math.abs(dx) <= halfTiles + padding &&
+      Math.abs(dy) <= halfTiles + padding
+    ) {
+      openModal('settlement', { settlementId: s.id }, { x: clientX, y: clientY });
+      return;
+    }
+  }
+
+  // 2. Creatures.
+  for (const e of state.entities) {
+    const dx = wx - e.x;
+    const dy = wy - e.y;
+    if (Math.hypot(dx, dy) <= 0.6) {
+      openModal('creature', { entityId: e.id }, { x: clientX, y: clientY });
+      return;
+    }
+  }
+}
+
 canvasEl.addEventListener('pointercancel', () => {
   endDrag(camera);
   canvasEl.classList.remove('dragging');
