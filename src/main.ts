@@ -1,6 +1,6 @@
 import './styles/main.css';
 import type { GameState } from './core/state';
-import { TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD, FOOD_REGEN_BASE, MAX_SETTLEMENTS, SETTLEMENT_MIN_SPACING, SETTLEMENT_OUTPOST_MIN_POP, MAX_ENTITIES, HOME_RANGE, SECONDS_PER_YEAR } from './core/config';
+import { TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD, FOOD_REGEN_BASE, MAX_SETTLEMENTS, SETTLEMENT_MIN_SPACING, SETTLEMENT_OUTPOST_MIN_POP, MAX_ENTITIES, HOME_RANGE, SECONDS_PER_YEAR, SPEEDS } from './core/config';
 import type { SimConfig } from './sim/tick';
 import { generateWorld } from './world/generator';
 import { startLoop } from './core/loop';
@@ -111,9 +111,18 @@ const ERA_THRESHOLDS: readonly number[] = [
 let speedIndex = 1;
 let extinctionReported = false;
 
+/** Debug mode: enables the 10× speed button and possibly
+ *  future dev tools. Enabled via the URL query string. */
+const DEBUG = new URLSearchParams(window.location.search)
+  .has('debug');
+
+/** Speeds available to the player, including the optional debug 10×. */
+const AVAILABLE_SPEEDS: readonly number[] = DEBUG
+  ? [...SPEEDS, 10]
+  : SPEEDS;
+
 function currentSpeed(): number {
-  const speeds = [0, 1, 3, 10];
-  return speeds[speedIndex] ?? 1;
+  return AVAILABLE_SPEEDS[speedIndex] ?? 1;
 }
 
 /** Hunger gained per simulation second. */
@@ -610,10 +619,18 @@ startLoop({
   getSpeedMultiplier: () => currentSpeed(),
 });
 
+if (DEBUG) {
+  const debugBtn = document.querySelector<HTMLButtonElement>(
+    '#topbar .speed-btn[data-speed="10"]',
+  );
+  if (debugBtn) debugBtn.hidden = false;
+}
+
 document.querySelectorAll<HTMLButtonElement>('#topbar .speed-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     const v = Number(btn.dataset.speed);
-    speedIndex = v === 0 ? 0 : v === 1 ? 1 : v === 3 ? 2 : 3;
+    const idx = AVAILABLE_SPEEDS.indexOf(v);
+    speedIndex = idx >= 0 ? idx : 1;
     setActiveSpeed(currentSpeed());
   });
 });

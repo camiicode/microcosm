@@ -15,13 +15,16 @@ export const AI_TICK_STEPS = 4;
 export const DILATION_FACTOR = 2;
 
 /** Real seconds per simulation year, indexed by era (0..9).
- *  Era order matches docs/GDD.md §9.1. */
+ *  Realistic pacing: 1 minute per year at era 0, plus 15 seconds
+ *  per era linearly (era 9 = 195 s/year). */
 export const SECONDS_PER_YEAR: readonly number[] = [
-  2, 3, 5, 8, 8, 10, 12, 12, 12, 15,
+  60, 75, 90, 105, 120, 135, 150, 165, 180, 195,
 ];
 
-/** Player speed tiers. 0 = paused. */
-export const SPEEDS: readonly number[] = [0, 1, 3, 10];
+/** Player speed tiers available by default: pause, 1×, 2×, 3×.
+ *  The 10× debug speed is appended at runtime when ?debug=1 is present
+ *  in the URL (see main.ts). */
+export const SPEEDS: readonly number[] = [0, 1, 2, 3];
 
 // --- WORLD ---------------------------------------------------
 // (docs/GDD.md §10.1, §14.1)
