@@ -390,6 +390,7 @@ registerModal('settlement', {
   title: 'Asentamiento',
   render: renderSettlementDossier,
   mode: 'panel',
+  tickMs: 500,
 });
 
 fitCanvasToContainer();

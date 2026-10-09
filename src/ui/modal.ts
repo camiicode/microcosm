@@ -15,6 +15,9 @@ interface ModalEntry {
    *  closes on Escape and backdrop click.
    *  'panel' = floating box near a position, closes only on the X button. */
   mode?: 'overlay' | 'panel';
+  /** If set, re-runs the render function every tickMs
+   *  milliseconds while the modal is open. */
+  tickMs?: number;
 }
 
 const registry = new Map<string, ModalEntry>();
@@ -22,6 +25,8 @@ let currentModalId: string | null = null;
 let currentMode: 'overlay' | 'panel' = 'overlay';
 let stateRef: GameState | null = null;
 let root: HTMLElement | null = null;
+let tickInterval: number | null = null;
+let currentParams: Record<string, unknown> | undefined;
 
 /** Called once at boot. Finds #modal-root and wires the
  *  global Escape key handler. */
@@ -109,6 +114,25 @@ export function openModal(
 
     entry.render(box.querySelector('.modal-body') as HTMLElement, stateRef, params);
     root.classList.add('is-open', 'is-panel');
+    currentParams = params;
+    if (entry.tickMs && entry.tickMs > 0) {
+      if (tickInterval !== null) {
+        window.clearInterval(tickInterval);
+        tickInterval = null;
+      }
+      const refresh = (): void => {
+        if (!root || !stateRef) return;
+        const currentEntry = registry.get(currentModalId ?? '');
+        if (!currentEntry) return;
+        const body = root.querySelector('.modal-body');
+        if (body instanceof HTMLElement) {
+          const scrollTop = body.scrollTop;
+          currentEntry.render(body, stateRef, currentParams);
+          body.scrollTop = scrollTop;
+        }
+      };
+      tickInterval = window.setInterval(refresh, entry.tickMs);
+    }
     return;
   }
 
@@ -135,7 +159,26 @@ export function openModal(
   box.appendChild(body);
   root.appendChild(box);
   entry.render(body, stateRef, params);
+  currentParams = params;
   root.classList.add('is-open');
+  if (entry.tickMs && entry.tickMs > 0) {
+    if (tickInterval !== null) {
+      window.clearInterval(tickInterval);
+      tickInterval = null;
+    }
+    const refresh = (): void => {
+      if (!root || !stateRef) return;
+      const currentEntry = registry.get(currentModalId ?? '');
+      if (!currentEntry) return;
+      const body = root.querySelector('.modal-body');
+      if (body instanceof HTMLElement) {
+        const scrollTop = body.scrollTop;
+        currentEntry.render(body, stateRef, currentParams);
+        body.scrollTop = scrollTop;
+      }
+    };
+    tickInterval = window.setInterval(refresh, entry.tickMs);
+  }
 }
 
 export function closeModal(): void {
@@ -144,6 +187,11 @@ export function closeModal(): void {
   currentMode = 'overlay';
   root.classList.remove('is-open', 'is-panel');
   root.innerHTML = '';
+  if (tickInterval !== null) {
+    window.clearInterval(tickInterval);
+    tickInterval = null;
+  }
+  currentParams = undefined;
 }
 
 export function isModalOpen(): boolean {

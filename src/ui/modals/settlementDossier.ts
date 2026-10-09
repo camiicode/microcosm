@@ -36,5 +36,33 @@ export const renderSettlementDossier: ModalRenderer = (
   add('Comida almacenada', s.storedFood.toFixed(1));
   add('Fundado en año', String(Math.floor(s.createdAt)));
 
+  // createdAt is set to world.age in src/sim/settlement.ts. world.age
+  // is the simulation year accumulated by the loop, not a separate
+  // scaled value, so the difference is already in sim years and is
+  // consistent with the 'Fundado en año' line above.
+  const age = state.world.age - s.createdAt;
+  add('Edad (años sim)', String(Math.floor(age)));
+
+  const neighboringFactions = new Set<number>();
+  for (const other of state.settlements) {
+    if (other.faction === s.faction) continue;
+    if (Math.hypot(other.x - s.x, other.y - s.y) <= 40) {
+      neighboringFactions.add(other.faction);
+    }
+  }
+  const neighborNames = Array.from(neighboringFactions)
+    .map((fid) => {
+      const f = state.factions.find((ff) => ff.id === fid);
+      return f ? f.name : 'sección #' + fid;
+    })
+    .join(', ');
+  add('Facciones vecinas', neighboringFactions.size > 0 ? neighborNames : '—');
+
+  let factionPop = 0;
+  for (const e of state.entities) {
+    if (e.faction === s.faction && e.hp > 0) factionPop++;
+  }
+  add('Pop total de la facción', String(factionPop));
+
   container.appendChild(dl);
 };
