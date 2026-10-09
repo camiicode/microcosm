@@ -89,13 +89,16 @@ export interface Settlement {
 }
 
 export interface Scout {
-  /** Origin settlement center, in tiles. */
+  /** Current position in tiles. */
+  x: number;
+  y: number;
+  /** Origin settlement center, in tiles. Used as the ring
+   *  center. */
   cx: number;
   cy: number;
-  /** Current orbit radius in tiles. */
-  radius: number;
-  /** Current angle in radians. */
-  angle: number;
+  /** Current wander target, or null if none. */
+  tx: number | null;
+  ty: number | null;
   /** Faction that sent the scout. */
   faction: number;
   /** Remaining lifetime in sim years. */

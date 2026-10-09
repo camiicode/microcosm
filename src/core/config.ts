@@ -95,25 +95,37 @@ export const RESEARCH_PER_CREATURE = 0.02;
 /** Research Points the player starts a run with. */
 export const STARTING_RP = 50;
 
-/** Cost in ADN to send a scout on an exploration run. */
+/** Cost in ADN per scout launch (one launch per faction). */
 export const SCOUT_COST = 30;
 
-/** Orbit radius in tiles from the origin settlement.
- *  Lv1 = HOME_RANGE + 15. Since HOME_RANGE is 15, base is 30. */
-export const SCOUT_ORBIT_RADIUS = 30;
+/** Inner radius of the scout's search band, in tiles. */
+export const SCOUT_MIN_RADIUS = 15;
 
-/** Lifetime in sim years. At 60 s/year (era 0), one year is
- *  one minute of real time at 1x. */
+/** Outer radius of the scout's search band, in tiles. */
+export const SCOUT_MAX_RADIUS = 35;
+
+/** Lifetime in sim years. At era 0 (60 s/year) that is 60
+ *  real seconds at 1x. */
 export const SCOUT_LIFETIME_YEARS = 1;
 
-/** Angular speed in radians per real second. 2*pi/40 ≈ 0.157
- *  gives one full orbit in ~40 real seconds. */
-export const SCOUT_ANGULAR_SPEED = 0.157;
+/** Scout speed in tiles per real second at 1x speed. Slower
+ *  than a villager (1.5) — scouts move carefully. */
+export const SCOUT_SPEED = 0.9;
 
-/** A tile is considered worth a mill if its food is at or
- *  above this value AND it is at least this far from any
- *  same-faction settlement. */
+/** Wander step length in tiles when picking a new target. */
+export const SCOUT_WANDER_STEP_MIN = 3;
+export const SCOUT_WANDER_STEP_MAX = 8;
+
+/** Radius in tiles the scout checks around its position for
+ *  a mill spot. */
+export const SCOUT_SCAN_RADIUS = 3;
+
+/** A tile is worth a mill if fertile and its food is at or
+ *  above this value. */
 export const SCOUT_FOUND_FOOD = 5;
+
+/** A mill can only be founded this far (tiles) from any
+ *  existing same-faction settlement. */
 export const SCOUT_FOUND_MIN_DISTANCE = 25;
 
 /** Base tile food regeneration per second (docs/GDD.md §15.3).

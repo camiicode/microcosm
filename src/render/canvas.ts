@@ -233,10 +233,8 @@ export function renderWorld(state: GameState, target: RenderTarget, camera: Came
   ctx.strokeStyle = '#000';
   ctx.lineWidth = 1;
   for (const scout of activeScouts) {
-    const sx = scout.cx + Math.cos(scout.angle) * scout.radius;
-    const sy = scout.cy + Math.sin(scout.angle) * scout.radius;
-    const px = sx * TILE_SIZE;
-    const py = sy * TILE_SIZE;
+    const px = scout.x * TILE_SIZE;
+    const py = scout.y * TILE_SIZE;
     ctx.beginPath();
     ctx.arc(px, py, 3, 0, Math.PI * 2);
     ctx.fill();
