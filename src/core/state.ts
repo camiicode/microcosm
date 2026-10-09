@@ -88,6 +88,15 @@ export interface Settlement {
   storedFood: number;
 }
 
+export interface Scout {
+  x: number;
+  y: number;
+  faction: number;
+  stepsLeft: number;
+  dirX: number;
+  dirY: number;
+}
+
 export interface Player {
   research: number;
   skills: Record<string, boolean>;

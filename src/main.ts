@@ -1,10 +1,12 @@
 import './styles/main.css';
 import type { GameState } from './core/state';
-import { TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD, FOOD_REGEN_BASE, MAX_SETTLEMENTS, SETTLEMENT_MIN_SPACING, SETTLEMENT_OUTPOST_MIN_POP, MAX_ENTITIES, HOME_RANGE, SECONDS_PER_YEAR, SPEEDS } from './core/config';
+import { TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD, FOOD_REGEN_BASE, MAX_SETTLEMENTS, SETTLEMENT_MIN_SPACING, SETTLEMENT_OUTPOST_MIN_POP, MAX_ENTITIES, HOME_RANGE, SECONDS_PER_YEAR, SPEEDS, SCOUT_COST, SCOUT_MIN_DISTANCE, SCOUT_MAX_STEPS, SCOUT_STEP_TILES } from './core/config';
+import type { Scout } from './core/state';
 import type { SimConfig } from './sim/tick';
 import { generateWorld } from './world/generator';
 import { startLoop } from './core/loop';
 import { renderWorld, resizeCanvasToViewport, initSprites, markTerrainDirty, type RenderTarget } from './render/canvas';
+import { addLog } from './ui/log';
 import { createCamera, setViewport, beginDrag, updateDrag, endDrag, zoomAt } from './render/camera';
 import { mulberry32 } from './core/rng';
 import { makeFaction } from './sim/faction';
@@ -120,6 +122,32 @@ const DEBUG = new URLSearchParams(window.location.search)
 const AVAILABLE_SPEEDS: readonly number[] = DEBUG
   ? [...SPEEDS, 10]
   : SPEEDS;
+
+/** Active scouts emitted by the exploration button. */
+const activeScouts: Scout[] = [];
+
+function startScout(): void {
+  if (state.player.research < SCOUT_COST) return;
+  if (state.factions.length === 0) return;
+  const faction = state.factions[0];
+  if (!faction) return;
+  const settlements = state.settlements.filter((s) => s.faction === faction.id);
+  if (settlements.length === 0) return;
+  const origin = settlements[Math.floor(Math.random() * settlements.length)];
+  if (!origin) return;
+
+  state.player.research -= SCOUT_COST;
+
+  const angle = Math.random() * Math.PI * 2;
+  activeScouts.push({
+    x: origin.x,
+    y: origin.y,
+    faction: faction.id,
+    stepsLeft: SCOUT_MAX_STEPS,
+    dirX: Math.cos(angle),
+    dirY: Math.sin(angle),
+  });
+}
 
 function currentSpeed(): number {
   return AVAILABLE_SPEEDS[speedIndex] ?? 1;
@@ -381,6 +409,14 @@ initSprites();
 markTerrainDirty();
 
 initLeftSidebar();
+
+const scoutBtn = document.getElementById('btn-scout');
+if (scoutBtn) {
+  scoutBtn.addEventListener('click', () => {
+    startScout();
+  });
+}
+
 initModalSystem(state);
 registerModal('dna', {
   title: 'Árbol de ADN',
@@ -485,6 +521,7 @@ startLoop({
     const realSeconds = SIM_TICK_MS / 1000;
     const eraSecondsPerYear = SECONDS_PER_YEAR[eraIndex] ?? 2;
     simYear += realSeconds / eraSecondsPerYear;
+    state.world.age = simYear;
 
     // Advance eras by year threshold (placeholder until real
     // GDD triggers such as fire or writing are implemented).
@@ -581,7 +618,65 @@ startLoop({
       console.log('[settlements] founded', founded, 'total', state.settlements.length);
     }
 
-    // ---- 5. Reproduction diagnostic every 50 simulated years ----
+    // ---- 5. Scout exploration (first pass) ----
+    for (let i = activeScouts.length - 1; i >= 0; i--) {
+      const scout = activeScouts[i];
+      if (!scout) continue;
+      scout.x += scout.dirX * SCOUT_STEP_TILES;
+      scout.y += scout.dirY * SCOUT_STEP_TILES;
+      scout.stepsLeft -= 1;
+
+      let nearestDist = Infinity;
+      for (const s of state.settlements) {
+        if (s.faction !== scout.faction) continue;
+        const d = Math.hypot(s.x - scout.x, s.y - scout.y);
+        if (d < nearestDist) nearestDist = d;
+      }
+
+      const ix = Math.floor(scout.x);
+      const iy = Math.floor(scout.y);
+      let foundMill = false;
+      if (
+        ix >= 0 && iy >= 0 && ix < state.world.W && iy < state.world.H
+        && nearestDist >= SCOUT_MIN_DISTANCE
+      ) {
+        const tile = state.world.tiles[iy * state.world.W + ix];
+        if (tile && tile.fertile && tile.food > 5) {
+          const faction = state.factions.find((f) => f.id === scout.faction);
+          if (faction && faction.food >= MILL_COST) {
+            faction.food -= MILL_COST;
+            const maxId = state.settlements.length === 0
+              ? 0
+              : Math.max(...state.settlements.map((s) => s.id));
+            state.settlements.push({
+              id: maxId + 1,
+              x: scout.x,
+              y: scout.y,
+              faction: scout.faction,
+              pop: 0,
+              createdAt: state.world.age,
+              kind: 'mill',
+              storedFood: 0,
+            });
+            addLog('🧭 Explorador encontró un buen sitio: nuevo molino en (' + Math.floor(scout.x) + ', ' + Math.floor(scout.y) + ').', state);
+            foundMill = true;
+          }
+        }
+      }
+
+      if (
+        foundMill
+        || scout.stepsLeft <= 0
+        || scout.x < 0
+        || scout.y < 0
+        || scout.x >= state.world.W
+        || scout.y >= state.world.H
+      ) {
+        activeScouts.splice(i, 1);
+      }
+    }
+
+    // ---- 6. Reproduction diagnostic every 50 simulated years ----
     const yr = Math.floor(simYear);
     if (yr % 50 === 0 && yr !== reproAccum.lastLogYear) {
       reproAccum.lastLogYear = yr;
@@ -615,7 +710,7 @@ startLoop({
   },
   render: () => {
     updateTopbar(state, simYear);
-    renderWorld(state, target, camera);
+    renderWorld(state, target, camera, activeScouts);
   },
   getSpeedMultiplier: () => currentSpeed(),
 });

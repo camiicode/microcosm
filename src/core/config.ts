@@ -95,6 +95,19 @@ export const RESEARCH_PER_CREATURE = 0.02;
 /** Research Points the player starts a run with. */
 export const STARTING_RP = 50;
 
+/** Cost in ADN to send a scout on an exploration run. */
+export const SCOUT_COST = 30;
+
+/** Minimum distance (in tiles) from any same-faction
+ *  settlement before a scout may found a mill. */
+export const SCOUT_MIN_DISTANCE = 25;
+
+/** Maximum steps a scout will take before returning. */
+export const SCOUT_MAX_STEPS = 400;
+
+/** Tile radius a scout will move per step. */
+export const SCOUT_STEP_TILES = 0.4;
+
 /** Base tile food regeneration per second (docs/GDD.md §15.3).
  *  Tuned so a tile takes ~10 minutes to refill from 0 to cap,
  *  making food a real constraint at high populations. */

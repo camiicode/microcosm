@@ -1,4 +1,4 @@
-import type { GameState } from "../core/state";
+import type { GameState, Scout } from "../core/state";
 import { TERRAIN_COLOR } from "../world/terrain";
 import { HOME_RANGE, TILE_SIZE } from "../core/config";
 import { terrainFoodMax } from "../sim/tick";
@@ -150,7 +150,7 @@ function drawTerrainTile(
   }
 }
 
-export function renderWorld(state: GameState, target: RenderTarget, camera: Camera): void {
+export function renderWorld(state: GameState, target: RenderTarget, camera: Camera, activeScouts: readonly Scout[]): void {
   const { ctx } = target;
 
   ctx.imageSmoothingEnabled = false;
@@ -226,6 +226,19 @@ export function renderWorld(state: GameState, target: RenderTarget, camera: Came
       ctx.lineWidth = 1;
       ctx.strokeRect(px - 2.5, py - 7.5, 5, 4);
     }
+  }
+
+  // Scouts — exploration indicator, drawn above settlements.
+  ctx.fillStyle = '#fbbf24';
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 1;
+  for (const scout of activeScouts) {
+    const px = scout.x * TILE_SIZE;
+    const py = scout.y * TILE_SIZE;
+    ctx.beginPath();
+    ctx.arc(px, py, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
   }
 
   // Settlements — interactive layer, drawn above entities.
