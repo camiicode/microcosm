@@ -14,7 +14,6 @@ import { initLeftSidebar } from './ui/leftSidebar';
 import { initModalSystem, registerModal, openModal } from './ui/modal';
 import { renderDnaTree } from './ui/modals/dnaTree';
 import { renderSettlementDossier } from './ui/modals/settlementDossier';
-import { renderCreatureDossier } from './ui/modals/creatureDossier';
 import { screenToWorld } from './render/camera';
 import { stepSim, stepFoodRegen, stepAI, logFactionStats } from './sim/tick';
 import { stepSettlements } from './sim/settlement';
@@ -383,11 +382,7 @@ registerModal('settlement', {
   render: renderSettlementDossier,
   mode: 'panel',
 });
-registerModal('creature', {
-  title: 'Criatura',
-  render: renderCreatureDossier,
-  mode: 'panel',
-});
+
 fitCanvasToContainer();
 window.addEventListener('resize', fitCanvasToContainer);
 
@@ -454,15 +449,7 @@ function handleCanvasClick(
     }
   }
 
-  // 2. Creatures.
-  for (const e of state.entities) {
-    const dx = wx - e.x;
-    const dy = wy - e.y;
-    if (Math.hypot(dx, dy) <= 0.6) {
-      openModal('creature', { entityId: e.id }, { x: clientX, y: clientY });
-      return;
-    }
-  }
+
 }
 
 canvasEl.addEventListener('pointercancel', () => {

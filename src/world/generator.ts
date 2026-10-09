@@ -42,5 +42,5 @@ export function generateWorld(options: GenerateOptions): WorldState {
     }
   }
 
-  return { W: w, H: h, tiles, age: 0 };
+  return { W: w, H: h, tiles, age: 0, seed };
 }

@@ -16,6 +16,7 @@ export function updateTopbar(state: GameState, year: number): void {
   setIfChanged('stat-pop', String(state.entities.length));
   setIfChanged('stat-food', String(totalFood(state).toFixed(0)));
   setIfChanged('stat-rp', String(Math.floor(state.player.research)));
+  setIfChanged('stat-seed', String(state.world.seed));
 }
 
 export function setActiveSpeed(speed: number): void {

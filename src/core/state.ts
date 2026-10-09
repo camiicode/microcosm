@@ -17,6 +17,8 @@ export interface WorldState {
   H: number;
   tiles: Tile[];
   age: number;
+  /** Seed used to generate this world. */
+  seed: number;
 }
 
 export interface Entity {
