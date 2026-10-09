@@ -197,3 +197,7 @@ export function closeModal(): void {
 export function isModalOpen(): boolean {
   return currentModalId !== null;
 }
+
+export function getCurrentParams(): Record<string, unknown> | undefined {
+  return currentParams;
+}

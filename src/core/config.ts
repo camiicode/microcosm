@@ -129,6 +129,9 @@ export const CARD_N_BY_ERA: readonly number[] = [
 /** Hard cap on card draw frequency, in real seconds. */
 export const CARD_MIN_REAL_SECONDS = 30;
 
+/** Real seconds between card draws (checked every tick). */
+export const CARD_DRAW_INTERVAL_SECONDS = 300;
+
 // --- RENDER --------------------------------------------------
 // (docs/GDD.md §11.1, §24.1; docs/ARCHITECTURE.md §9.4)
 

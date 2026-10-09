@@ -13,12 +13,15 @@ import { makeFaction } from './sim/faction';
 import { spawnEntity } from './sim/entity';
 import { updateTopbar, setActiveSpeed } from './ui/topbar';
 import { initLeftSidebar } from './ui/leftSidebar';
-import { initModalSystem, registerModal, openModal } from './ui/modal';
+import { initModalSystem, registerModal, openModal, isModalOpen, closeModal } from './ui/modal';
 import { renderDnaTree } from './ui/modals/dnaTree';
 import { renderSettlementDossier } from './ui/modals/settlementDossier';
 import { screenToWorld } from './render/camera';
 import { stepSim, stepFoodRegen, stepAI, logFactionStats } from './sim/tick';
 import { stepSettlements } from './sim/settlement';
+import { drawThree, resetDeck } from './cards/deck';
+import { renderCardChoice } from './ui/modals/card';
+import { CARD_DRAW_INTERVAL_SECONDS } from './core/config';
 
 console.log('Microcosm boot OK');
 
@@ -251,6 +254,8 @@ let popSnapYr = -1;
 
 /** Module-level simulation configuration, constructed once.
  *  Kept outside the step callback to avoid reallocating 60+ times/sec. */
+let lastCardDrawRealTime = performance.now();
+
 const simCfg: SimConfig = {
   hungerRate: HUNGER_RATE,
   starvationDamage: STARVATION_DAMAGE,
@@ -427,6 +432,11 @@ registerModal('settlement', {
   render: renderSettlementDossier,
   mode: 'panel',
   tickMs: 500,
+});
+registerModal('card', {
+  title: 'Decisión',
+  render: renderCardChoice,
+  mode: 'overlay',
 });
 
 fitCanvasToContainer();
@@ -707,6 +717,20 @@ startLoop({
         `[snapshot] year=${snapshotYr} pop=${state.entities.length} food=${foodSum.toFixed(0)}`,
       );
     }
+
+    const nowMs = performance.now();
+    const elapsed = (nowMs - lastCardDrawRealTime) / 1000;
+    if (elapsed >= CARD_DRAW_INTERVAL_SECONDS && !isModalOpen()) {
+      lastCardDrawRealTime = nowMs;
+      let cards = drawThree();
+      if (cards.length === 0) {
+        resetDeck();
+        cards = drawThree();
+      }
+      if (cards.length > 0) {
+        openModal('card', { cards });
+      }
+    }
   },
   render: () => {
     updateTopbar(state, simYear);
@@ -721,6 +745,22 @@ if (DEBUG) {
   );
   if (debugBtn) debugBtn.hidden = false;
 }
+
+(() => {
+  const handler = (ev: MouseEvent) => {
+    const target = ev.target as HTMLElement;
+    const btn = target.closest('.card-option-btn') as HTMLButtonElement | null;
+    if (!btn) return;
+    const cardId = btn.dataset.cardId;
+    const optIdx = btn.dataset.optionIndex;
+    if (!cardId || optIdx === undefined) return;
+    const effectEl = btn.querySelector('.card-option-effect');
+    const effect = effectEl ? effectEl.textContent : '';
+    addLog('🃏 Decisión: ' + cardId + ' → ' + effect, state);
+    closeModal();
+  };
+  document.addEventListener('click', handler);
+})();
 
 document.querySelectorAll<HTMLButtonElement>('#topbar .speed-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
