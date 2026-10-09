@@ -98,15 +98,23 @@ export const STARTING_RP = 50;
 /** Cost in ADN to send a scout on an exploration run. */
 export const SCOUT_COST = 30;
 
-/** Minimum distance (in tiles) from any same-faction
- *  settlement before a scout may found a mill. */
-export const SCOUT_MIN_DISTANCE = 25;
+/** Orbit radius in tiles from the origin settlement.
+ *  Lv1 = HOME_RANGE + 15. Since HOME_RANGE is 15, base is 30. */
+export const SCOUT_ORBIT_RADIUS = 30;
 
-/** Maximum steps a scout will take before returning. */
-export const SCOUT_MAX_STEPS = 400;
+/** Lifetime in sim years. At 60 s/year (era 0), one year is
+ *  one minute of real time at 1x. */
+export const SCOUT_LIFETIME_YEARS = 1;
 
-/** Tile radius a scout will move per step. */
-export const SCOUT_STEP_TILES = 0.4;
+/** Angular speed in radians per real second. 2*pi/40 ≈ 0.157
+ *  gives one full orbit in ~40 real seconds. */
+export const SCOUT_ANGULAR_SPEED = 0.157;
+
+/** A tile is considered worth a mill if its food is at or
+ *  above this value AND it is at least this far from any
+ *  same-faction settlement. */
+export const SCOUT_FOUND_FOOD = 5;
+export const SCOUT_FOUND_MIN_DISTANCE = 25;
 
 /** Base tile food regeneration per second (docs/GDD.md §15.3).
  *  Tuned so a tile takes ~10 minutes to refill from 0 to cap,

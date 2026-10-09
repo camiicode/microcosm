@@ -1,6 +1,6 @@
 import './styles/main.css';
 import type { GameState } from './core/state';
-import { TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD, FOOD_REGEN_BASE, MAX_SETTLEMENTS, SETTLEMENT_MIN_SPACING, SETTLEMENT_OUTPOST_MIN_POP, MAX_ENTITIES, HOME_RANGE, SECONDS_PER_YEAR, SPEEDS, SCOUT_COST, SCOUT_MIN_DISTANCE, SCOUT_MAX_STEPS, SCOUT_STEP_TILES } from './core/config';
+import { TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD, FOOD_REGEN_BASE, MAX_SETTLEMENTS, SETTLEMENT_MIN_SPACING, SETTLEMENT_OUTPOST_MIN_POP, MAX_ENTITIES, HOME_RANGE, SECONDS_PER_YEAR, SPEEDS, SCOUT_COST, SCOUT_ORBIT_RADIUS, SCOUT_LIFETIME_YEARS, SCOUT_ANGULAR_SPEED, SCOUT_FOUND_FOOD, SCOUT_FOUND_MIN_DISTANCE } from './core/config';
 import type { Scout } from './core/state';
 import type { SimConfig } from './sim/tick';
 import { generateWorld } from './world/generator';
@@ -134,21 +134,23 @@ function startScout(): void {
   if (state.factions.length === 0) return;
   const faction = state.factions[0];
   if (!faction) return;
-  const settlements = state.settlements.filter((s) => s.faction === faction.id);
+  const settlements = state.settlements
+    .filter((s) => s.faction === faction.id);
   if (settlements.length === 0) return;
-  const origin = settlements[Math.floor(Math.random() * settlements.length)];
+  const origin = settlements[Math.floor(
+    Math.random() * settlements.length,
+  )];
   if (!origin) return;
 
   state.player.research -= SCOUT_COST;
 
-  const angle = Math.random() * Math.PI * 2;
   activeScouts.push({
-    x: origin.x,
-    y: origin.y,
+    cx: origin.x,
+    cy: origin.y,
+    radius: SCOUT_ORBIT_RADIUS,
+    angle: Math.random() * Math.PI * 2,
     faction: faction.id,
-    stepsLeft: SCOUT_MAX_STEPS,
-    dirX: Math.cos(angle),
-    dirY: Math.sin(angle),
+    lifetime: SCOUT_LIFETIME_YEARS,
   });
 }
 
@@ -628,30 +630,43 @@ startLoop({
       console.log('[settlements] founded', founded, 'total', state.settlements.length);
     }
 
-    // ---- 5. Scout exploration (first pass) ----
+    // ---- 5. Scout exploration ----
     for (let i = activeScouts.length - 1; i >= 0; i--) {
       const scout = activeScouts[i];
       if (!scout) continue;
-      scout.x += scout.dirX * SCOUT_STEP_TILES;
-      scout.y += scout.dirY * SCOUT_STEP_TILES;
-      scout.stepsLeft -= 1;
 
-      let nearestDist = Infinity;
-      for (const s of state.settlements) {
-        if (s.faction !== scout.faction) continue;
-        const d = Math.hypot(s.x - scout.x, s.y - scout.y);
-        if (d < nearestDist) nearestDist = d;
-      }
+      // Advance the orbit.
+      scout.angle += SCOUT_ANGULAR_SPEED * (SIM_TICK_MS / 1000);
 
-      const ix = Math.floor(scout.x);
-      const iy = Math.floor(scout.y);
-      let foundMill = false;
-      if (
-        ix >= 0 && iy >= 0 && ix < state.world.W && iy < state.world.H
-        && nearestDist >= SCOUT_MIN_DISTANCE
-      ) {
+      // Convert angle to tile coordinates.
+      const x = scout.cx + Math.cos(scout.angle) * scout.radius;
+      const y = scout.cy + Math.sin(scout.angle) * scout.radius;
+
+      // Lifetime down.
+      scout.lifetime -= SIM_TICK_MS / 1000 / 60;
+
+      // Check the tile we are standing on.
+      const ix = Math.floor(x);
+      const iy = Math.floor(y);
+      let founded = false;
+
+      if (ix >= 0 && iy >= 0 && ix < state.world.W && iy < state.world.H) {
         const tile = state.world.tiles[iy * state.world.W + ix];
-        if (tile && tile.fertile && tile.food > 5) {
+
+        // Compute distance to nearest same-faction settlement.
+        let nearestDist = Infinity;
+        for (const s of state.settlements) {
+          if (s.faction !== scout.faction) continue;
+          const d = Math.hypot(s.x - x, s.y - y);
+          if (d < nearestDist) nearestDist = d;
+        }
+
+        if (
+          tile &&
+          tile.fertile &&
+          tile.food >= SCOUT_FOUND_FOOD &&
+          nearestDist >= SCOUT_FOUND_MIN_DISTANCE
+        ) {
           const faction = state.factions.find((f) => f.id === scout.faction);
           if (faction && faction.food >= MILL_COST) {
             faction.food -= MILL_COST;
@@ -660,27 +675,25 @@ startLoop({
               : Math.max(...state.settlements.map((s) => s.id));
             state.settlements.push({
               id: maxId + 1,
-              x: scout.x,
-              y: scout.y,
+              x,
+              y,
               faction: scout.faction,
               pop: 0,
               createdAt: state.world.age,
               kind: 'mill',
               storedFood: 0,
             });
-            addLog('🧭 Explorador encontró un buen sitio: nuevo molino en (' + Math.floor(scout.x) + ', ' + Math.floor(scout.y) + ').', state);
-            foundMill = true;
+            addLog(`🧭 Explorador encontró un buen sitio en (${Math.floor(x)}, ${Math.floor(y)}).`, state);
+            founded = true;
           }
         }
       }
 
+      // Despawn if found a mill, lifetime over, or left bounds.
       if (
-        foundMill
-        || scout.stepsLeft <= 0
-        || scout.x < 0
-        || scout.y < 0
-        || scout.x >= state.world.W
-        || scout.y >= state.world.H
+        founded ||
+        scout.lifetime <= 0 ||
+        x < 0 || y < 0 || x >= state.world.W || y >= state.world.H
       ) {
         activeScouts.splice(i, 1);
       }
