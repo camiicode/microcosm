@@ -1278,7 +1278,7 @@ All Mermaid diagrams in this file are maintained here (no external images): §4 
 | docs/GDD.md | Design source of truth (v0.1.3) |
 | docs/ROADMAP.md | Phases 0–9, definitions of done (v0.1.1) |
 | docs/CONTRIBUTING.md | Workflow, commits, PR definition of done (v0.1.1) |
-| docs/AGENT.md | Agent conduct rules R1–R10 (v0.1.2) |
+| docs/AGENT.md | Agent conduct rules R0–R12 (v0.1.2) |
 | docs/OPEN_QUESTIONS.md | Open questions with status lines |
 | MDN: Canvas API, localStorage | Platform references |
 | Vite docs (static base path) | `base: './'` rationale for embedded builds |

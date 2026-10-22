@@ -53,7 +53,7 @@ Commit messages follow the pattern `type(area): short description (PNNN)`. The `
 
 ---
 
-## 5. Completed Work (P001 to P054)
+## 5. Completed Work (P001 to P055-b)
 
 Every prompt completed as of P054, grouped by block. The **Commit** column shows the short hash of the commit that landed the prompt when the mapping is unambiguous. **—** means the prompt landed only inside a bundled (multi-prompt) commit or has no dedicated commit; the notes under the tables name the bundling commits, and `git log --oneline` has the full sequence.
 
@@ -162,6 +162,13 @@ Every prompt completed as of P054, grouped by block. The **Commit** column shows
 | P053 | Restore log panel, rate-limit scout logs, raise scout mill distance | `b54142d` | ✅ |
 | P054 | Autosave, beforeunload save, and boot load | `9001b53` | ✅ |
 
+### Block: Organization
+
+| Prompt | Title | Commit | Status |
+| --- | --- | --- | --- |
+| P055-a | ROADMAP v0.3.0 rewrite; PROMPT_CONVENTIONS.md created | `5954f4f` | ✅ |
+| P055-b | Convention update — align report format; add rule R11 | `961d5ff` | ✅ |
+
 Notes on the **—** rows:
 
 - **Bundled commits** (prompt IDs appear together in one commit message): P008c with P008b in `edfdc7b`; P009b + P009c in `0b01d71`; P012 + P013 in `4f49b9b`; P015–P017 in `5cc3e66`; P018 + P019 in `112ebca`; P023–P026 in `53b7d0a`; P049 with P047 in `b002888`.
@@ -178,8 +185,6 @@ Planned prompts from P055 onward, in priority order. Size is an estimate (Chico 
 
 | Prompt | Title | Size | Acceptance criterion |
 | --- | --- | --- | --- |
-| P055-a | ROADMAP v0.3.0 (this prompt) | Mediano | ROADMAP aligned to reality; PROMPT_CONVENTIONS.md created. |
-| P055-b | Convention update | Chico | AGENT.md and CONTRIBUTING.md reflect the new reporting format. |
 | P055-c | Testing audit | Mediano | Current test coverage documented; gaps identified; a plan for coverage exists. |
 | P056 | New game reset | Chico | A way for the player to voluntarily start a fresh world, without needing DevTools. |
 | P057 | Housing + aging + population cap | Grande | Creatures die of old age; reproduction is blocked above a per-settlement cap; housing structures raise the cap. |
