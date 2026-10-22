@@ -65,7 +65,7 @@ export function stepSettlements(
       const hasCapital = settlements.some(
         (s) => s.faction === factionId && s.kind === 'capital',
       );
-      const kind: 'capital' | 'outpost' = hasCapital ? 'outpost' : 'capital';
+      const kind: 'capital' | 'outpost' | 'house' = hasCapital ? 'outpost' : 'capital';
       const requiredPop = kind === 'capital' ? cfg.minPop : cfg.outpostMinPop;
       if (list.length < requiredPop) continue;
 

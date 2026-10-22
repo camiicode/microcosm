@@ -77,6 +77,8 @@ const cfg: SimConfig = {
   millChancePerTick: 0,
   millMinSpacing: 10,
   secondsPerYear: 60,
+  popCapBase: 15,
+  popCapPerHouse: 10,
 };
 
 describe('population growth integration', () => {
