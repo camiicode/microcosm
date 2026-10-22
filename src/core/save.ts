@@ -61,6 +61,7 @@ function serializeEntity(e: Entity): SaveEntity {
     maxHp: e.maxHp,
     hunger: e.hunger,
     age: e.age,
+    maxAgeYears: e.maxAgeYears,
     state: e.state,
     aiCd: e.aiCd,
     speed: e.speed,

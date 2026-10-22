@@ -23,6 +23,7 @@ function makeEntity(overrides: Partial<Entity> = {}): Entity {
     target: null,
     speed: 1,
     carriedFood: 0,
+    maxAgeYears: 1000,
     ...overrides,
   };
 }

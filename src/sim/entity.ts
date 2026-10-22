@@ -1,6 +1,6 @@
 import { isWalkable } from "../world/terrain";
 import { indexWorld } from "../world/grid";
-import { GRID_W, GRID_H, AI_TICK, MAX_ENTITIES } from "../core/config";
+import { GRID_W, GRID_H, AI_TICK, MAX_ENTITIES, CREATURE_MAX_AGE_YEARS, CREATURE_LIFESPAN_VARIANCE } from "../core/config";
 import type { Entity, Faction, Settlement, Tile, WorldState } from "../core/state";
 
 export interface NearestResult {
@@ -44,6 +44,9 @@ export function spawnEntity(
     maxHp: 30,
     hunger: 50,
     age: 0,
+    maxAgeYears:
+      CREATURE_MAX_AGE_YEARS
+      + (Math.random() * 2 - 1) * CREATURE_LIFESPAN_VARIANCE,
     state: 'WANDER',
     aiCd: Math.random() * AI_TICK,
     target: null,

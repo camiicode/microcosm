@@ -45,6 +45,7 @@ function makeEntity(id: number, x: number, y: number, faction: number): Entity {
     maxHp: 30,
     hunger: 20,
     age: 10,
+    maxAgeYears: 1000,
     state: 'WANDER',
     aiCd: 0,
     target: null,

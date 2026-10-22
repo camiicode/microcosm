@@ -34,7 +34,7 @@ function makeWorld(): WorldState {
     return {
       id, x, y, tx: null, ty: null, faction,
       homeX: x, homeY: y,
-      hp: 30, maxHp: 30, hunger: 20, age: 10,
+      hp: 30, maxHp: 30, hunger: 20, age: 10, maxAgeYears: 1000,
       state: 'WANDER', aiCd: 0, target: null, speed: 1.5,
       carriedFood: 0,
     };

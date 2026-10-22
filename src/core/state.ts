@@ -32,6 +32,9 @@ export interface Entity {
   maxHp: number;
   hunger: number;
   age: number;
+  /** Personal death age in sim years. Rolled once at birth,
+   *  stays constant for the creature's life. */
+  maxAgeYears: number;
   state: EntityState;
   aiCd: number;
   target: Entity | null;

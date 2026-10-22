@@ -3,9 +3,10 @@ import { getFactionHome } from './entity';
 import { indexWorld } from '../world/grid';
 import { isWalkable, terrainSpeed } from '../world/terrain';
 import { degradeTile } from '../world/degradation';
-import { HOME_RANGE } from '../core/config';
+import { HOME_RANGE, CREATURE_MAX_AGE_YEARS, CREATURE_LIFESPAN_VARIANCE } from '../core/config';
 
 export interface SimConfig {
+  secondsPerYear: number;
   hungerRate: number;
   starvationDamage: number;
   eatRate: number;
@@ -160,11 +161,21 @@ export function stepSim(
   let failedFactionFood = 0;
 
   for (const e of entities) {
+    const dtYears = dt / cfg.secondsPerYear;
+
     // Age first, unconditionally, every tick.
-    e.age += dt;
+    e.age += dtYears;
 
     // Hunger rises.
     e.hunger = Math.min(100, e.hunger + cfg.hungerRate * dt);
+
+    // Natural death: a creature reaches its personal max age.
+    // Checked before eating and reproduction so an animal that
+    // dies this tick consumes nothing and leaves no offspring.
+    if (e.age >= e.maxAgeYears) {
+      e.hp = 0;
+      continue;
+    }
 
     // HP regen when hunger is low.
     if (e.hunger < 50 && e.hp < e.maxHp) {
@@ -204,6 +215,9 @@ export function stepSim(
     const cost = reproCostByFaction.get(e.faction)
       ?? cfg.factionFoodReproCost;
 
+    // Minimum reproductive age (centralizes eligibility; the simConfig
+    // value is now actually consumed by the live gate).
+    if (e.age < cfg.reproMinAge) continue;
     if (e.hunger >= cfg.reproHungerMax) { failedHunger++; continue; }
     if (e.hp <= e.maxHp * cfg.reproHpMinFraction) { failedHp++; continue; }
     if (me2.food <= cost) { failedFactionFood++; continue; }
@@ -291,6 +305,9 @@ export function makeChild(
     maxHp: 30,
     hunger: 20,
     age: 0,
+    maxAgeYears:
+      CREATURE_MAX_AGE_YEARS
+      + (Math.random() * 2 - 1) * CREATURE_LIFESPAN_VARIANCE,
     state: 'WANDER',
     aiCd: 0,
     target: null,

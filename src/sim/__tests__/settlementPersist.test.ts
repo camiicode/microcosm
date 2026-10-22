@@ -30,7 +30,7 @@ function makeFaction(id: number): Faction {
 function makeEntity(id: number, x: number, y: number, faction: number): Entity {
   return {
     id, x, y, tx: null, ty: null, homeX: 10, homeY: 10,
-    faction, hp: 30, maxHp: 30, hunger: 20, age: 10,
+    faction, hp: 30, maxHp: 30, hunger: 20, age: 10, maxAgeYears: 1000,
     state: 'WANDER', aiCd: 0, target: null, speed: 1.5,
     carriedFood: 0,
   };

@@ -3,6 +3,7 @@ import type { GameState } from './core/state';
 import {
   TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD, FOOD_REGEN_BASE, MAX_SETTLEMENTS,
   SETTLEMENT_MIN_SPACING, SETTLEMENT_OUTPOST_MIN_POP, MAX_ENTITIES, HOME_RANGE,
+  REPRO_MIN_AGE_YEARS,
   SECONDS_PER_YEAR, SPEEDS, SCOUT_COST, SCOUT_MIN_RADIUS, SCOUT_MAX_RADIUS,
   SCOUT_LIFETIME_YEARS, SCOUT_SPEED, SCOUT_WANDER_STEP_MIN, SCOUT_WANDER_STEP_MAX,
   SCOUT_SCAN_RADIUS, SCOUT_FOUND_FOOD, SCOUT_FOUND_MIN_DISTANCE,
@@ -313,7 +314,8 @@ const simCfg: SimConfig = {
   hpRegen: HP_REGEN,
   reproHungerMax: 45,
   reproHpMinFraction: 0.7,
-  reproMinAge: 8,
+  secondsPerYear: SECONDS_PER_YEAR[eraIndex] ?? 2,
+  reproMinAge: REPRO_MIN_AGE_YEARS,
   reproChancePerTick: 0.05,
   factionFoodReproCost: 6,
   passiveFactionIncome: PASSIVE_FACTION_INCOME,
@@ -652,10 +654,12 @@ startLoop({
       dt,
     );
 
-    // ---- 2. Age every creature, unconditionally, before hunger/eat/repro ----
-    for (const e of state.entities) {
-      e.age += dt;
-    }
+    // ---- 2. Aging is handled inside stepSim (in sim years). ----
+
+    // ---- 2b. (removed — natural death is handled inside stepSim,
+    // which runs after this age tick and fatals any creature that
+    // has reached its personal lifespan. Keeping the check out of
+    // main.ts avoids a double-zero and keeps the death path in one place.)
 
     // ---- 3. Run the ported legacy step (hunger, hp, eat, repro, deaths) ----
     const newborns = stepSim(

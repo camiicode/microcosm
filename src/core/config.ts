@@ -56,6 +56,19 @@ export const SETTLEMENT_OUTPOST_MIN_POP = 6;
  *  Will become a soft limit once the "exploration" skill is unlockable. */
 export const HOME_RANGE = 15;
 
+// --- AGING ---------------------------------------------------
+
+/** Age (in sim years) at which creatures become sexually
+ *  mature and can reproduce. */
+export const REPRO_MIN_AGE_YEARS = 15;
+
+/** Base maximum lifespan in sim years. */
+export const CREATURE_MAX_AGE_YEARS = 60;
+
+/** Random lifespan variance: a creature dies at a random
+ *  point between [max - variance, max + variance]. */
+export const CREATURE_LIFESPAN_VARIANCE = 10;
+
 // --- AI ------------------------------------------------------
 // (docs/GDD.md §13.2)
 
