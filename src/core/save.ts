@@ -1,56 +1,147 @@
-import type { GameState } from './state';
+import type {
+  Entity, Faction, GameState, SaveEntity, SaveFile, SaveRuntime,
+  Settlement, ToolId, WorldState,
+} from './state';
 import { SAVE_KEY } from './config';
 
+/** Key under which an unreadable save is preserved for later
+ *  inspection instead of being silently overwritten. */
+const CORRUPT_SAVE_KEY = SAVE_KEY + '_corrupt';
 
-export function saveGame(state: GameState): boolean {
+/** The sections loadGame requires; every other field is optional
+ *  and falls back to a default. */
+interface ValidatedSave {
+  world: WorldState;
+  entities: SaveEntity[];
+  factions: Faction[];
+  settlements: Settlement[];
+  player: {
+    research: number;
+    skills?: Record<string, boolean>;
+    unlockedTools?: string[];
+  };
+  speedIndex?: number;
+  activeTool?: ToolId;
+  settlementMinPop?: number;
+  researchPerCreature?: number;
+  runtime?: SaveRuntime;
+}
+
+function isSaveLike(data: unknown): data is ValidatedSave {
+  if (!data || typeof data !== 'object') return false;
+  const d = data as Partial<SaveFile>;
+  const world = d.world;
+  return (
+    !!world
+    && typeof world.W === 'number'
+    && typeof world.H === 'number'
+    && Array.isArray(world.tiles)
+    && typeof world.age === 'number'
+    && Array.isArray(d.entities)
+    && d.entities.every((e) => !!e && typeof e === 'object' && typeof e.id === 'number')
+    && Array.isArray(d.factions)
+    && Array.isArray(d.settlements)
+    && !!d.player
+    && typeof d.player.research === 'number'
+  );
+}
+
+/** Serialize one entity, omitting its live `target` reference:
+ *  a pointer into the entity graph that can be circular and that
+ *  the AI re-acquires on the first tick after load. */
+function serializeEntity(e: Entity): SaveEntity {
+  return {
+    id: e.id,
+    x: e.x,
+    y: e.y,
+    tx: e.tx,
+    ty: e.ty,
+    faction: e.faction,
+    hp: e.hp,
+    maxHp: e.maxHp,
+    hunger: e.hunger,
+    age: e.age,
+    state: e.state,
+    aiCd: e.aiCd,
+    speed: e.speed,
+    homeX: e.homeX,
+    homeY: e.homeY,
+    carriedFood: e.carriedFood,
+  };
+}
+
+export function saveGame(state: GameState, runtime: SaveRuntime): boolean {
   try {
-    const data = {
+    const data: SaveFile = {
       version: 1,
       world: state.world,
-      entities: state.entities,
+      entities: state.entities.map(serializeEntity),
       factions: state.factions,
       settlements: state.settlements,
-      player: state.player,
-      speedIndex: state.speedIndex,
+      player: {
+        research: state.player.research,
+        skills: state.player.skills,
+        unlockedTools: [...state.player.unlockedTools],
+      },
+      speedIndex: runtime.speedIndex,
       activeTool: state.activeTool,
       settlementMinPop: state.settlementMinPop,
       researchPerCreature: state.researchPerCreature,
+      runtime,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
     return true;
-  } catch {
+  } catch (err) {
+    console.warn('[save] could not write save:', err);
     return false;
   }
 }
 
-export function loadGame(): GameState | null {
+/** The result of a successful load: the game state plus the
+ *  module-level runtime values stored alongside it. */
+export interface LoadedGame {
+  state: GameState;
+  /** Null only for a save written before the runtime section
+   *  existed; main.ts then derives what it can. */
+  runtime: SaveRuntime | null;
+}
+
+export function loadGame(): LoadedGame | null {
+  let raw: string | null = null;
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
-    const data = JSON.parse(raw) as Partial<GameState>;
-    if (!data || !data.world || !data.entities || !data.factions) {
-      return null;
-    }
+    const data: unknown = JSON.parse(raw);
+    if (!isSaveLike(data)) throw new Error('save payload is malformed');
     return {
-      world: data.world,
-      entities: data.entities,
-      factions: data.factions,
-      settlements: data.settlements ?? [],
-      player: data.player ?? { research: 0, skills: {}, unlockedTools: new Set() },
-      speedIndex: data.speedIndex ?? 1,
-      activeTool: data.activeTool ?? 'inspect',
-      settlementMinPop: data.settlementMinPop ?? 4,
-      researchPerCreature: data.researchPerCreature ?? 0.02,
-      nextEntityId: data.entities.reduce(
-        (max, e) => (e.id > max ? e.id : max),
-        0,
-      ) + 1,
-      nextFactionId: data.factions.reduce(
-        (max, f) => (f.id > max ? f.id : max),
-        0,
-      ) + 1,
+      state: {
+        world: data.world,
+        entities: data.entities.map((e) => ({ ...e, target: null })),
+        factions: data.factions,
+        settlements: data.settlements,
+        player: {
+          research: data.player.research,
+          skills: data.player.skills ?? {},
+          unlockedTools: new Set(data.player.unlockedTools ?? []),
+        },
+        speedIndex: data.speedIndex ?? 1,
+        nextEntityId: data.entities.reduce((max, e) => (e.id > max ? e.id : max), 0) + 1,
+        nextFactionId: data.factions.reduce((max, f) => (f.id > max ? f.id : max), 0) + 1,
+        activeTool: data.activeTool ?? 'inspect',
+        settlementMinPop: data.settlementMinPop,
+        researchPerCreature: data.researchPerCreature,
+      },
+      runtime: data.runtime ?? null,
     };
-  } catch {
+  } catch (err) {
+    console.warn('[save] could not load; starting fresh:', err);
+    if (raw !== null) {
+      try {
+        localStorage.setItem(CORRUPT_SAVE_KEY, raw);
+      } catch {
+        // Backup is best-effort; a fresh game still starts.
+      }
+    }
     return null;
   }
 }

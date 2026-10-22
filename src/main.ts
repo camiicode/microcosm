@@ -6,6 +6,7 @@ import {
   SECONDS_PER_YEAR, SPEEDS, SCOUT_COST, SCOUT_MIN_RADIUS, SCOUT_MAX_RADIUS,
   SCOUT_LIFETIME_YEARS, SCOUT_SPEED, SCOUT_WANDER_STEP_MIN, SCOUT_WANDER_STEP_MAX,
   SCOUT_SCAN_RADIUS, SCOUT_FOUND_FOOD, SCOUT_FOUND_MIN_DISTANCE,
+  SAVE_INTERVAL_MS,
 } from './core/config';
 import type { Scout } from './core/state';
 import type { SimConfig } from './sim/tick';
@@ -28,8 +29,13 @@ import { stepSettlements } from './sim/settlement';
 import { drawThree, resetDeck } from './cards/deck';
 import { renderCardChoice } from './ui/modals/card';
 import { CARD_DRAW_INTERVAL_SECONDS } from './core/config';
+import { saveGame, loadGame } from './core/save';
 
 console.log('Microcosm boot OK');
+
+// Try to load a save first. This must run before any world
+// generation, so a valid save skips pickPlayableSeed() entirely.
+const loadedSave = loadGame();
 
 // --- Locate the canvas --------------------------------------
 
@@ -61,7 +67,7 @@ function fitCanvasToContainer(): void {
   );
 }
 
-// --- Build initial state (no entities yet) ------------------
+// --- Build the initial state (from save, or fresh world) -----
 
 /** Pick a seed that produces an island with enough land and enough
  *  green terrain (GRASS or FOREST) to be playable. Retries up to 40
@@ -95,7 +101,7 @@ function pickPlayableSeed(): number {
   return bestSeed;
 }
 
-const state: GameState = {
+const state: GameState = loadedSave?.state ?? {
   world: generateWorld({ seed: pickPlayableSeed() }),
   entities: [],
   factions: [],
@@ -278,6 +284,27 @@ let popSnapYr = -1;
  *  Kept outside the step callback to avoid reallocating 60+ times/sec. */
 let lastCardDrawRealTime = performance.now();
 
+// Restore the module-level runtime values that live outside
+// GameState; save.ts carries them in a dedicated section.
+if (loadedSave) {
+  const rt = loadedSave.runtime;
+  simYear = rt?.simYear ?? loadedSave.state.world.age;
+  if (rt) {
+    eraIndex = rt.eraIndex;
+    speedIndex = rt.speedIndex;
+    lastCardDrawRealTime = performance.now() - rt.cardDrawElapsedMs;
+  } else {
+    // Save predates the runtime section: derive the era from the year.
+    for (let i = ERA_THRESHOLDS.length - 1; i >= 0; i--) {
+      if (simYear >= ERA_THRESHOLDS[i]!) {
+        eraIndex = i;
+        break;
+      }
+    }
+  }
+  console.log('[save] loaded save: year', Math.floor(simYear), 'pop', loadedSave.state.entities.length);
+}
+
 const simCfg: SimConfig = {
   hungerRate: HUNGER_RATE,
   starvationDamage: STARVATION_DAMAGE,
@@ -317,6 +344,12 @@ const SETTLEMENT_CFG = {
   outpostMinPop: SETTLEMENT_OUTPOST_MIN_POP,
   maxSettlements: MAX_SETTLEMENTS,
 };
+
+// --- Fresh-start initialization ------------------------------
+// Skipped entirely when a save was loaded: the world, factions,
+// creatures and settlements all come from the save.
+
+if (!loadedSave) {
 
 // --- Spawn two factions ------------------------------------
 
@@ -429,6 +462,7 @@ for (const t of state.world.tiles) {
   if (t && t.t !== 'WATER') landCount++;
 }
 console.log('Land tiles:', landCount, '/', state.world.W * state.world.H);
+}
 
 // --- Size the canvas to the world ---------------------------
 
@@ -908,4 +942,29 @@ document.querySelectorAll<HTMLButtonElement>('#topbar .speed-btn').forEach((btn)
     speedIndex = idx >= 0 ? idx : 1;
     setActiveSpeed(currentSpeed());
   });
+});
+
+// --- Autosave -------------------------------------------------
+// Persist every SAVE_INTERVAL_MS and whenever the tab goes away
+// so a reload resumes where the player left off.
+
+function saveNow(): void {
+  saveGame(state, {
+    eraIndex,
+    simYear,
+    speedIndex,
+    cardDrawElapsedMs: performance.now() - lastCardDrawRealTime,
+  });
+}
+
+setInterval(saveNow, SAVE_INTERVAL_MS);
+
+window.addEventListener('beforeunload', () => {
+  saveNow();
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    saveNow();
+  }
 });

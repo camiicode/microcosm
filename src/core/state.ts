@@ -154,6 +154,46 @@ export interface ResearchSkill {
   passive?: 'speed' | 'social' | 'tech';
 }
 
+/** Runtime values that live outside GameState (module-level in
+ *  main.ts) but must survive a save/load cycle. */
+export interface SaveRuntime {
+  eraIndex: number;
+  simYear: number;
+  speedIndex: number;
+  /** Milliseconds elapsed in the current card-draw interval when
+   *  the save was written, so a reload resumes the 5-minute
+   *  timer instead of restarting it. */
+  cardDrawElapsedMs: number;
+}
+
+/** An entity as serialized. The live `target` reference points
+ *  into the entity graph (and can be circular), so it is omitted
+ *  here and re-acquired by the AI on the first tick after load. */
+export type SaveEntity = Omit<Entity, 'target'>;
+
+/** Player as serialized: `unlockedTools` is a Set in memory. */
+export interface SavePlayer {
+  research: number;
+  skills: Record<string, boolean>;
+  unlockedTools: string[];
+}
+
+/** Everything persisted to localStorage under SAVE_KEY. */
+export interface SaveFile {
+  version: 1;
+  world: WorldState;
+  entities: SaveEntity[];
+  factions: Faction[];
+  settlements: Settlement[];
+  player: SavePlayer;
+  speedIndex: number;
+  activeTool: ToolId;
+  settlementMinPop?: number;
+  researchPerCreature?: number;
+  /** Absent only in saves written before this section existed. */
+  runtime?: SaveRuntime;
+}
+
 export type SaveData =
   | {
       version: 1;
