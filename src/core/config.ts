@@ -118,15 +118,18 @@ export const SCOUT_WANDER_STEP_MAX = 8;
 
 /** Radius in tiles the scout checks around its position for
  *  a mill spot. */
-export const SCOUT_SCAN_RADIUS = 3;
+export const SCOUT_SCAN_RADIUS = 4;
 
 /** A tile is worth a mill if fertile and its food is at or
- *  above this value. */
-export const SCOUT_FOUND_FOOD = 5;
+ *  above this value. Lowered from 3 so scouts actually stop on
+ *  fed patches instead of walking past them. */
+export const SCOUT_FOUND_FOOD = 1;
 
 /** A mill can only be founded this far (tiles) from any
- *  existing same-faction settlement. */
-export const SCOUT_FOUND_MIN_DISTANCE = 25;
+ *  existing same-faction settlement. Lowered from 18 to 12 so
+ *  scouts exploring near an outpost can still found a separate
+ *  mill. */
+export const SCOUT_FOUND_MIN_DISTANCE = 12;
 
 /** Base tile food regeneration per second (docs/GDD.md §15.3).
  *  Tuned so a tile takes ~10 minutes to refill from 0 to cap,

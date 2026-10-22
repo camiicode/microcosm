@@ -735,6 +735,8 @@ startLoop({
       // Look for a mill spot: scan a small radius around the
       // scout.
       let founded = false;
+      let tilesFound = 0;
+      let reason: string | null = null;
       if (scout.lifetime > 0) {
         const scx = Math.floor(scout.x);
         const scy = Math.floor(scout.y);
@@ -747,7 +749,9 @@ startLoop({
           if (d < nearestDist) nearestDist = d;
         }
 
-        if (nearestDist >= SCOUT_FOUND_MIN_DISTANCE) {
+        if (nearestDist < SCOUT_FOUND_MIN_DISTANCE) {
+          reason = `too close to settlement (${nearestDist.toFixed(1)} < ${SCOUT_FOUND_MIN_DISTANCE})`;
+        } else {
           // Scan a small radius around the scout.
           outer:
           for (let dy = -SCOUT_SCAN_RADIUS; dy <= SCOUT_SCAN_RADIUS; dy++) {
@@ -760,12 +764,20 @@ startLoop({
               if (!t) continue;
               if (!t.fertile) continue;
               if (t.food < SCOUT_FOUND_FOOD) continue;
+              tilesFound++;
+
               // Found it. Try to found a mill at this tile.
               const faction = state.factions.find(
                 (f) => f.id === scout.faction,
               );
-              if (!faction) continue;
-              if (faction.food < MILL_COST) continue;
+              if (!faction) {
+                reason = 'faction missing';
+                continue;
+              }
+              if (faction.food < MILL_COST) {
+                reason = `faction food ${faction.food.toFixed(1)} < MILL_COST ${MILL_COST}`;
+                continue;
+              }
               faction.food -= MILL_COST;
               const maxId = state.settlements.length === 0
                 ? 0
@@ -786,6 +798,24 @@ startLoop({
             }
           }
         }
+
+        if (!founded && reason === null) {
+          reason = tilesFound === 0
+            ? 'no fertile tile with food in scan radius'
+            : 'unknown';
+        }
+
+        // Diagnostic: log exactly why the scan did not result in a
+        // founding, even when the scout is standing on food. This is
+        // the primary log line for the 'scout on food did not found'
+        // investigation. Keep reason visible after the scan block for
+        // the despawn-time diagnostic too.
+        if (!founded && reason !== null && scout.lifetime > 0) {
+          addLog(
+            `🧭 Explorador en (${scx}, ${scy}) no fundó: ${reason}. cercanía=${nearestDist.toFixed(1)} tierras=${tilesFound}`,
+            state,
+          );
+        }
       }
 
       // Despawn on found, lifetime over, or out of bounds.
@@ -795,6 +825,9 @@ startLoop({
         scout.x < 0 || scout.y < 0
         || scout.x >= state.world.W || scout.y >= state.world.H
       ) {
+        if (!founded && scout.lifetime <= 0) {
+          addLog(`🧭 Explorador regresó sin encontrar sitio (${reason ?? 'lifetime'}).`, state);
+        }
         activeScouts.splice(i, 1);
       }
     }

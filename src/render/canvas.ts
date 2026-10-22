@@ -2,7 +2,7 @@ import type { GameState, Scout } from "../core/state";
 import { TERRAIN_COLOR } from "../world/terrain";
 import { HOME_RANGE, TILE_SIZE } from "../core/config";
 import { terrainFoodMax } from "../sim/tick";
-import type { Camera } from './camera';
+import type { Camera } from "./camera";
 
 interface SpriteRegistry {
   grass: HTMLImageElement | null;
@@ -33,20 +33,20 @@ function loadSprite(url: string): HTMLImageElement | null {
     markTerrainDirty();
   };
   img.onerror = () => {
-    console.warn('[sprite] failed to load', url);
+    console.warn("[sprite] failed to load", url);
   };
   return img;
 }
 
 export function initSprites(): void {
-  sprites.grass = loadSprite('/sprites/terrain/grass.png');
-  sprites.sand = loadSprite('/sprites/terrain/sand.png');
-  sprites.snow = loadSprite('/sprites/terrain/snow.png');
-  sprites.stone = loadSprite('/sprites/terrain/stone.png');
-  sprites.wheat = loadSprite('/sprites/overlay/wheat.png');
-  sprites.villager = loadSprite('/sprites/creatures/villager.png');
-  sprites.capital = loadSprite('/sprites/structures/capital.png');
-  sprites.mill = loadSprite('/sprites/structures/mill.png');
+  sprites.grass = loadSprite("/sprites/terrain/grass.png");
+  sprites.sand = loadSprite("/sprites/terrain/sand.png");
+  sprites.snow = loadSprite("/sprites/terrain/snow.png");
+  sprites.stone = loadSprite("/sprites/terrain/stone.png");
+  sprites.wheat = loadSprite("/sprites/overlay/wheat.png");
+  sprites.villager = loadSprite("/sprites/creatures/villager.png");
+  sprites.capital = loadSprite("/sprites/structures/capital.png");
+  sprites.mill = loadSprite("/sprites/structures/mill.png");
 }
 
 function spriteReady(img: HTMLImageElement | null): img is HTMLImageElement {
@@ -54,10 +54,10 @@ function spriteReady(img: HTMLImageElement | null): img is HTMLImageElement {
 }
 
 function terrainSpriteFor(type: string): HTMLImageElement | null {
-  if (type === 'GRASS') return sprites.grass;
-  if (type === 'SAND') return sprites.sand;
-  if (type === 'SNOW') return sprites.snow;
-  if (type === 'MOUNTAIN') return sprites.stone;
+  if (type === "GRASS") return sprites.grass;
+  if (type === "SAND") return sprites.sand;
+  if (type === "SNOW") return sprites.snow;
+  if (type === "MOUNTAIN") return sprites.stone;
   return null;
 }
 
@@ -93,8 +93,8 @@ export function markWheatDirty(): void {
 
 function buildTerrainCache(world: import("../core/state").WorldState): void {
   if (!terrainCache) {
-    terrainCache = document.createElement('canvas');
-    terrainCacheCtx = terrainCache.getContext('2d');
+    terrainCache = document.createElement("canvas");
+    terrainCacheCtx = terrainCache.getContext("2d");
   }
   const tile = TILE_SIZE;
   const cw = world.W * tile;
@@ -112,7 +112,7 @@ function buildTerrainCache(world: import("../core/state").WorldState): void {
     for (let x = 0; x < world.W; x++) {
       const t = tiles[y * world.W + x];
       if (!t) continue;
-      const fallbackColor = TERRAIN_COLOR[TERRAIN_INDEX(t.t)] ?? '#000';
+      const fallbackColor = TERRAIN_COLOR[TERRAIN_INDEX(t.t)] ?? "#000";
       drawTerrainTile(c, t.t, x * tile, y * tile, tile, fallbackColor);
     }
   }
@@ -150,7 +150,12 @@ function drawTerrainTile(
   }
 }
 
-export function renderWorld(state: GameState, target: RenderTarget, camera: Camera, activeScouts: readonly Scout[]): void {
+export function renderWorld(
+  state: GameState,
+  target: RenderTarget,
+  camera: Camera,
+  activeScouts: readonly Scout[],
+): void {
   const { ctx } = target;
 
   ctx.imageSmoothingEnabled = false;
@@ -185,9 +190,9 @@ export function renderWorld(state: GameState, target: RenderTarget, camera: Came
     const cx = s.x * 6;
     const cy = s.y * 6;
     let radiusTiles: number;
-    if (s.kind === 'capital') {
+    if (s.kind === "capital") {
       radiusTiles = HOME_RANGE; // 15
-    } else if (s.kind === 'outpost') {
+    } else if (s.kind === "outpost") {
       radiusTiles = HOME_RANGE * 0.6; // 9
     } else {
       radiusTiles = HOME_RANGE * 0.25; // ~3.75 for mills
@@ -217,20 +222,20 @@ export function renderWorld(state: GameState, target: RenderTarget, camera: Came
       ctx.fillStyle = "#ffdd44";
       ctx.fillRect(px - 1, py - 4, 2, 1);
     }
-    if (e.state === 'DEPOSIT' && e.carriedFood > 0) {
+    if (e.state === "DEPOSIT" && e.carriedFood > 0) {
       const fill = Math.min(1, e.carriedFood / 5);
       ctx.fillStyle = `rgba(244, 211, 94, ${0.6 + 0.4 * fill})`;
       ctx.fillRect(px - 2, py - 7, 4, 3);
       // dark outline so it contrasts on any terrain
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.6)";
       ctx.lineWidth = 1;
       ctx.strokeRect(px - 2.5, py - 7.5, 5, 4);
     }
   }
 
   // Scouts — exploration indicator, drawn above settlements.
-  ctx.fillStyle = '#fbbf24';
-  ctx.strokeStyle = '#000';
+  ctx.fillStyle = "#fbbf24";
+  ctx.strokeStyle = "#000";
   ctx.lineWidth = 1;
   for (const scout of activeScouts) {
     const px = scout.x * TILE_SIZE;
@@ -248,7 +253,7 @@ export function renderWorld(state: GameState, target: RenderTarget, camera: Came
   for (const s of state.settlements) {
     const faction = factionsById(s.faction, state.factions);
     if (!faction) continue;
-    if (s.kind === 'capital') {
+    if (s.kind === "capital") {
       if (spriteReady(sprites.capital)) {
         ctx.drawImage(
           sprites.capital,
@@ -263,7 +268,7 @@ export function renderWorld(state: GameState, target: RenderTarget, camera: Came
         const px = s.x * TILE - half;
         const py = s.y * TILE - half;
         // dark contrast halo (fallback only)
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+        ctx.strokeStyle = "rgba(0, 0, 0, 0.6)";
         ctx.lineWidth = 3;
         ctx.strokeRect(px - 1.5, py - 1.5, size + 3, size + 3);
         // faction fill
@@ -274,26 +279,20 @@ export function renderWorld(state: GameState, target: RenderTarget, camera: Came
         ctx.lineWidth = 2;
         ctx.strokeRect(px + 0.5, py + 0.5, size - 1, size - 1);
       }
-    } else if (s.kind === 'mill') {
+    } else if (s.kind === "mill") {
       if (spriteReady(sprites.mill)) {
-        ctx.drawImage(
-          sprites.mill,
-          s.x * TILE - 10,
-          s.y * TILE - 10,
-          20,
-          20,
-        );
+        ctx.drawImage(sprites.mill, s.x * TILE - 10, s.y * TILE - 10, 20, 20);
       } else {
         const size = 10;
         const half = size / 2;
         const px = s.x * TILE - half;
         const py = s.y * TILE - half;
         // dark contrast halo (fallback only)
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+        ctx.strokeStyle = "rgba(0, 0, 0, 0.6)";
         ctx.lineWidth = 3;
         ctx.strokeRect(px - 1.5, py - 1.5, size + 3, size + 3);
         // brown fill
-        ctx.fillStyle = 'rgb(139, 90, 43)';
+        ctx.fillStyle = "rgb(139, 90, 43)";
         ctx.fillRect(px, py, size, size);
         // faction-colored inner stroke (inset by 0.5px)
         ctx.strokeStyle = faction.color;
@@ -307,7 +306,7 @@ export function renderWorld(state: GameState, target: RenderTarget, camera: Came
       const px = s.x * TILE - half;
       const py = s.y * TILE - half;
       // dark contrast halo
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.6)";
       ctx.lineWidth = 3;
       ctx.strokeRect(px - 1.5, py - 1.5, size + 3, size + 3);
       // faction fill
@@ -325,8 +324,8 @@ export function renderWorld(state: GameState, target: RenderTarget, camera: Came
 
 function buildWheatCache(world: import("../core/state").WorldState): void {
   if (!wheatCache) {
-    wheatCache = document.createElement('canvas');
-    wheatCacheCtx = wheatCache.getContext('2d');
+    wheatCache = document.createElement("canvas");
+    wheatCacheCtx = wheatCache.getContext("2d");
   }
   const tile = TILE_SIZE;
   const cw = world.W * tile;
@@ -351,7 +350,7 @@ function buildWheatCache(world: import("../core/state").WorldState): void {
       if (spriteReady(sprites.wheat)) {
         c.drawImage(sprites.wheat, x * tile, y * tile, tile, tile);
       } else {
-        c.fillStyle = 'rgb(255, 0, 255)';
+        c.fillStyle = "rgb(255, 0, 255)";
         c.fillRect(x * tile, y * tile, tile, tile);
       }
     }
