@@ -7,6 +7,8 @@ import { HOME_RANGE, CREATURE_MAX_AGE_YEARS, CREATURE_LIFESPAN_VARIANCE } from '
 
 export interface SimConfig {
   secondsPerYear: number;
+  popCapBase: number;
+  popCapPerHouse: number;
   hungerRate: number;
   starvationDamage: number;
   eatRate: number;
@@ -26,7 +28,8 @@ export interface SimConfig {
   terrainFoodMax: (tile: { t: string; fertile: boolean }) => number;
   foodRegenBase: number;
   baseSpeed: number;
-  seekFoodRadius: number;  wanderRadius: number;
+  seekFoodRadius: number;
+  wanderRadius: number;
   degradationPerEaten: number;
   degradationMax: number;
   /** Optional diagnostic callback, called with per-tick
@@ -214,6 +217,19 @@ export function stepSim(
 
     const cost = reproCostByFaction.get(e.faction)
       ?? cfg.factionFoodReproCost;
+
+    // Housing cap: reproduction is blocked once the faction has
+    // reached the population ceiling implied by its houses.
+    const factionPop = entities.filter(
+      (o) => o.faction === e.faction && o.hp > 0,
+    ).length;
+    const houses = settlements
+      ? settlements.filter(
+          (s) => s.faction === e.faction && s.kind === 'house',
+        ).length
+      : 0;
+    const maxPop = cfg.popCapBase + houses * cfg.popCapPerHouse;
+    if (factionPop >= maxPop) continue;
 
     // Minimum reproductive age (centralizes eligibility; the simConfig
     // value is now actually consumed by the live gate).

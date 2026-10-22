@@ -4,7 +4,9 @@ import {
   TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD, FOOD_REGEN_BASE, MAX_SETTLEMENTS,
   SETTLEMENT_MIN_SPACING, SETTLEMENT_OUTPOST_MIN_POP, MAX_ENTITIES, HOME_RANGE,
   REPRO_MIN_AGE_YEARS,
-  SECONDS_PER_YEAR, SPEEDS, SCOUT_COST, SCOUT_MIN_RADIUS, SCOUT_MAX_RADIUS,
+  SECONDS_PER_YEAR,
+  HOME_POP_CAP,
+  HOUSE_POP_BONUS, SPEEDS, SCOUT_COST, SCOUT_MIN_RADIUS, SCOUT_MAX_RADIUS,
   SCOUT_LIFETIME_YEARS, SCOUT_SPEED, SCOUT_WANDER_STEP_MIN, SCOUT_WANDER_STEP_MAX,
   SCOUT_SCAN_RADIUS, SCOUT_FOUND_FOOD, SCOUT_FOUND_MIN_DISTANCE,
   SAVE_INTERVAL_MS,
@@ -315,6 +317,8 @@ const simCfg: SimConfig = {
   reproHungerMax: 45,
   reproHpMinFraction: 0.7,
   secondsPerYear: SECONDS_PER_YEAR[eraIndex] ?? 2,
+  popCapBase: HOME_POP_CAP,
+  popCapPerHouse: HOUSE_POP_BONUS,
   reproMinAge: REPRO_MIN_AGE_YEARS,
   reproChancePerTick: 0.05,
   factionFoodReproCost: 6,
@@ -457,6 +461,23 @@ function spawnCluster(
 spawnCluster(startA.x, startA.y, factionA.id, 2, 42);
 spawnCluster(startB.x, startB.y, factionB.id, 2, 43);
 
+// Spawn one initial house per faction so the housing cap can be
+// exercised from turn 1.
+function spawnHouse(cx: number, cy: number, factionId: number): void {
+  state.settlements.push({
+    id: state.nextFactionId++,
+    x: cx,
+    y: cy,
+    faction: factionId,
+    pop: 0,
+    createdAt: state.world.age,
+    kind: 'house',
+    storedFood: 0,
+  });
+}
+spawnHouse(startA.x + 1, startA.y + 1, factionA.id);
+spawnHouse(startB.x + 1, startB.y + 1, factionB.id);
+
 console.log('Entities spawned:', state.entities.length);
 
 let landCount = 0;
@@ -565,6 +586,7 @@ function handleCanvasClick(
     const halfPx =
       s.kind === 'capital' ? 16
       : s.kind === 'mill' ? 10
+      : s.kind === 'house' ? 5
       : 4;
     const halfTiles = halfPx / TILE_SIZE;
     const padding = 0.3;

@@ -175,11 +175,11 @@ Every prompt completed as of P054, grouped by block. The **Commit** column shows
 | Prompt | Title | Commit | Status |
 | --- | --- | --- | --- |
 | P056 | New game reset | `3ca280f` | ✅ |
-| P056.5a | Test T1: save/load round-trip (`core/save.ts`) | `132feac` | ✅ |
-| P056.5f | CI workflow (GitHub Actions) | `26b4307` | ✅ |
+| P056.5a | Test T1: save/load round-trip (`core/save.ts`) | `132feac` | ✅ || P056.5f | CI workflow (GitHub Actions) | `26b4307` | ✅ |
 | P057 | Housing + aging + population cap | — | 🚧 |
-| P057-a | Natural aging and death (max lifespan, min reproductive age 15, death event) | — | ✅ |
-| P057-a-fix | Fix units bug: age in sim years, not real seconds (P057-a-fix) | `6066f72` | ✅ |
+| P057-a | Natural aging and death | `6066f72` | ✅ |
+| P057-a-fix | Fix units bug | `6066f72` | ✅ |
+| P057-b | Housing cap (HOME=15, +10 per house) | — | 🚧 |
 
 Notes on the **—** rows:
 

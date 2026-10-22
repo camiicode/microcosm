@@ -55,6 +55,8 @@ export const SETTLEMENT_OUTPOST_MIN_POP = 6;
 /** Maximum distance (in tiles) a creature can wander from its birth position.
  *  Will become a soft limit once the "exploration" skill is unlockable. */
 export const HOME_RANGE = 15;
+export const HOME_POP_CAP = 15;
+export const HOUSE_POP_BONUS = 10;
 
 // --- AGING ---------------------------------------------------
 

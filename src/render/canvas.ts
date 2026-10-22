@@ -13,6 +13,7 @@ interface SpriteRegistry {
   villager: HTMLImageElement | null;
   capital: HTMLImageElement | null;
   mill: HTMLImageElement | null;
+  house: HTMLImageElement | null;
 }
 
 const sprites: SpriteRegistry = {
@@ -24,6 +25,7 @@ const sprites: SpriteRegistry = {
   villager: null,
   capital: null,
   mill: null,
+  house: null,
 };
 
 function loadSprite(url: string): HTMLImageElement | null {
@@ -47,6 +49,7 @@ export function initSprites(): void {
   sprites.villager = loadSprite("/sprites/creatures/villager.png");
   sprites.capital = loadSprite("/sprites/structures/capital.png");
   sprites.mill = loadSprite("/sprites/structures/mill.png");
+  sprites.house = loadSprite("/sprites/structures/house.png");
 }
 
 function spriteReady(img: HTMLImageElement | null): img is HTMLImageElement {
@@ -194,6 +197,8 @@ export function renderWorld(
       radiusTiles = HOME_RANGE; // 15
     } else if (s.kind === "outpost") {
       radiusTiles = HOME_RANGE * 0.6; // 9
+    } else if (s.kind === "house") {
+      radiusTiles = 5;
     } else {
       radiusTiles = HOME_RANGE * 0.25; // ~3.75 for mills
     }
@@ -294,6 +299,28 @@ export function renderWorld(
         // brown fill
         ctx.fillStyle = "rgb(139, 90, 43)";
         ctx.fillRect(px, py, size, size);
+        // faction-colored inner stroke (inset by 0.5px)
+        ctx.strokeStyle = faction.color;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px + 0.5, py + 0.5, size - 1, size - 1);
+      }
+    } else if (s.kind === "house") {
+      if (spriteReady(sprites.house)) {
+        ctx.drawImage(sprites.house, s.x * TILE - 5, s.y * TILE - 5, 10, 10);
+      } else {
+        const size = 10;
+        const half = size / 2;
+        const px = s.x * TILE - half;
+        const py = s.y * TILE - half;
+        // dark contrast halo (fallback only)
+        ctx.strokeStyle = "rgba(0, 0, 0, 0.6)";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(px - 1.5, py - 1.5, size + 3, size + 3);
+        // faction fill (lighter shade)
+        ctx.fillStyle = faction.color;
+        ctx.globalAlpha = 0.85;
+        ctx.fillRect(px, py, size, size);
+        ctx.globalAlpha = 1;
         // faction-colored inner stroke (inset by 0.5px)
         ctx.strokeStyle = faction.color;
         ctx.lineWidth = 1;

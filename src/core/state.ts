@@ -83,7 +83,7 @@ export interface Settlement {
   /** 'capital' for the faction's primary settlement;
    *  'outpost' for secondary ones; 'mill' for grain mills that
    *  store deposited food. */
-  kind: 'capital' | 'outpost' | 'mill';
+  kind: 'capital' | 'outpost' | 'mill' | 'house';
   /** Food deposited by villagers at this settlement. For
    *  capital and outpost kinds this stays 0; only mills use
    *  it. A separate field from faction.food so we can drain
