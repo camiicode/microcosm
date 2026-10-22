@@ -53,7 +53,7 @@ Commit messages follow the pattern `type(area): short description (PNNN)`. The `
 
 ---
 
-## 5. Completed Work (P001 to P056)
+## 5. Completed Work (P001 to P056.5a)
 
 Every prompt completed as of P054, grouped by block. The **Commit** column shows the short hash of the commit that landed the prompt when the mapping is unambiguous. **—** means the prompt landed only inside a bundled (multi-prompt) commit or has no dedicated commit; the notes under the tables name the bundling commits, and `git log --oneline` has the full sequence.
 
@@ -175,6 +175,7 @@ Every prompt completed as of P054, grouped by block. The **Commit** column shows
 | Prompt | Title | Commit | Status |
 | --- | --- | --- | --- |
 | P056 | New game reset | `3ca280f` | ✅ |
+| P056.5a | Test T1: save/load round-trip (`core/save.ts`) | `132feac` | ✅ |
 
 Notes on the **—** rows:
 
@@ -192,7 +193,6 @@ Planned prompts from P055 onward, in priority order. Size is an estimate (Chico 
 
 | Prompt | Title | Size | Acceptance criterion |
 | --- | --- | --- | --- |
-| P056.5a | Test T1: save/load safety (`core/save.ts`) | Chico | Save→load round-trip yields an equivalent GameState (entity `target` stripped → `null`, `unlockedTools` Set ↔ array, runtime section intact); malformed JSON/shape return `null`, keep a `_corrupt` backup and log; missing key returns `null` without warning. |
 | P056.5b | Test T2: scout mill founding (pure-function extraction, new `sim/scout.ts`) | Mediano | The founding decision is extracted as a pure function `(scout, settlements, tiles, cfg) => { founded, reason }`: rejects spots < 20 tiles from a same-faction settlement, accepts a fertile tile with food ≥ threshold at ≥ 20, and reports reasons. |
 | P056.5c | Test T3: economy basics (`storedFood` drain + card deck draw) | Chico | Settlement `storedFood` drains at 20 %/s (`SETTLEMENT_DRAIN_RATE`) and deposits reach the faction pool (mill vs capital routing); `drawThree()` returns 3 unique cards with no repetition until the deck is empty; `resetDeck` reshuffles. |
 | P056.5d | Test T4: determinism and exact clamps (`generator.ts`, `entity.ts`/`tick.ts`) | Chico | Same seed → deeply equal world (different seeds → different worlds); an entity at exact known coordinates near the boundary lands on the exact expected clamped coordinate after one step. |
