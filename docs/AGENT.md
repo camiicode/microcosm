@@ -39,7 +39,8 @@ Before writing ANY code, read in this order:
 - **R8.** Every new system, tool, or card must follow the recipes in docs/ARCHITECTURE.md (once written). If a recipe does not exist, request it before improvising.
 - **R9.** All commits must follow Conventional Commits (docs/CONTRIBUTING.md §6): `<type>(<scope>): <subject>`.
 - **R10.** TODO format: `// TODO(<handle>): <description>`. Never leave bare TODOs.
-- **R11.** Run `npm test` before declaring any task done. If the prompt touches sim/ or core/ pure logic, the change MUST come with tests. Report the exact test counts (passed / failed / total). Never mark a task complete with a failing test.
+- **R11.** After completing a task and committing it, update docs/ROADMAP.md to mark the prompt you worked on as completed (✅) in the Completed Work table, with the commit hash. If the ROADMAP does not have a row for the prompt you worked on, add one in the correct block. This is part of the commit, not a follow-up.
+- **R12.** Run `npm test` before declaring any task done. If the prompt touches sim/ or core/ pure logic, the change MUST come with tests. Report the exact test counts (passed / failed / total). Never mark a task complete with a failing test.
 
 **Default branch:** this repository currently uses `master` as its default branch. The docs use "main" in some places as the canonical name; until the default branch is renamed, "main" refers to the current default branch. See docs/CONTRIBUTING.md §5 for the provisional note.
 
@@ -89,16 +90,21 @@ Before writing ANY code, read in this order:
 
 ## 9. Reporting Back
 
-At the end of every task, report in exactly this format:
+All reports must follow the mandatory block defined in docs/PROMPT_CONVENTIONS.md. That file is the canonical source for the format. Do not invent a different format here or anywhere else.
 
-```text
-Files created / modified:
-Decisions made (with reasoning):
-Assumptions made:
-Open questions logged:
-Checklist status (pass / fail / N/A):
-Suggested next step:
-```
+At minimum, every report must include:
+
+- Prompt worked on: P0XX (title)
+- Status: ✅ / 🚧 / ❌
+- Acceptance criteria satisfied (from the VERIFY checklist)
+- Tests run
+- Files changed (git diff --stat)
+- Commit hash and push output
+- Pending work or tasks carried to the next prompt
+- Next recommended prompt according to ROADMAP v0.3.0
+- Blocked by
+
+The full block with the exact syntax and required fields is in docs/PROMPT_CONVENTIONS.md.
 
 ---
 

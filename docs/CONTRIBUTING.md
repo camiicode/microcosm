@@ -86,6 +86,8 @@ For the full tree, layer dependency rules, file size limits, and recipes, see **
 
 Every change is one prompt in docs/ROADMAP.md. Before starting a prompt, check the roadmap for its ID, scope, and acceptance criteria. When done, commit and push in one pass, and fill the mandatory report block described in docs/PROMPT_CONVENTIONS.md.
 
+When a prompt is completed, update its row in docs/ROADMAP.md to ✅ and add the commit hash. The roadmap is the living record of progress; if it does not reflect the latest commit, the next contributor (or agent) will work on stale information.
+
 - **Branch naming:** `<type>/<short-slug>`, lowercase, hyphen-separated.
   - Examples: `feat/camera-zoom`, `fix/save-corruption`, `docs/gdd-card-frequency`
 - **Branch off `main`.** Never commit directly to `main`.
