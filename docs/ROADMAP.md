@@ -7,11 +7,13 @@
 | Field | Value |
 | --- | --- |
 | **Title** | Microcosm — Development Roadmap |
-| **Version** | 0.2.0 |
-| **Date** | 2026-10-08 |
+| **Version** | 0.3.0 |
+| **Date** | 2026-10-22 |
 | **Author** | The Microcosm team (lead: the author) |
 
 This document describes the development path of Microcosm as a sequence of small, self-contained prompts (P001, P002, ... P0NN) rather than the coarse phases originally planned. Each prompt is a unit of work with its own verification, and usually its own commit. It is derived from docs/GDD.md, which remains the source of truth for all design decisions. Where this document and the GDD disagree, the GDD wins and this document is corrected.
+
+The mandatory agent report format is defined in **docs/PROMPT_CONVENTIONS.md**.
 
 ---
 
@@ -29,15 +31,13 @@ This document describes the development path of Microcosm as a sequence of small
 
 ## 3. Naming Conventions
 
-The project is developed as a sequence of prompts `P001`, `P002`, ... `P0NN`. Each prompt is a self-contained unit of work with its own verification checklist, and usually its own commit. Prompts are the primary planning and reporting unit — not phases.
+- **Prompts are `P001`, `P002`, `P003`, ... `P0NN`.** Each prompt is one self-contained unit of work with its own verification checklist. A prompt states the files it touches and ends with a VERIFY section (see docs/PROMPT_CONVENTIONS.md).
+- **Fixes are `P0XX-fix`, `P0XX-fix2`.** They are corrections or re-tunes stacked on top of the parent prompt, and they inherit the parent's number.
+- **Split sub-prompts keep the parent number with a letter suffix** — `P007a`, `P007b`, `P040-a`, `P040-b`, `P040-c`, `P033-a`, `P033-b`, `P046-a`, `P046-b`, `P055-a`, `P055-b`, `P055-c`. They land sequentially and are each independently verifiable. A `-v2` suffix (`P006-v2`) marks a replacement of an earlier sub-prompt's approach.
+- **A prompt is "done" when:** its verification checklist passes, it is **committed**, and it is **pushed to `origin/master`**. All three, no exceptions.
+- **Prompts are grouped into blocks by theme** — Foundation, Simulation core, Render + UI, Interaction, and so on. Blocks are labels for orientation, not gates: a block does not have to complete before the next one starts, and a block can span non-adjacent prompt numbers.
 
-- **P00X** — a self-contained prompt with a title and verification checklist.
-- **P00X-fix, P00X-fix2, P00X-v2** — bug fixes, re-tunes, or corrections built on top of P00X. They are usually small and stacked on the parent prompt's commit.
-- **P00Xa, P00Xb** — sub-prompts when a single P00X grows too large and is split for clarity. They are still ordered and usually land sequentially.
-- A prompt is **"done"** when its verification checklist passes and it is committed to `master`.
-- Prompts are grouped into **blocks** — thematic clusters like "Foundation", "Simulation core", "World rendering", "UI and interaction", "Society and economy", "Progression framework". Blocks are not gates; they are labels for orientation. A block can span non-adjacent prompt numbers.
-
-Commit messages follow the pattern `type(area): short description (PNNN)`. The `(PNNN)` tag ties the commit back to the prompt that authored it. When a commit fixes or re-tunes a prompt, it uses the parent prompt's number plus a `-fix` suffix.
+Commit messages follow the pattern `type(area): short description (PNNN)`. The `(PNNN)` tag ties the commit back to the prompt that authored it. Every report produced for a prompt must follow the mandatory format in **docs/PROMPT_CONVENTIONS.md**.
 
 ---
 
@@ -45,154 +45,166 @@ Commit messages follow the pattern `type(area): short description (PNNN)`. The `
 
 | Symbol | Meaning |
 | --- | --- |
-| ✅ | Done — verified, committed, on `master` |
-| 🚧 | In progress — being implemented now |
-| 📋 | Planned — specific, scheduled next work (section 6) |
-| 💡 | Idea — documented, not scheduled (section 7) |
-| 🧊 | Frozen — explicitly out of MVP (section 8) |
+| ✅ | **Done** — committed + pushed + verified |
+| 🚧 | **In progress** — currently being worked on |
+| 📋 | **Planned** — specific, scheduled, awaiting implementation (section 6) |
+| 💡 | **Idea** — documented, not scheduled (section 7) |
+| 🧊 | **Frozen** — explicitly out of MVP scope (section 8) |
 
 ---
 
-## 5. Completed Work
+## 5. Completed Work (P001 to P054)
 
-Every prompt that is done, grouped by block. Commit column shows the actual `git log --oneline` short hash where available; "see log" means the prompt landed but the exact mapping is consolidated across multiple commits.
+Every prompt completed as of P054, grouped by block. The **Commit** column shows the short hash of the commit that landed the prompt when the mapping is unambiguous. **—** means the prompt landed only inside a bundled (multi-prompt) commit or has no dedicated commit; the notes under the tables name the bundling commits, and `git log --oneline` has the full sequence.
 
 ### Block: Foundation
 
-| Prompt | Title | Status | Commit |
+| Prompt | Title | Commit | Status |
 | --- | --- | --- | --- |
-| P001 | Initialize build configuration (package.json, tsconfig, vite, .gitignore) | ✅ | `1ae197a` |
-| P001-fix | Housekeeping after P001 — gitignore, changelog, legacy archive | ✅ | `814f2f5` |
-| P002 | Add index.html shell and main.ts boot stub | ✅ | `2d877fe` |
-| P003 | Extract layout stylesheet and wire via Vite | ✅ | `0e82cae` |
-| P004 | Add balance and configuration constants | ✅ | `d4e8830` |
-| P004-fix | Reconcile config with prototype code and fix build | ✅ | `b6cada4` |
+| P001 | package.json + tsconfig + vite.config + .gitignore | `1ae197a` | ✅ |
+| P001-fix | Housekeeping (gitignore, changelog, legacy archive) | `814f2f5` | ✅ |
+| P002 | index.html shell + main.ts stub | `2d877fe` | ✅ |
+| P003 | Layout stylesheet + Vite wire | `0e82cae` | ✅ |
+| P004 | core/config.ts balance constants | `d4e8830` | ✅ |
+| P004-fix | Reconcile config with prototype | `b6cada4` | ✅ |
 
 ### Block: Simulation core
 
-| Prompt | Title | Status | Commit |
+| Prompt | Title | Commit | Status |
 | --- | --- | --- | --- |
-| P005 | Render generated world in main.ts; add seeded RNG | ✅ | `7c3c51c` |
-| P006 | Spawn factions and wander | ✅ | `5dec021` |
-| P006-v2 | Fix spawn (basic spawn points) | ✅ | `5dec021` (merged) |
-| P007a | Fixed-timestep loop with step/render callbacks | ✅ | `f3ee426` |
-| P007a-fix | Restore wander speed after loop refactor | ✅ | see log |
-| P007b | Hunger, food seeking, eating and starvation | ✅ | `ab0f583` |
-| P008a | Distribute food-seeking across nearby tiles | ✅ | `092d322` |
-| P008b | Regenerate tile food over time | ✅ | `fba905a` |
-| P008b, P008c | Regenerate tile food and align food scale | ✅ | `edfdc7b` |
-| P008d | Balance food economy to reach a green steady state | ✅ | `09d3943` |
-| P009 | Add topbar with live sim stats | ✅ | `b6401a0` |
-| P009b, P009c | Label topbar stats and add speed controls | ✅ | `0b01d71` |
-| P010 | Reproduction | ✅ | see log |
-| P010-fix | Tune thresholds and randomize world seed | ✅ | see log |
-| P010-fix2 | HP regen, eligibility debug, reject tiny islands | ✅ | see log |
-| P010-fix3 | Soften island mask | ✅ | see log |
-| P010-fix4 | Eat regardless of state | ✅ | see log |
-| P011 | Vitest setup + first test suites | ✅ | see log |
-| P011-fix | Correct reproduction counter instrumentation | ✅ | see log |
-| P012, P013 | Port reproduction from legacy prototype; fix age deadlock; extract repro eligibility | ✅ | `4f49b9b` |
-| P012-fix | Fix broken test file | ✅ | see log |
-| P014 | Port AI state machine and movement; balance food regen | ✅ | `d2aa64d` |
-| P015, P016, P017 | Settlements, desertification, extinction pause | ✅ | `5cc3e66` |
-| P016-b | Balance degradation | ✅ | see log |
-| P016-fix2 | (as noted in history) | ✅ | see log |
-| P018, P019 | Green-terrain gen, spawn fixes, settlement cap; enforce population cap; consolidate settlements | ✅ | `112ebca` |
-| P020 | Fertile patches | ✅ | see log |
-| P021 | Home range per creature; tighter fertility | ✅ | `9f1810e` |
-| P022 | Strict home clamp; faction-level home | ✅ | see log |
-| P023 | Continuation of P022 (strict home clamp, faction home) | ✅ | see log |
-| P024 | Clamp newborn position to home ring | ✅ | see log |
-| P025 | Homeward bias; static settlements | ✅ | see log |
-| P026 | Settlement persistence, higher eat throughput | ✅ | see log |
-| P026-fix | Wider food vision; dynamic repro cost | ✅ | `5bd4b1e` (`53b7d0a`) |
-| P026-fix-v2 | Re-tune of P026-fix | ✅ | `5bd4b1e` |
-| P027 | Per-faction console stats; SEEK_FOOD scans home range | ✅ | `d82c560` |
-| P028 | Raise faction food throughput and relax repro cost | ✅ | `15e2f52` |
-| P029 | Era tracking and era-based time rate | ✅ | `88b130a` |
+| P005 | Render generated world + seeded RNG | `7c3c51c` | ✅ |
+| P006 | Spawn factions + wander | `5dec021` | ✅ |
+| P006-v2 | Fix spawn | — | ✅ |
+| P007a | Fixed-timestep loop | `f3ee426` | ✅ |
+| P007a-fix | Restore wander speed | — | ✅ |
+| P007b | Hunger, food seeking, eating, starvation | `ab0f583` | ✅ |
+| P008a | Distribute food-seeking | `092d322` | ✅ |
+| P008b | Tile food regen | `fba905a` | ✅ |
+| P008c | Align food scale | — | ✅ |
+| P008d | Balance food economy | `09d3943` | ✅ |
+| P009 | Topbar with live sim stats | `b6401a0` | ✅ |
+| P009b | Label topbar stats | — | ✅ |
+| P009c | Speed controls | — | ✅ |
+| P010 | Reproduction | — | ✅ |
+| P010-fix | Tune thresholds and randomize world seed | — | ✅ |
+| P010-fix2 | HP regen, eligibility debug, reject tiny islands | — | ✅ |
+| P010-fix3 | Soften island mask | — | ✅ |
+| P010-fix4 | Eat regardless of state | — | ✅ |
+| P011 | Vitest setup + first test suites | — | ✅ |
+| P011-fix | Correct reproduction counter instrumentation | — | ✅ |
+| P012 | Correct age deadlock; extract repro eligibility | — | ✅ |
+| P013 | Port reproduction from legacy | — | ✅ |
+| P014 | Port AI state machine and movement | `d2aa64d` | ✅ |
+| P015 | Settlements emergence | — | ✅ |
+| P016 | Desertification | — | ✅ |
+| P016-b | Balance degradation | — | ✅ |
+| P016-fix | Adjust | — | ✅ |
+| P017 | Pause on extinction; fix settlement leakage | — | ✅ |
+| P018 | Green-terrain gen, spawn fixes, settlement cap | — | ✅ |
+| P019 | Enforce population cap; consolidate settlements | — | ✅ |
+| P020 | Fertile patches | — | ✅ |
+| P021 | Home range per creature; tighter fertility | `9f1810e` | ✅ |
+| P022 | Strict home clamp; faction-level home | — | ✅ |
+| P023 | Home range (continuation of P022) | — | ✅ |
+| P024 | Clamp newborn position to home ring | — | ✅ |
+| P025 | Homeward bias; static settlements | — | ✅ |
+| P026 | Settlement persistence, higher eat throughput | — | ✅ |
+| P026-fix | Wider food vision; dynamic repro cost | — | ✅ |
+| P026-fix-v2 | Re-tune of P026-fix | `5bd4b1e` | ✅ |
+| P027 | Per-faction console stats; SEEK_FOOD scans home range | `d82c560` | ✅ |
+| P028 | Raise faction food throughput | `15e2f52` | ✅ |
+| P029 | Era tracking and era-based time rate | `88b130a` | ✅ |
 
-### Block: World rendering
+### Block: Render + UI
 
-| Prompt | Title | Status | Commit |
+| Prompt | Title | Commit | Status |
 | --- | --- | --- | --- |
-| P030 | Integrate terrain, food, and creature sprites | ✅ | `9a8ae7f` |
-| P031 | Wheat overlay opacity | ✅ | see log |
-| P031-fix | Wheat alpha scales with each tile's food capacity | ✅ | `ae37978` |
-| P031-fix2 | Forest falls back to color, not grass sprite | ✅ | `4506617` |
-| P032 | Cache terrain layer in offscreen canvas | ✅ | `25ebb62` |
-| P032-fix | Rebuild cache on sprite load | ✅ | `e10a1cd` |
-| P033-a | Add Settlement.storedFood and Entity.carriedFood fields | ✅ | `44125ac` |
-| P033-b | Carried food deposit at settlements | ✅ | see log |
-| P033-fix | Deposit only when fed; passive income | ✅ | see log |
-| P034 | Deposits flow through settlements; state-based gold dot | ✅ | `a2dd628` |
-| P035 | Faster drain; 2-creature seed with 5 food | ✅ | `f035a69` |
-| P036 | Mill founding logic, rendering, and balance constants | ✅ | `4108f32` |
-| P036-fix | Drain 0.2, mill cost 8 | ✅ | see log |
-| P036-fix2 | Lower mill distance threshold | ✅ | see log |
-| P037 | Mill size 7x7, deposit retarget, capital hard-lock | ✅ | `6e139e9` |
-| P038 | Scale home-range rings by settlement kind | ✅ | `df7afff` |
-| P039 | 2-column layout with canvas-dominant view | ✅ | `83503b5` |
-| P040-a | Camera with drag-to-pan and full-viewport canvas | ✅ | `c7f77be` |
-| P040-b | Cursor-anchored wheel zoom with fit-to-viewport clamp | ✅ | `c5aa619` |
-| P040-c | Enlarge to 200x200 with cached wheat overlay | ✅ | `736d7ea` |
+| P030 | Sprite integration (terrain, food, creature) | `9a8ae7f` | ✅ |
+| P031 | Wheat overlay opacity | — | ✅ |
+| P031-fix | Wheat alpha scales with tile capacity | `ae37978` | ✅ |
+| P031-fix2 | Forest falls back to color | `4506617` | ✅ |
+| P032 | Terrain cache offscreen | `25ebb62` | ✅ |
+| P032-fix | Rebuild cache on sprite load | `e10a1cd` | ✅ |
+| P033-a | storedFood and carriedFood fields | `44125ac` | ✅ |
+| P033-b | Carried food deposit at settlements | — | ✅ |
+| P034 | Deposits flow through settlements | `a2dd628` | ✅ |
+| P035 | Faster drain; 2-creature seed | `f035a69` | ✅ |
+| P036 | Mill founding logic + rendering | `4108f32` | ✅ |
+| P036-fix | Drain 0.2, mill cost 8 | — | ✅ |
+| P036-fix2 | Lower mill distance threshold | — | ✅ |
+| P037 | Mill size 7x7, deposit retarget, capital hard-lock | `6e139e9` | ✅ |
+| P038 | Scale home-range rings by settlement kind | `df7afff` | ✅ |
+| P039 | 2-column layout with canvas-dominant view | `83503b5` | ✅ |
+| P040-a | Camera with drag-to-pan | `c7f77be` | ✅ |
+| P040-b | Cursor-anchored wheel zoom | `c5aa619` | ✅ |
+| P040-c | Enlarge to 200x200 with cached wheat overlay | `736d7ea` | ✅ |
+| P041 | ROADMAP v0.2.0 rewrite | `cc63850` | ✅ |
+| P042 | Modal system + DNA tree placeholder | `fc53436` | ✅ |
+| P043 | Rings below entities; larger settlement squares | `ffd5793` | ✅ |
+| P044 | Use capital and mill sprites | `e2a4fbb` | ✅ |
+| P045 | Click-to-inspect dossiers as floating panels | `17828ab` | ✅ |
+| P046-a | Icon-only sidebar, seed display, remove creature dossier | `78ab88c` | ✅ |
+| P046-b | Allow sidebar tooltip overflow | `3a74645` | ✅ |
+| P047 | Realistic time scale (60s/year base) and speed buttons | `3abff92` | ✅ |
+| P048 | 30 placeholder skills in DNA tree | `24a1de9` | ✅ |
 
-Notes:
-- Several prompts (notably P010-fix*, P012, P016-b, P022-P026, P031, P033) landed as consolidated commits that combine a prompt and its fixes. The table uses the prompt ID as reference and points to the commit that best represents the work; see `git log --oneline` for the full sequence.
-- P006-v2 ("fix spawn") is reflected in the `5dec021` commit message ("Adding basical spawn points") — the spawn work was refined in place rather than as a separate stacked commit.
-- P023 is documented as a continuation of P022 (strict home clamp, faction-level home); both landed in the `53b7d0a` commit ("home clamp, settlement persistence, AI fixes") which also covers P024-P026.
+### Block: Interaction
+
+| Prompt | Title | Commit | Status |
+| --- | --- | --- | --- |
+| P049 | Live-updating settlement panel with age, neighbors, faction pop | — | ✅ |
+| P050 | Advance world.age; scout exploration founds mills | `187f7f9` | ✅ |
+| P051 | Card decision modal with 12 cards | `256a8fd` | ✅ |
+| P052 | Scout orbits settlement and founds mills | `569d798` | ✅ |
+| P052-fix | Scout wanders in ring, one per faction, slower | `38c0a52` | ✅ |
+| P052-fix2 | Scout mill founding diagnostics and relaxed thresholds | `4e48eb5` | ✅ |
+| P052-fix3 | Wrap step in try/catch to prevent silent loop death | `e9f3686` | ✅ |
+| P053 | Restore log panel, rate-limit scout logs, raise scout mill distance | `b54142d` | ✅ |
+| P054 | Autosave, beforeunload save, and boot load | `9001b53` | ✅ |
+
+Notes on the **—** rows:
+
+- **Bundled commits** (prompt IDs appear together in one commit message): P008c with P008b in `edfdc7b`; P009b + P009c in `0b01d71`; P012 + P013 in `4f49b9b`; P015–P017 in `5cc3e66`; P018 + P019 in `112ebca`; P023–P026 in `53b7d0a`; P049 with P047 in `b002888`.
+- **No dedicated commit** (work landed consolidated in neighboring commits or during the prompt renumbering): P006-v2 (refined in place inside `5dec021`), P007a-fix, the P010/P010-fix\* series, the P011/P011-fix pair, P016-b, P016-fix, P020, P022, P031, P033-b, P036-fix, P036-fix2.
+- `5dec021` ("Adding basical spawn points") is the untagged commit that landed P006's spawn work; `e10a1cd` is tagged `(P032)` but its content (rebuild cache on sprite load) is P032-fix's scope.
+- P050 also includes the follow-up `a489e23` (ADN stat display for exploration).
+- Non-prompt housekeeping commits (sprite art `554f7f4`, `.pxo` untracking `cf060ae`/`35bbe85`, ignores `89fb670`/`f3a918d`) are not prompt rows but are part of the history.
 
 ---
 
 ## 6. Next Work (Ordered)
 
-The planned next prompts in priority order. Exact order may shift as new bugs or design decisions surface.
+Planned prompts from P055 onward, in priority order. Size is an estimate (Chico / Mediano / Grande); each acceptance criterion is checked by the prompt's VERIFY section.
 
-### Block: UI and interaction
-
-- **P041 — Modal system + click-to-inspect (settlements, creatures, tiles).** First modal opens on click. Foundation for the DNA tree and dossiers.
-
-### Block: Progression framework
-
-- **P042 — Framework de ADN** (rename RP in UI; 3 branches of skill tree; per-faction affinity; acquisition-by-time; tooltip with probability). Data model + logic. UI comes in P043.
-- **P043 — UI del Árbol de ADN** (modal with 3 branches, disabled skills shown, tooltips pre-purchase).
-
-### Block: Society and economy
-
-- **P044 — Memoria compartida de comida** (creatures share food location knowledge within a faction).
-- **P045 — Mill outposts como settlements de facto** (retarget deposits when food source moves).
-- **P046 — Cartas de decisión** (basic modal every 5 min; 3 choices; no effects yet).
-
-### Block: World rendering
-
-- **P047 — Ciclo día/noche** (world clock, lighting overlay, early behavior change at night).
-- **P048 — LOD de sprites por zoom** (near = detailed, far = grouped icon).
-- **P049 — Culling / viewport culling** (only render visible region).
-- **P050 — Map configuration** (generation parameters: grid size, land ratio, biome distribution).
-
-### Block: Late MVP
-
-- **P051 — Exploration with RP** (ability in the DNA tree, sends a scout, discovers food patches).
-- **P052 — Combat between factions** (first encounter, damage).
-- **P053 — Threat events** (nighttime dangers, catastrophes).
-- **P054 — Save/load.**
-- **P055 — Balance pass.**
-- **P056 — itch.io publication.**
+| Prompt | Title | Size | Acceptance criterion |
+| --- | --- | --- | --- |
+| P055-a | ROADMAP v0.3.0 (this prompt) | Mediano | ROADMAP aligned to reality; PROMPT_CONVENTIONS.md created. |
+| P055-b | Convention update | Chico | AGENT.md and CONTRIBUTING.md reflect the new reporting format. |
+| P055-c | Testing audit | Mediano | Current test coverage documented; gaps identified; a plan for coverage exists. |
+| P056 | New game reset | Chico | A way for the player to voluntarily start a fresh world, without needing DevTools. |
+| P057 | Housing + aging + population cap | Grande | Creatures die of old age; reproduction is blocked above a per-settlement cap; housing structures raise the cap. |
+| P058 | ADN by food collection | Mediano | ADN is gained per unit of food collected by factions, not only by population. |
+| P059 | Home reassignment to mills | Mediano | Villagers whose nearest same-faction settlement is a mill get their home centered on the mill; the mill becomes self-sustaining. |
+| P060 | Functional skill tree | Grande | Unlocks cost ADN, usage costs ADN; per-faction affinity affects acquisition time; DNA tree UI reflects real state. |
+| P061 | Card redesign | Mediano | Cards have a "tech" visual style; 3 cards are 3 options (not 9); card effects apply a first cosmetic state change. |
+| P062 | Map 100% + floating UI | Chico | The canvas fills the viewport; UI panels have transparent backgrounds and float over the map. |
+| P063 | Eras by skill acquisition | Grande | A faction acquiring the era-key skill advances the world; year thresholds no longer drive era progression. |
+| P064 | Main menu + save slots | Mediano | Main menu at boot with Start / Load / Save (4-5 slots) / Options (disabled). |
 
 ---
 
 ## 7. Ideas / Not Scheduled
 
-Ideas that have been discussed but not scheduled. They are documented here so they do not get lost; they are not committed to a prompt number until someone picks them up.
+Ideas discussed but not scheduled. They are documented here so they do not get lost; they are not assigned a prompt number until someone picks them up.
 
-- Edificios tipo Age of Empires (mill as connected building network; villagers walk routes).
-- Casitas por cada 5-10 aldeanos alrededor del asentamiento (visual growth indicator).
-- Migración y expansión del home range (currently fixed at spawn).
-- Árbol tecnológico avanzado (weapons, commerce, mining, administration, etc. — 3 levels each).
-- Mapas procedurales con biomas mejor definidos (reference: Cities Skylines, Age of Empires, Anno).
-- Sprite variants per zoom (near = detailed fields, far = 3-5 grouped icons).
-- Amenazas nocturnas (creatures hide in settlements without fire; fire unlocks torches and combat).
-- Cartas con efectos reales (currently planned only as a modal with no effect; P046 is the first step).
-- Prestigio del científico (Legacy between runs).
+- **Isometric tilt** — Apply `ctx.transform()` to give the map a slight 15–20° tilt. *Status: tested in a session; looked wrong with the current sprites because they are drawn front-facing. Post-MVP.*
+- **Real isometric renderer** — Migrate to a Canvas 2D isometric renderer or a Three.js isometric camera. *Status: requires new sprites drawn at 2:1 diamond proportions and a new render pipeline. Post-MVP, and only if the game warrants the investment.*
+- **Multiple resources** — Gold, iron, stone, animals. *Status: the architecture supports it, but the food loop needs to be mastered first.*
+- **Ant-colony logistics** — Villagers with explicit roles (gatherer / hauler / messenger) following defined routes. *Status: overlaps with "commerce" from the GDD. Post-MVP.*
+- **Slow mode (Sapiens-style)** — Sim years 100× slower, full day/night cycle visible, per-creature stats with personal history. *Status: reuses the same engine; only the time scale and the level of detail exposed to the player change. Post-MVP.*
+- **Seasonality + era palette** — Instead of a day/night cycle, seasons within each era (spring/summer/autumn/winter) with food/breeding/migration effects, combined with an era-driven palette (prehistoric clear sky, industrial smog, atomic sunset). *Status: post-MVP.*
+- **Scientist prestige / Legacy** — Meta-progression between runs, as described in the GDD. *Status: post-MVP.*
+- **Multiple dishes in parallel** — Per GDD §7, 6 dishes total. Dish 2 (Moon) is post-MVP. *Status: frozen until Dish 1 ships (section 8).*
 
 ---
 
@@ -200,7 +212,7 @@ Ideas that have been discussed but not scheduled. They are documented here so th
 
 **Dish 1 (Earth) only, fully playable from a single cell to lunar colonization, is the MVP.** Dishes 2–6 (Moon, Mars, Europa, Titan, Milky Way) are documented in docs/GDD.md §7.2 for design coherence and are **not allowed to enter MVP scope**. Dish 2 content begins in the late-MVP prompts at the earliest.
 
-The same freeze applies to scope items explicitly excluded from the whole roadmap (section 8 in the old structure, carried here):
+The same freeze applies to scope items explicitly excluded from the whole roadmap:
 
 - **Multiplayer.** The game is single-player, single-tab.
 - **Cloud saves, accounts, any backend.** Persistence is `localStorage` only (docs/GDD.md §24).
@@ -210,49 +222,26 @@ The same freeze applies to scope items explicitly excluded from the whole roadma
 
 Any change to this rule requires an **explicit decision documented in docs/OPEN_QUESTIONS.md**, plus an update to docs/GDD.md §7.3 and to this section in the same commit. Scope creep discovered during a prompt is logged, not absorbed.
 
-> **Grid caveat:** The current MVP grid is 200×200 (P040-c enlarged it from 100×100). The design ambition in docs/GDD.md §10.1 is 500–1000. Scaling past 200×200 toward that target is a future prompt (P050 — map configuration, in section 6), not a near-term task. The 1500-creature cap at Z3 (docs/GDD.md §24.1) still applies; the larger grid makes viewport culling (P049) more important.
+> **Grid caveat:** The current MVP grid is 200×200 (P040-c enlarged it from 100×100). The design ambition in docs/GDD.md §10.1 is 500–1000. Scaling past 200×200 toward that target is a future prompt, not a near-term task. The 1500-creature cap at Z3 (docs/GDD.md §24.1) still applies; the larger grid makes viewport culling more important.
 
 ---
 
 ## 9. Dependency Graph
 
 ```mermaid
-flowchart TD
-    subgraph "Foundation"
-        F[P001–P004 · bootstrap, config, layout]
-    end
-    subgraph "Simulation core"
-        S[P005–P029 · world, sim, AI, settlements, economy, eras]
-    end
-    subgraph "World rendering"
-        R[P030–P040 · sprites, caches, camera, zoom, 200x200]
-    end
-    subgraph "Next — UI + progression"
-        N1[P041 · modal + click-to-inspect]
-        N2[P042–P043 · DNA tree framework + UI]
-    end
-    subgraph "Next — society + cards"
-        N3[P044–P046 · food memory, mill outposts, decision cards]
-    end
-    subgraph "Next — rendering + map"
-        N4[P047–P050 · day/night, LOD, culling, map config]
-    end
-    subgraph "Next — late MVP"
-        N5[P051–P056 · exploration, combat, threats, save/load, balance, publish]
-    end
-
-    F --> S --> R --> N1 --> N2
-    R --> N3
-    R --> N4
-    N2 --> N3
-    N3 --> N4
-    N4 --> N5
+flowchart LR
+    A["Foundation<br/>P001-P004"] --> B["Sim core<br/>P005-P029"]
+    B --> C["Render + UI<br/>P030-P048"]
+    C --> D["Interaction<br/>P049-P054"]
+    D --> E["Organization<br/>P055-a/b/c"]
+    E --> F["New game + housing<br/>P056-P057"]
+    F --> G["Economy + skills<br/>P058-P060"]
+    G --> H["Polish + menu<br/>P061-P064"]
 ```
 
 Notes:
-- Foundation → Simulation core → World rendering is the completed spine (P001–P040-c).
-- The next prompts branch from World rendering: P041 (modal) is the immediate next step; P042–P043 (DNA tree) follow; P044–P046 (society + cards), P047–P050 (rendering + map) and P051–P056 (late MVP) are ordered but approximate.
-- Arrows show the primary dependency flow; some prompts in different blocks are independent (e.g. P047 day/night does not strictly wait for P043 DNA tree UI).
+- Foundation → Sim core → Render + UI → Interaction (P001–P054) is the completed spine; everything from P055 onward is planned (📋).
+- Arrows show the primary dependency flow. Blocks after Organization are ordered by priority; some prompts inside a block are independent of each other.
 
 ---
 
@@ -260,7 +249,7 @@ Notes:
 
 | Version | Date | Summary |
 | --- | --- | --- |
+| 0.3.0 | 2026-10-22 | Prompts P001–P054 marked completed. Renumbered and realigned P055–P064 to match the actual naming used in the project. Ideas section added. Mermaid graph redrawn. |
 | 0.2.0 | 2026-10-08 | Restructure from phase-based to prompt-based. Completed work (P001–P040-c) documented in section 5, grouped by block. Next work (P041–P056) and ideas sections added. Mermaid graph replaced with block diagram. Frozen scope rule preserved (section 8). Version bumped to 0.2.0. |
 | 0.1.1 | 2026-10-03 | Phase 0 status corrected to reflect pending ARCHITECTURE.md. |
 | 0.1.0 | 2026-10-03 | First version. Phases 0–9 defined with goals, deliverables, definitions of done, dependency graph, frozen scope rule, and roadmap-level exclusions. |
-

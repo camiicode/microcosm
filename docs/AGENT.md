@@ -28,6 +28,7 @@ Before writing ANY code, read in this order:
 
 ## 3. Absolute Rules (Non-Negotiable)
 
+- **R0.** Before starting any task, read docs/ROADMAP.md and docs/PROMPT_CONVENTIONS.md. Every task is associated with a prompt ID from the roadmap. Reports must follow the format in PROMPT_CONVENTIONS.md.
 - **R1.** Do not install any runtime dependency without explicit approval recorded in the PR description. `package.json` `dependencies` stays empty by default.
 - **R2.** Do not use `any`, `@ts-ignore`, `as unknown as X`, or `// eslint-disable`.
 - **R3.** Do not change the folder structure without discussion.

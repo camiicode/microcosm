@@ -84,6 +84,8 @@ For the full tree, layer dependency rules, file size limits, and recipes, see **
 
 ## 5. Development Workflow
 
+Every change is one prompt in docs/ROADMAP.md. Before starting a prompt, check the roadmap for its ID, scope, and acceptance criteria. When done, commit and push in one pass, and fill the mandatory report block described in docs/PROMPT_CONVENTIONS.md.
+
 - **Branch naming:** `<type>/<short-slug>`, lowercase, hyphen-separated.
   - Examples: `feat/camera-zoom`, `fix/save-corruption`, `docs/gdd-card-frequency`
 - **Branch off `main`.** Never commit directly to `main`.
