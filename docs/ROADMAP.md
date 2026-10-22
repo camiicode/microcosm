@@ -53,7 +53,7 @@ Commit messages follow the pattern `type(area): short description (PNNN)`. The `
 
 ---
 
-## 5. Completed Work (P001 to P055-c)
+## 5. Completed Work (P001 to P056)
 
 Every prompt completed as of P054, grouped by block. The **Commit** column shows the short hash of the commit that landed the prompt when the mapping is unambiguous. **—** means the prompt landed only inside a bundled (multi-prompt) commit or has no dedicated commit; the notes under the tables name the bundling commits, and `git log --oneline` has the full sequence.
 
@@ -170,6 +170,12 @@ Every prompt completed as of P054, grouped by block. The **Commit** column shows
 | P055-b | Convention update — align report format; add rule R11 | `961d5ff` | ✅ |
 | P055-c | Testing audit + roadmap catch-up | `d406238` | ✅ |
 
+### Block: New game + housing
+
+| Prompt | Title | Commit | Status |
+| --- | --- | --- | --- |
+| P056 | New game reset | `3ca280f` | ✅ |
+
 Notes on the **—** rows:
 
 - **Bundled commits** (prompt IDs appear together in one commit message): P008c with P008b in `edfdc7b`; P009b + P009c in `0b01d71`; P012 + P013 in `4f49b9b`; P015–P017 in `5cc3e66`; P018 + P019 in `112ebca`; P023–P026 in `53b7d0a`; P049 with P047 in `b002888`.
@@ -186,7 +192,6 @@ Planned prompts from P055 onward, in priority order. Size is an estimate (Chico 
 
 | Prompt | Title | Size | Acceptance criterion |
 | --- | --- | --- | --- |
-| P056 | New game reset | Chico | A way for the player to voluntarily start a fresh world, without needing DevTools. |
 | P056.5a | Test T1: save/load safety (`core/save.ts`) | Chico | Save→load round-trip yields an equivalent GameState (entity `target` stripped → `null`, `unlockedTools` Set ↔ array, runtime section intact); malformed JSON/shape return `null`, keep a `_corrupt` backup and log; missing key returns `null` without warning. |
 | P056.5b | Test T2: scout mill founding (pure-function extraction, new `sim/scout.ts`) | Mediano | The founding decision is extracted as a pure function `(scout, settlements, tiles, cfg) => { founded, reason }`: rejects spots < 20 tiles from a same-faction settlement, accepts a fertile tile with food ≥ threshold at ≥ 20, and reports reasons. |
 | P056.5c | Test T3: economy basics (`storedFood` drain + card deck draw) | Chico | Settlement `storedFood` drains at 20 %/s (`SETTLEMENT_DRAIN_RATE`) and deposits reach the faction pool (mill vs capital routing); `drawThree()` returns 3 unique cards with no repetition until the deck is empty; `resetDeck` reshuffles. |
