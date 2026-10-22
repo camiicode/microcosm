@@ -29,7 +29,7 @@ import { stepSettlements } from './sim/settlement';
 import { drawThree, resetDeck } from './cards/deck';
 import { renderCardChoice } from './ui/modals/card';
 import { CARD_DRAW_INTERVAL_SECONDS } from './core/config';
-import { saveGame, loadGame } from './core/save';
+import { saveGame, loadGame, clearSave } from './core/save';
 
 console.log('Microcosm boot OK');
 
@@ -475,6 +475,22 @@ const scoutBtn = document.getElementById('btn-scout');
 if (scoutBtn) {
   scoutBtn.addEventListener('click', () => {
     startScout();
+  });
+}
+
+let isResetting = false;
+
+const newGameBtn = document.getElementById('btn-new-game');
+if (newGameBtn) {
+  newGameBtn.addEventListener('click', () => {
+    const confirmed = window.confirm(
+      '¿Empezar una nueva partida? Se borrará la partida guardada actual. ' +
+      'Esta acción no se puede deshacer.',
+    );
+    if (!confirmed) return;
+    isResetting = true;
+    clearSave();
+    window.location.reload();
   });
 }
 
@@ -949,6 +965,7 @@ document.querySelectorAll<HTMLButtonElement>('#topbar .speed-btn').forEach((btn)
 // so a reload resumes where the player left off.
 
 function saveNow(): void {
+  if (isResetting) return;
   saveGame(state, {
     eraIndex,
     simYear,
@@ -960,10 +977,12 @@ function saveNow(): void {
 setInterval(saveNow, SAVE_INTERVAL_MS);
 
 window.addEventListener('beforeunload', () => {
+  if (isResetting) return;
   saveNow();
 });
 
 document.addEventListener('visibilitychange', () => {
+  if (isResetting) return;
   if (document.hidden) {
     saveNow();
   }
