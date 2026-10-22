@@ -550,6 +550,7 @@ setActiveSpeed(currentSpeed());
 
 startLoop({
   step: () => {
+    try {
     const realSeconds = SIM_TICK_MS / 1000;
     const eraSecondsPerYear = SECONDS_PER_YEAR[eraIndex] ?? 2;
     simYear += realSeconds / eraSecondsPerYear;
@@ -876,6 +877,9 @@ startLoop({
       if (cards.length > 0) {
         openModal('card', { cards });
       }
+    }
+    } catch (err) {
+      console.error('[step] uncaught exception:', err);
     }
   },
   render: () => {
