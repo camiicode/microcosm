@@ -126,10 +126,10 @@ export const SCOUT_SCAN_RADIUS = 4;
 export const SCOUT_FOUND_FOOD = 1;
 
 /** A mill can only be founded this far (tiles) from any
- *  existing same-faction settlement. Lowered from 18 to 12 so
- *  scouts exploring near an outpost can still found a separate
- *  mill. */
-export const SCOUT_FOUND_MIN_DISTANCE = 12;
+ *  existing same-faction settlement. Raised from 12 to 20 so
+ *  mills appear meaningfully remote from the capital instead
+ *  of landing on top of it. */
+export const SCOUT_FOUND_MIN_DISTANCE = 20;
 
 /** Base tile food regeneration per second (docs/GDD.md §15.3).
  *  Tuned so a tile takes ~10 minutes to refill from 0 to cap,

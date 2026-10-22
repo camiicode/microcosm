@@ -806,17 +806,6 @@ startLoop({
             : 'unknown';
         }
 
-        // Diagnostic: log exactly why the scan did not result in a
-        // founding, even when the scout is standing on food. This is
-        // the primary log line for the 'scout on food did not found'
-        // investigation. Keep reason visible after the scan block for
-        // the despawn-time diagnostic too.
-        if (!founded && reason !== null && scout.lifetime > 0) {
-          addLog(
-            `🧭 Explorador en (${scx}, ${scy}) no fundó: ${reason}. cercanía=${nearestDist.toFixed(1)} tierras=${tilesFound}`,
-            state,
-          );
-        }
       }
 
       // Despawn on found, lifetime over, or out of bounds.
