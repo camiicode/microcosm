@@ -53,7 +53,7 @@ Commit messages follow the pattern `type(area): short description (PNNN)`. The `
 
 ---
 
-## 5. Completed Work (P001 to P055-b)
+## 5. Completed Work (P001 to P055-c)
 
 Every prompt completed as of P054, grouped by block. The **Commit** column shows the short hash of the commit that landed the prompt when the mapping is unambiguous. **—** means the prompt landed only inside a bundled (multi-prompt) commit or has no dedicated commit; the notes under the tables name the bundling commits, and `git log --oneline` has the full sequence.
 
@@ -168,6 +168,7 @@ Every prompt completed as of P054, grouped by block. The **Commit** column shows
 | --- | --- | --- | --- |
 | P055-a | ROADMAP v0.3.0 rewrite; PROMPT_CONVENTIONS.md created | `5954f4f` | ✅ |
 | P055-b | Convention update — align report format; add rule R11 | `961d5ff` | ✅ |
+| P055-c | Testing audit + roadmap catch-up | `d406238` | ✅ |
 
 Notes on the **—** rows:
 
@@ -185,8 +186,13 @@ Planned prompts from P055 onward, in priority order. Size is an estimate (Chico 
 
 | Prompt | Title | Size | Acceptance criterion |
 | --- | --- | --- | --- |
-| P055-c | Testing audit | Mediano | Current test coverage documented; gaps identified; a plan for coverage exists. |
 | P056 | New game reset | Chico | A way for the player to voluntarily start a fresh world, without needing DevTools. |
+| P056.5a | Test T1: save/load safety (`core/save.ts`) | Chico | Save→load round-trip yields an equivalent GameState (entity `target` stripped → `null`, `unlockedTools` Set ↔ array, runtime section intact); malformed JSON/shape return `null`, keep a `_corrupt` backup and log; missing key returns `null` without warning. |
+| P056.5b | Test T2: scout mill founding (pure-function extraction, new `sim/scout.ts`) | Mediano | The founding decision is extracted as a pure function `(scout, settlements, tiles, cfg) => { founded, reason }`: rejects spots < 20 tiles from a same-faction settlement, accepts a fertile tile with food ≥ threshold at ≥ 20, and reports reasons. |
+| P056.5c | Test T3: economy basics (`storedFood` drain + card deck draw) | Chico | Settlement `storedFood` drains at 20 %/s (`SETTLEMENT_DRAIN_RATE`) and deposits reach the faction pool (mill vs capital routing); `drawThree()` returns 3 unique cards with no repetition until the deck is empty; `resetDeck` reshuffles. |
+| P056.5d | Test T4: determinism and exact clamps (`generator.ts`, `entity.ts`/`tick.ts`) | Chico | Same seed → deeply equal world (different seeds → different worlds); an entity at exact known coordinates near the boundary lands on the exact expected clamped coordinate after one step. |
+| P056.5e | Test T5: loop and economy integration (`core/loop.ts`, `sim/tick.ts`) | Mediano | A `step` that throws does not stop later ticks (pins the P052-fix3 fix) and the error is reported; `stepSim` scenarios cover starvation → death → removal, passive faction income accrual, and reproduction at threshold. |
+| P056.5f | CI workflow (GitHub Actions) | Chico | `.github/workflows/ci.yml` runs `npm ci` → `npm test` → `npm run build` on every push and pull request; no coverage reporting yet (per TESTING_AUDIT.md §6). |
 | P057 | Housing + aging + population cap | Grande | Creatures die of old age; reproduction is blocked above a per-settlement cap; housing structures raise the cap. |
 | P058 | ADN by food collection | Mediano | ADN is gained per unit of food collected by factions, not only by population. |
 | P059 | Home reassignment to mills | Mediano | Villagers whose nearest same-faction settlement is a mill get their home centered on the mill; the mill becomes self-sustaining. |
