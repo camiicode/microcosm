@@ -53,7 +53,7 @@ Commit messages follow the pattern `type(area): short description (PNNN)`. The `
 
 ---
 
-## 5. Completed Work (P001 to P056.5a)
+## 5. Completed Work (P001 to P056.5f)
 
 Every prompt completed as of P054, grouped by block. The **Commit** column shows the short hash of the commit that landed the prompt when the mapping is unambiguous. **—** means the prompt landed only inside a bundled (multi-prompt) commit or has no dedicated commit; the notes under the tables name the bundling commits, and `git log --oneline` has the full sequence.
 
@@ -176,6 +176,7 @@ Every prompt completed as of P054, grouped by block. The **Commit** column shows
 | --- | --- | --- | --- |
 | P056 | New game reset | `3ca280f` | ✅ |
 | P056.5a | Test T1: save/load round-trip (`core/save.ts`) | `132feac` | ✅ |
+| P056.5f | CI workflow (GitHub Actions) | `26b4307` | ✅ |
 
 Notes on the **—** rows:
 
@@ -197,7 +198,6 @@ Planned prompts from P055 onward, in priority order. Size is an estimate (Chico 
 | P056.5c | Test T3: economy basics (`storedFood` drain + card deck draw) | Chico | Settlement `storedFood` drains at 20 %/s (`SETTLEMENT_DRAIN_RATE`) and deposits reach the faction pool (mill vs capital routing); `drawThree()` returns 3 unique cards with no repetition until the deck is empty; `resetDeck` reshuffles. |
 | P056.5d | Test T4: determinism and exact clamps (`generator.ts`, `entity.ts`/`tick.ts`) | Chico | Same seed → deeply equal world (different seeds → different worlds); an entity at exact known coordinates near the boundary lands on the exact expected clamped coordinate after one step. |
 | P056.5e | Test T5: loop and economy integration (`core/loop.ts`, `sim/tick.ts`) | Mediano | A `step` that throws does not stop later ticks (pins the P052-fix3 fix) and the error is reported; `stepSim` scenarios cover starvation → death → removal, passive faction income accrual, and reproduction at threshold. |
-| P056.5f | CI workflow (GitHub Actions) | Chico | `.github/workflows/ci.yml` runs `npm ci` → `npm test` → `npm run build` on every push and pull request; no coverage reporting yet (per TESTING_AUDIT.md §6). |
 | P057 | Housing + aging + population cap | Grande | Creatures die of old age; reproduction is blocked above a per-settlement cap; housing structures raise the cap. |
 | P058 | ADN by food collection | Mediano | ADN is gained per unit of food collected by factions, not only by population. |
 | P059 | Home reassignment to mills | Mediano | Villagers whose nearest same-faction settlement is a mill get their home centered on the mill; the mill becomes self-sustaining. |
