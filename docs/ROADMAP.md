@@ -179,7 +179,7 @@ Every prompt completed as of P054, grouped by block. The **Commit** column shows
 | P057 | Housing + aging + population cap | — | 🚧 |
 | P057-a | Natural aging and death | `6066f72` | ✅ |
 | P057-a-fix | Fix units bug | `6066f72` | ✅ |
-| P057-b | Housing cap (HOME=15, +10 per house) | — | 🚧 |
+| P057-b | Housing cap (HOME=15, +10 per house) | `538f7c8` | ✅ |
 
 Notes on the **—** rows:
 
