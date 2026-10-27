@@ -63,6 +63,8 @@ export const HOUSE_POP_BONUS = 10;
 /** Age (in sim years) at which creatures become sexually
  *  mature and can reproduce. */
 export const REPRO_MIN_AGE_YEARS = 15;
+export const REPRO_COOLDOWN_YEARS = 1;
+export const MAX_CHILDREN_PER_CREATURE = 3;
 
 /** Base maximum lifespan in sim years. */
 export const CREATURE_MAX_AGE_YEARS = 60;

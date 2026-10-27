@@ -8,7 +8,7 @@ function makeWorld(): WorldState {
   for (let i = 0; i < W * H; i++) {
     tiles.push({ t: 'GRASS' as const, food: 10, degradation: 0, fertile: true });
   }
-  return { W, H, tiles, age: 0, seed: 0 };
+  return { W, H, tiles, age: 0, ageYears: 0, seed: 0 };
 }
 
 function makeFaction(id: number, hx: number, hy: number): Faction {
@@ -27,6 +27,8 @@ function makeEntity(hx: number, hy: number, overrides: Partial<Entity> = {}): En
     faction: 1, hp: 30, maxHp: 30, hunger: 20, age: 10, maxAgeYears: 1000,
     state: 'WANDER', aiCd: 0, target: null, speed: 1.5,
     carriedFood: 0,
+    lastBirthYear: 0,
+    childrenCount: 0,
     ...overrides,
   };
 }

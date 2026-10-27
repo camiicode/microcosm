@@ -62,6 +62,8 @@ function serializeEntity(e: Entity): SaveEntity {
     hunger: e.hunger,
     age: e.age,
     maxAgeYears: e.maxAgeYears,
+    lastBirthYear: e.lastBirthYear,
+    childrenCount: e.childrenCount,
     state: e.state,
     aiCd: e.aiCd,
     speed: e.speed,
@@ -116,8 +118,13 @@ export function loadGame(): LoadedGame | null {
     if (!isSaveLike(data)) throw new Error('save payload is malformed');
     return {
       state: {
-        world: data.world,
-        entities: data.entities.map((e) => ({ ...e, target: null })),
+        world: { ...data.world, ageYears: data.world.ageYears ?? 0 },
+        entities: data.entities.map((e) => ({
+          ...e,
+          target: null,
+          lastBirthYear: e.lastBirthYear ?? 0,
+          childrenCount: e.childrenCount ?? 0,
+        })),
         factions: data.factions,
         settlements: data.settlements,
         player: {

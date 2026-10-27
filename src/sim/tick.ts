@@ -3,7 +3,13 @@ import { getFactionHome } from './entity';
 import { indexWorld } from '../world/grid';
 import { isWalkable, terrainSpeed } from '../world/terrain';
 import { degradeTile } from '../world/degradation';
-import { HOME_RANGE, CREATURE_MAX_AGE_YEARS, CREATURE_LIFESPAN_VARIANCE } from '../core/config';
+import {
+  HOME_RANGE,
+  CREATURE_MAX_AGE_YEARS,
+  CREATURE_LIFESPAN_VARIANCE,
+  REPRO_COOLDOWN_YEARS,
+  MAX_CHILDREN_PER_CREATURE,
+} from '../core/config';
 
 export interface SimConfig {
   secondsPerYear: number;
@@ -142,6 +148,8 @@ export function stepSim(
   settlements?: Settlement[],
 ): Array<Entity> {
   const newborns: Entity[] = [];
+  world.ageYears += dt / cfg.secondsPerYear;
+  const simYear = world.ageYears;
 
   // Per-faction reproduction cost for this tick, scaled by faction
   // size to avoid extinction vortices in small factions.
@@ -234,6 +242,12 @@ export function stepSim(
     // Minimum reproductive age (centralizes eligibility; the simConfig
     // value is now actually consumed by the live gate).
     if (e.age < cfg.reproMinAge) continue;
+    // Biological limits (P058).
+    if (e.childrenCount >= MAX_CHILDREN_PER_CREATURE) continue;
+    if (
+      e.lastBirthYear !== 0
+      && simYear - e.lastBirthYear < REPRO_COOLDOWN_YEARS
+    ) continue;
     if (e.hunger >= cfg.reproHungerMax) { failedHunger++; continue; }
     if (e.hp <= e.maxHp * cfg.reproHpMinFraction) { failedHp++; continue; }
     if (me2.food <= cost) { failedFactionFood++; continue; }
@@ -243,6 +257,8 @@ export function stepSim(
       if (child) {
         newborns.push(child);
         me2.food -= cost;
+        e.childrenCount += 1;
+        e.lastBirthYear = simYear;
       }
     }
   }
@@ -329,6 +345,8 @@ export function makeChild(
     target: null,
     speed: 1.5,
     carriedFood: 0,
+    lastBirthYear: 0,
+    childrenCount: 0,
   };
 }
 

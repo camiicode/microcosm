@@ -38,6 +38,7 @@ function makeWorld() {
     H: 4,
     seed: 42,
     age: 100,
+    ageYears: 42,
     tiles: Array.from({ length: 16 }, () => ({
       t: 'GRASS' as const,
       food: 10,
@@ -64,6 +65,8 @@ function makeState(): GameState {
     aiCd: 0,
     speed: 1.5,
     carriedFood: 0,
+    lastBirthYear: 4,
+    childrenCount: 2,
     // Live pointer into the entity graph; must never survive the
     // save (it is stripped) and must revive as null on load.
     target: null,
@@ -150,6 +153,11 @@ describe('save/load round-trip', () => {
     const { state } = loaded;
     expect(state.world.seed).toBe(42);
     expect(state.world.age).toBe(100);
+    expect(state.world.ageYears).toBe(42);
+    expect(state.entities[0]?.lastBirthYear).toBe(4);
+    expect(state.entities[0]?.childrenCount).toBe(2);
+    expect(state.entities[1]?.lastBirthYear).toBe(4);
+    expect(state.entities[1]?.childrenCount).toBe(2);
     expect(state.world.W).toBe(4);
     expect(state.world.H).toBe(4);
     expect(state.world.tiles).toHaveLength(16);
@@ -161,6 +169,28 @@ describe('save/load round-trip', () => {
     expect(state.player.unlockedTools.size).toBe(2);
     expect(state.factions[0]?.relations[2]).toBe(-15);
     expect(state.settlements[0]?.kind).toBe('capital');
+  });
+
+  it('migrates older saves without reproduction fields or ageYears', () => {
+    saveGame(makeState(), makeRuntime());
+    const raw = localStorage.getItem(SAVE_KEY);
+    expect(raw).not.toBeNull();
+    if (!raw) return;
+
+    const oldSave = JSON.parse(raw) as Record<string, unknown>;
+    const oldWorld = oldSave.world as Record<string, unknown>;
+    delete oldWorld.ageYears;
+    const oldEntities = oldSave.entities as Array<Record<string, unknown>>;
+    for (const entity of oldEntities) {
+      delete entity.lastBirthYear;
+      delete entity.childrenCount;
+    }
+    localStorage.setItem(SAVE_KEY, JSON.stringify(oldSave));
+
+    const loaded = loadGame();
+    expect(loaded?.state.world.ageYears).toBe(0);
+    expect(loaded?.state.entities[0]?.lastBirthYear).toBe(0);
+    expect(loaded?.state.entities[0]?.childrenCount).toBe(0);
   });
 
   it('restores entity.target as null even when the live entity points at itself', () => {

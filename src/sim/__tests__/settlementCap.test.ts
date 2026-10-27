@@ -12,7 +12,7 @@ const cfg = {
     const W = 100, H = 100;
     const tiles: Array<{ t: 'GRASS'; food: number; degradation: number; fertile: boolean }> = [];
     for (let i = 0; i < W * H; i++) tiles.push({ t: 'GRASS', food: 5, degradation: 0, fertile: true });
-    return { W, H, tiles, age: 0, seed: 0 };
+    return { W, H, tiles, age: 0, ageYears: 0, seed: 0 };
   }
 
 function makeFaction(id: number, homeX = 0, homeY = 0): Faction {
@@ -51,6 +51,8 @@ function makeEntity(id: number, x: number, y: number, faction: number): Entity {
     target: null,
     speed: 1.5,
     carriedFood: 0,
+    lastBirthYear: 0,
+    childrenCount: 0,
   };
 }
 

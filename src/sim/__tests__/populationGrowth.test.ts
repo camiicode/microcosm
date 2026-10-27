@@ -5,7 +5,7 @@ import type { WorldState, Entity, Faction } from '../../core/state';
 function makeWorld(W: number, H: number): WorldState {
   const tiles: Array<{ t: 'GRASS'; food: number; degradation: number; fertile: boolean }> = [];
   for (let i = 0; i < W * H; i++) tiles.push({ t: 'GRASS', food: 10, degradation: 0, fertile: true });
-  return { W, H, tiles, age: 0, seed: 0 };
+  return { W, H, tiles, age: 0, ageYears: 0, seed: 0 };
 }
 
 function makeFaction(id: number, homeX = 0, homeY = 0): Faction {
@@ -44,6 +44,8 @@ function makeEntity(x: number, y: number, factionId: number, id: number): Entity
     target: null,
     speed: 1.5,
     carriedFood: 0,
+    lastBirthYear: 0,
+    childrenCount: 0,
   };
 }
 
@@ -107,17 +109,8 @@ describe('population growth integration', () => {
       }
     }
 
-    const aged = entities.some((e) => e.age > 5);
-    expect(aged).toBe(true);
-
-    // With the units fix (age now increments in sim years), 5000
-    // ticks at 0.1 s/tick only advances ~8 sim years, so a 15-year
-    // reproductive floor means this run cannot produce offspring.
-    // Assert a non-trivial sim-elapsed instead, which the units fix
-    // must achieve: 200k ticks @ 0.1 s/tick at era 0 (60 s/yr)
-    // = 20k sim seconds = 333 sim years, enough for first deaths.
-    if (entities[0]) expect(entities[0].age).toBeGreaterThan(0);
-    expect(state.entities.length).toBeGreaterThanOrEqual(20);
+      expect(world.ageYears).toBeCloseTo((ticks * dt) / cfg.secondsPerYear, 8);
+    expect(entities.some((e) => e.age > 5)).toBe(true);
     expect(state.entities.length).toBeGreaterThanOrEqual(20);
   });
 });

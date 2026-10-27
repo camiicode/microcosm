@@ -9,7 +9,7 @@ function makeWorld(): WorldState {
   for (let i = 0; i < W * H; i++) {
     tiles.push({ t: 'GRASS' as const, food: 10, degradation: 0, fertile: true });
   }
-  return { W, H, tiles, age: 0, seed: 0 };
+  return { W, H, tiles, age: 0, ageYears: 0, seed: 0 };
 }
 
 function makeFaction(id: number): Faction {

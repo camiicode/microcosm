@@ -17,6 +17,8 @@ export interface WorldState {
   H: number;
   tiles: Tile[];
   age: number;
+  /** Simulation years elapsed. */
+  ageYears: number;
   /** Seed used to generate this world. */
   seed: number;
 }
@@ -35,6 +37,10 @@ export interface Entity {
   /** Personal death age in sim years. Rolled once at birth,
    *  stays constant for the creature's life. */
   maxAgeYears: number;
+  /** Sim year of last successful birth, or 0 if none. */
+  lastBirthYear: number;
+  /** Total children produced by this creature. */
+  childrenCount: number;
   state: EntityState;
   aiCd: number;
   target: Entity | null;
