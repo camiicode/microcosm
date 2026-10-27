@@ -6,7 +6,7 @@ import {
   REPRO_MIN_AGE_YEARS,
   SECONDS_PER_YEAR,
   HOME_POP_CAP,
-  HOUSE_POP_BONUS, SPEEDS, SCOUT_COST, SCOUT_MIN_RADIUS, SCOUT_MAX_RADIUS,
+  HOUSE_POP_BONUS, HOUSE_COST, SPEEDS, SCOUT_COST, SCOUT_MIN_RADIUS, SCOUT_MAX_RADIUS,
   SCOUT_LIFETIME_YEARS, SCOUT_SPEED, SCOUT_WANDER_STEP_MIN, SCOUT_WANDER_STEP_MAX,
   SCOUT_SCAN_RADIUS, SCOUT_FOUND_FOOD, SCOUT_FOUND_MIN_DISTANCE,
   SAVE_INTERVAL_MS,
@@ -28,7 +28,7 @@ import { renderDnaTree } from './ui/modals/dnaTree';
 import { renderSettlementDossier } from './ui/modals/settlementDossier';
 import { screenToWorld } from './render/camera';
 import { stepSim, stepFoodRegen, stepAI, logFactionStats } from './sim/tick';
-import { stepSettlements } from './sim/settlement';
+import { allocateSettlementId, stepSettlements } from './sim/settlement';
 import { drawThree, resetDeck } from './cards/deck';
 import { renderCardChoice } from './ui/modals/card';
 import { CARD_DRAW_INTERVAL_SECONDS } from './core/config';
@@ -461,23 +461,6 @@ function spawnCluster(
 spawnCluster(startA.x, startA.y, factionA.id, 2, 42);
 spawnCluster(startB.x, startB.y, factionB.id, 2, 43);
 
-// Spawn one initial house per faction so the housing cap can be
-// exercised from turn 1.
-function spawnHouse(cx: number, cy: number, factionId: number): void {
-  state.settlements.push({
-    id: state.nextFactionId++,
-    x: cx,
-    y: cy,
-    faction: factionId,
-    pop: 0,
-    createdAt: state.world.age,
-    kind: 'house',
-    storedFood: 0,
-  });
-}
-spawnHouse(startA.x + 1, startA.y + 1, factionA.id);
-spawnHouse(startB.x + 1, startB.y + 1, factionB.id);
-
 console.log('Entities spawned:', state.entities.length);
 
 let landCount = 0;
@@ -493,6 +476,21 @@ initSprites();
 markTerrainDirty();
 
 initLeftSidebar();
+
+const houseBtn = document.getElementById('btn-house');
+if (houseBtn) {
+  houseBtn.addEventListener('click', () => {
+    state.activeTool = state.activeTool === 'house' ? 'inspect' : 'house';
+    houseBtn.classList.toggle('active', state.activeTool === 'house');
+    houseBtn.title = state.activeTool === 'house'
+      ? 'Click on the map to place a house (cost: 20 food)'
+      : 'Build house (20 food)';
+    houseBtn.setAttribute('aria-pressed', String(state.activeTool === 'house'));
+    houseBtn.dataset.tooltip = state.activeTool === 'house'
+      ? 'Click on the map to place a house (cost: 20 food)'
+      : 'Build house (20 food)';
+  });
+}
 
 const scoutBtn = document.getElementById('btn-scout');
 if (scoutBtn) {
@@ -571,6 +569,25 @@ canvasEl.addEventListener('pointercancel', () => {
   canvasEl.classList.remove('dragging');
 });
 
+function showToast(message: string): void {
+  const toast = document.createElement('div');
+  toast.textContent = message;
+  Object.assign(toast.style, {
+    position: 'fixed',
+    left: '50%',
+    top: '16px',
+    transform: 'translateX(-50%)',
+    padding: '8px 12px',
+    color: '#c8d4e8',
+    background: '#131a2e',
+    border: '1px solid #2a3a5e',
+    borderRadius: '4px',
+    zIndex: '2000',
+  });
+  document.body.appendChild(toast);
+  window.setTimeout(() => toast.remove(), 2200);
+}
+
 function handleCanvasClick(
   canvasX: number,
   canvasY: number,
@@ -580,6 +597,45 @@ function handleCanvasClick(
   const world = screenToWorld(camera, canvasX, canvasY);
   const wx = world.x / TILE_SIZE;
   const wy = world.y / TILE_SIZE;
+
+  if (state.activeTool === 'house') {
+    const tileX = Math.floor(wx);
+    const tileY = Math.floor(wy);
+    let owner: { faction: GameState['factions'][number]; distance: number } | null = null;
+    for (const faction of state.factions) {
+      if (faction.extinct) continue;
+      let distance = Math.hypot(tileX - faction.homeX, tileY - faction.homeY);
+      for (const settlement of state.settlements) {
+        if (settlement.faction !== faction.id) continue;
+        distance = Math.min(distance, Math.hypot(tileX - settlement.x, tileY - settlement.y));
+      }
+      if (distance <= HOME_RANGE && (!owner || distance < owner.distance)) {
+        owner = { faction, distance };
+      }
+    }
+
+    if (!owner) {
+      showToast('No faction owns this tile');
+      return;
+    }
+    if (owner.faction.food < HOUSE_COST) {
+      showToast('Not enough food (needs 20)');
+      return;
+    }
+
+    owner.faction.food -= HOUSE_COST;
+    state.settlements.push({
+      id: allocateSettlementId(state.settlements),
+      kind: 'house',
+      faction: owner.faction.id,
+      x: tileX,
+      y: tileY,
+      pop: 0,
+      storedFood: 0,
+      createdAt: Math.floor(state.world.ageYears),
+    });
+    return;
+  }
 
   // 1. Settlements first (top layer visually).
   for (const s of state.settlements) {

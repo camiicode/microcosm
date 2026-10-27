@@ -2,6 +2,12 @@ import type { WorldState, Entity, Faction, Settlement } from '../core/state';
 
 let nextSettlementId = 1;
 
+export function allocateSettlementId(settlements: Settlement[]): number {
+  const maxId = settlements.reduce((max, settlement) => Math.max(max, settlement.id), 0);
+  nextSettlementId = Math.max(nextSettlementId, maxId + 1);
+  return nextSettlementId++;
+}
+
 export interface SettlementConfig {
   /** Minimum population for a faction's first (capital) settlement. */
   minPop: number;
@@ -93,7 +99,7 @@ export function stepSettlements(
       }
 
       settlements.push({
-        id: nextSettlementId++,
+        id: allocateSettlementId(settlements),
         x: cx,
         y: cy,
         faction: factionId,

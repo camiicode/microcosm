@@ -89,6 +89,12 @@ body {
   background: #243056;
 }
 
+.nav-btn.active {
+  background: #243056;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .nav-btn.disabled {
   opacity: 0.35;
   cursor: not-allowed;

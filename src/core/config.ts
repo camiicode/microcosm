@@ -57,6 +57,8 @@ export const SETTLEMENT_OUTPOST_MIN_POP = 6;
 export const HOME_RANGE = 15;
 export const HOME_POP_CAP = 15;
 export const HOUSE_POP_BONUS = 10;
+export const HOUSE_COST = 20;
+export const HOUSE_SIZE = 10;
 
 // --- AGING ---------------------------------------------------
 

@@ -1,6 +1,6 @@
 import type { GameState, Scout } from "../core/state";
 import { TERRAIN_COLOR } from "../world/terrain";
-import { HOME_RANGE, TILE_SIZE } from "../core/config";
+import { HOME_RANGE, HOUSE_SIZE, TILE_SIZE } from "../core/config";
 import { terrainFoodMax } from "../sim/tick";
 import type { Camera } from "./camera";
 
@@ -305,27 +305,13 @@ export function renderWorld(
         ctx.strokeRect(px + 0.5, py + 0.5, size - 1, size - 1);
       }
     } else if (s.kind === "house") {
-      if (spriteReady(sprites.house)) {
-        ctx.drawImage(sprites.house, s.x * TILE - 5, s.y * TILE - 5, 10, 10);
-      } else {
-        const size = 10;
-        const half = size / 2;
-        const px = s.x * TILE - half;
-        const py = s.y * TILE - half;
-        // dark contrast halo (fallback only)
-        ctx.strokeStyle = "rgba(0, 0, 0, 0.6)";
-        ctx.lineWidth = 3;
-        ctx.strokeRect(px - 1.5, py - 1.5, size + 3, size + 3);
-        // faction fill (lighter shade)
-        ctx.fillStyle = faction.color;
-        ctx.globalAlpha = 0.85;
-        ctx.fillRect(px, py, size, size);
-        ctx.globalAlpha = 1;
-        // faction-colored inner stroke (inset by 0.5px)
-        ctx.strokeStyle = faction.color;
-        ctx.lineWidth = 1;
-        ctx.strokeRect(px + 0.5, py + 0.5, size - 1, size - 1);
-      }
+      const px = s.x * TILE;
+      const py = s.y * TILE;
+      ctx.fillStyle = faction.color;
+      ctx.fillRect(px, py, HOUSE_SIZE, HOUSE_SIZE);
+      ctx.strokeStyle = "#000";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px + 0.5, py + 0.5, HOUSE_SIZE - 1, HOUSE_SIZE - 1);
     } else {
       // Outpost: keep existing 8x8 colored square, no sprite yet.
       const size = 8;

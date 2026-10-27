@@ -141,6 +141,7 @@ export type ToolId =
   | 't_water'
   | 't_mountain'
   | 'spawn_life'
+  | 'house'
   | 'fire'
   | 'rain'
   | 'plague';
