@@ -151,8 +151,10 @@ function drawTerrainTile(
     ctx.fillStyle = fallbackColor;
     ctx.fillRect(px, py, size, size);
   }
-}
-
+}export const LOD_TACTICAL_THRESHOLD = 1.5;export type LodLevel = 'detail' | 'tactical';
+export function computeLodLevel(zoom: number): LodLevel {
+  return zoom >= LOD_TACTICAL_THRESHOLD ? 'detail' : 'tactical';
+}
 export function renderWorld(
   state: GameState,
   target: RenderTarget,
@@ -181,6 +183,13 @@ export function renderWorld(
   }
   if (wheatCache) {
     ctx.drawImage(wheatCache, 0, 0);
+  }
+
+  const lod = computeLodLevel(camera.zoom);
+  if (lod === 'tactical') {
+    renderWorldTactical(state, ctx, camera, activeScouts);
+    ctx.restore();
+    return;
   }
 
   // Home range hint — faint ring around each settlement,
@@ -335,6 +344,54 @@ export function renderWorld(
   }
 
   ctx.restore();
+}
+
+/** Tactical LOD renderer: called when camera.zoom < LOD_TACTICAL_THRESHOLD.
+ * Draws in WORLD coordinates (the ctx transform from renderWorld is still
+ * active), so visual sizes are divided by camera.zoom to stay consistent
+ * in screen pixels.
+ *
+ * - settlements → 2×2 screen-px squares, faction.color
+ * - entities    → 1×1 screen-px dots,   faction.color
+ * - scouts      → 1×1 screen-px dots,   #fbbf24
+ * - home-range rings, campfire, entity state markers → OMITTED
+ */
+function renderWorldTactical(
+  state: GameState,
+  ctx: CanvasRenderingContext2D,
+  camera: Camera,
+  activeScouts: readonly Scout[],
+): void {
+  const inv = 1 / camera.zoom;
+
+  // Settlements: 2×2 screen-px squares.
+  for (const s of state.settlements) {
+    const faction = factionsById(s.faction, state.factions);
+    if (!faction) continue;
+    const px = s.x * TILE_SIZE;
+    const py = s.y * TILE_SIZE;
+    const half = inv;
+    ctx.fillStyle = faction.color;
+    ctx.fillRect(px - half, py - half, 2 * inv, 2 * inv);
+  }
+
+  // Entities: 1×1 screen-px dots.
+  for (const e of state.entities) {
+    const faction = factionsById(e.faction, state.factions);
+    if (!faction) continue;
+    const px = e.x * TILE_SIZE;
+    const py = e.y * TILE_SIZE;
+    ctx.fillStyle = faction.color;
+    ctx.fillRect(px - inv / 2, py - inv / 2, inv, inv);
+  }
+
+  // Scouts: 1×1 screen-px dots, fixed yellow.
+  ctx.fillStyle = '#fbbf24';
+  for (const scout of activeScouts) {
+    const px = scout.x * TILE_SIZE;
+    const py = scout.y * TILE_SIZE;
+    ctx.fillRect(px - inv / 2, py - inv / 2, inv, inv);
+  }
 }
 
 function buildWheatCache(world: import("../core/state").WorldState): void {
