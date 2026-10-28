@@ -232,7 +232,10 @@ Planned prompts from P055 onward, in priority order. Size is an estimate (Chico 
 | P061-d | Card choice result feedback (toast with deltas) | Chico | After a choice, show "+20 comida" / "+30 ADN" / "sin efecto" briefly. Currently silent. |
 | P061-e | Restore `drawThree()` drawn-mutation semantics OR document escape behavior | Chico | P061-b changed `drawThree()` to NOT mutate the global `drawn` until a choice is made. Escaping the modal keeps cards drawable. Document or revert. |
 
-| P062 | 100% Map + Floating UI | Chico | |
+| P062-a | Full-viewport canvas + 100% zoom-out (fit whole map) | Chico | `#world` and `#canvas-wrap` become full-viewport (`position: fixed; inset: 0`). `minZoom` flips from `Math.max` to `Math.min` so the whole grid fits with letterbox. New `camera.test.ts` covers minZoom + clampCamera at fit zoom. No handler changes. |
+| P062-b | Tactical LOD: distant zoom renders buildings as solid cubes, paths as 1px | Chico | `render/canvas.ts` gains a pure `computeLodLevel(zoom)` (threshold 1.5). `detail` at zoom ≥ 1.5 (sprites); `tactical` below (2px cubes + 1px faction-colored paths). No hit-testing changes. New `lod.test.ts` covers the threshold. |
+| P062-c | Glassmorphism overlay + pointer-events (CSS-only UI restyle) | Mediano | New `#ui-overlay` (fixed, z-index 10, `pointer-events: none`). Topbar + sidebar move inside it and regain `pointer-events: auto`. All panels adopt dark cyan glass: `rgba` bg, `backdrop-filter: blur(8px)`, 1px cyan border + subtle neon glow. No logic/DOM-structure changes beyond node relocation. |
+| P062 | 100% Map + Floating UI (umbrella) | — | Superseded by P062-a + P062-b + P062-c. |
 
 | P063 | Eras by Skill | Grande | |
 | P064 | Main Menu + Slots | Mediano | |
