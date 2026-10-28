@@ -172,9 +172,15 @@ export function renderWorld(
   // Clear the previous frame so old scales do not bleed through on zoom changes.
   ctx.clearRect(0, 0, target.canvas.width, target.canvas.height);
 
-  // Paint the ocean background so the area outside the world reads as water,
-  // not as an empty void. Matches the WorldBox-style island boundary.
-  ctx.fillStyle = '#0d2436';
+  // Ocean background: radial gradient, lighter near the island and deeper at
+  // the viewport edges, so the area outside the world reads as water.
+  const cx = target.canvas.width / 2;
+  const cy = target.canvas.height / 2;
+  const radius = Math.max(cx, cy);
+  const oceanGrad = ctx.createRadialGradient(cx, cy, 80, cx, cy, radius);
+  oceanGrad.addColorStop(0, '#123447');
+  oceanGrad.addColorStop(1, '#061420');
+  ctx.fillStyle = oceanGrad;
   ctx.fillRect(0, 0, target.canvas.width, target.canvas.height);
 
   ctx.imageSmoothingEnabled = false;
@@ -187,9 +193,14 @@ export function renderWorld(
   ctx.rect(0, 0, state.world.W * TILE_SIZE, state.world.H * TILE_SIZE);
   ctx.clip();
 
-  // Subtle world-boundary outline: marks the island edge without overpowering it.
-  ctx.strokeStyle = 'rgba(0, 220, 255, 0.25)';
-  ctx.lineWidth = 1;
+  // World-boundary outline: marks the island edge.
+  ctx.strokeStyle = 'rgba(0, 220, 255, 0.55)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(0, 0, state.world.W * TILE_SIZE, state.world.H * TILE_SIZE);
+
+  // Subtle coastal foam halo: a soft translucent ring just outside the border.
+  ctx.strokeStyle = 'rgba(200, 240, 255, 0.15)';
+  ctx.lineWidth = 6;
   ctx.strokeRect(0, 0, state.world.W * TILE_SIZE, state.world.H * TILE_SIZE);
 
   if (terrainDirty || !terrainCache) {
