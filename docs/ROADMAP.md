@@ -182,6 +182,7 @@ Every prompt completed as of P054, grouped by block. The **Commit** column shows
 | P057-b | Housing cap (HOME=15, +10 per house) | `538f7c8` | ✅ |
 | P057-c | Reproduction cooldown + max 3 children per creature | `b49b3c8` | ✅ |
 | P057-d | Buildable houses with colored-square placeholder | `34dcc32` | ✅ |
+| P057-e | Biological reproduction limits, RP per child, hide global food | `ad808f0` | ✅ |
 
 Notes on the **—** rows:
 
