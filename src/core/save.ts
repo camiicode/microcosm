@@ -23,6 +23,7 @@ interface ValidatedSave {
       scout?: boolean;
       mitosis?: number;
       houseTier?: number;
+      scoutTier?: number;
     };
     unlockedTools?: string[];
   };
@@ -145,6 +146,7 @@ export function loadGame(): LoadedGame | null {
             // P059-a migration: old saves only had house: boolean.
             // Tier 1 = had house skill, 0 = did not.
             houseTier: data.player.skills?.houseTier ?? (data.player.skills?.house ? 1 : 0),
+            scoutTier: data.player.skills?.scoutTier ?? 0,
           },
           unlockedTools: new Set(data.player.unlockedTools ?? []),
         },

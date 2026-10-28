@@ -82,7 +82,7 @@ function makeFaction(): import('../../core/state').Faction {
 function makePlayer(): Player {
   return {
     research: 0,
-    skills: { house: false, mill: false, scout: false, mitosis: 0, houseTier: 0 },
+    skills: { house: false, mill: false, scout: false, mitosis: 0, houseTier: 0, scoutTier: 0 },
     unlockedTools: new Set(),
   };
 }

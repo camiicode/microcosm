@@ -117,6 +117,8 @@ export interface Scout {
   faction: number;
   /** Remaining lifetime in sim years. */
   lifetime: number;
+  /** FSM state for the new scout AI (P059-b). */
+  state: 'EXPLORING' | 'FOUNDING' | 'RETURNING';
 }
 
 export interface Player {
@@ -130,6 +132,8 @@ export interface Player {
     mitosis: number;
     /** Vessel Volumetrics tier: 0 = locked, 1/2/3 = tier (P059-a). */
     houseTier: number;
+    /** Chemotaxis Scanners scout tier: 0 = locked, 1/2/3 = tier (P059-b). */
+    scoutTier: number;
   };
   unlockedTools: Set<string>;
 }

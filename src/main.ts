@@ -7,9 +7,7 @@ import {
   STARTING_RP,
   SECONDS_PER_YEAR,
   HOME_POP_CAP,
-  HOUSE_TIER_BONUSES, HOUSE_BUILD_FOOD_COST, SPEEDS, SCOUT_MIN_RADIUS, SCOUT_MAX_RADIUS,
-  SCOUT_SPEED, SCOUT_WANDER_STEP_MIN, SCOUT_WANDER_STEP_MAX,
-  SCOUT_SCAN_RADIUS, SCOUT_FOUND_FOOD, SCOUT_FOUND_MIN_DISTANCE,
+  HOUSE_TIER_BONUSES, HOUSE_BUILD_FOOD_COST, SPEEDS,
   SAVE_INTERVAL_MS,
 } from './core/config';
 import type { Scout } from './core/state';
@@ -27,6 +25,7 @@ import { initLeftSidebar } from './ui/leftSidebar';
 import { initModalSystem, registerModal, openModal, isModalOpen, closeModal } from './ui/modal';
 import { renderDnaTree } from './ui/modals/dnaTree';
 import { renderSettlementDossier } from './ui/modals/settlementDossier';
+import { stepScoutFSM } from './sim/scoutFSM';
 import { screenToWorld } from './render/camera';
 import { stepSim, stepFoodRegen, stepAI, logFactionStats } from './sim/tick';
 import { allocateSettlementId, stepSettlements, stepAIScouting } from './sim/settlement';
@@ -112,7 +111,7 @@ const state: GameState = loadedSave?.state ?? {
   settlements: [],
   player: {
     research: STARTING_RP,
-    skills: { house: false, mill: false, scout: false, mitosis: 0, houseTier: 0 },
+    skills: { house: false, mill: false, scout: false, mitosis: 0, houseTier: 0, scoutTier: 0 },
     unlockedTools: new Set(),
   },
   speedIndex: 1,
@@ -735,13 +734,17 @@ startLoop({
       state.factions,
       state.settlements,
       activeScouts,
-      state.player.skills.scout,
+      state.player.skills,
       100, // minFood — use config later
     );
 
-    // ---- 5. Scout exploration ----
+    // ---- 5. Scout exploration (new FSM, P059-b) ----
+    stepScoutFSM(state.world, state.factions, state.settlements, activeScouts, SIM_TICK_MS / 1000);
+
+    // ---- 5b. Scout exploration (OLD — disabled, keep for reference) ----
+    /*
     for (let i = activeScouts.length - 1; i >= 0; i--) {
-      const scout = activeScouts[i];
+      const scout = activeScouts[i]!;
       if (!scout) continue;
 
       const dt = SIM_TICK_MS / 1000;
@@ -784,17 +787,16 @@ startLoop({
             continue;
           }
           const t = state.world.tiles[iy * state.world.W + ix];
-          if (!t || t.t === 'WATER') continue;
+          if (!t || t!.t === 'WATER') continue;
           scout.tx = nx;
           scout.ty = ny;
           break;
         }
       }
 
-      // Move toward target.
-      if (scout.tx !== null && scout.ty !== null) {
-        const dx = scout.tx - scout.x;
-        const dy = scout.ty - scout.y;
+      // Move toward target.          if (scout.tx !== null && scout.ty !== null) {
+        const dx = scout.tx! - scout.x;
+        const dy = scout.ty! - scout.y;
         const d = Math.hypot(dx, dy);
         if (d > 0.01) {
           const s = SCOUT_SPEED * dt;
@@ -804,7 +806,7 @@ startLoop({
           const iy = Math.floor(ny);
           if (ix >= 0 && iy >= 0 && ix < state.world.W && iy < state.world.H) {
             const t = state.world.tiles[iy * state.world.W + ix];
-            if (t && t.t !== 'WATER') {
+            if (t && t!.t !== 'WATER') {
               scout.x = nx;
               scout.y = ny;
             } else {
@@ -851,8 +853,8 @@ startLoop({
                   || ix >= state.world.W || iy >= state.world.H) continue;
               const t = state.world.tiles[iy * state.world.W + ix];
               if (!t) continue;
-              if (!t.fertile) continue;
-              if (t.food < SCOUT_FOUND_FOOD) continue;
+              if (!t!.fertile) continue;
+              if (t!.food < SCOUT_FOUND_FOOD) continue;
               tilesFound++;
 
               // Found it. Try to found a mill at this tile.
@@ -863,11 +865,11 @@ startLoop({
                 reason = 'faction missing';
                 continue;
               }
-              if (faction.food < MILL_COST) {
-                reason = `faction food ${faction.food.toFixed(1)} < MILL_COST ${MILL_COST}`;
+              if (faction!.food < MILL_COST) {
+                reason = `faction food ${faction!.food.toFixed(1)} < MILL_COST ${MILL_COST}`;
                 continue;
               }
-              faction.food -= MILL_COST;
+              faction!.food -= MILL_COST;
               const maxId = state.settlements.length === 0
                 ? 0
                 : Math.max(...state.settlements.map((s) => s.id));
@@ -909,6 +911,7 @@ startLoop({
         activeScouts.splice(i, 1);
       }
     }
+*/
 
     // ---- 6. Reproduction diagnostic every 50 simulated years ----
     const yr = Math.floor(simYear);

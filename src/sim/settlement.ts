@@ -1,6 +1,6 @@
 import type { WorldState, Entity, Faction, Settlement, Scout } from '../core/state';
 import { getFactionHome } from './entity';
-import { CAPITAL_FOUND_POP } from '../core/config';
+import { CAPITAL_FOUND_POP, SCOUT_MAX_PER_TIER } from '../core/config';
 
 let nextSettlementId = 1;
 
@@ -125,15 +125,18 @@ export function stepAIScouting(
   factions: Faction[],
   settlements: Settlement[],
   activeScouts: Scout[],
-  hasSkill: boolean,
+  playerSkills: { scoutTier?: number },
   minFood: number,
 ): number {
-  if (!hasSkill) return 0;
+  const tier = playerSkills.scoutTier ?? 0;
+  if (tier < 1) return 0;
+  const maxPerTier = SCOUT_MAX_PER_TIER[tier] ?? 1;
   let sent = 0;
   for (const f of factions) {
     if (f.extinct) continue;
     if (f.food < minFood) continue;
-    // One scout per faction max at a time.
+    // Tier-gated: respect max scouts per tier.
+    if (activeScouts.length >= maxPerTier) continue;
     if (activeScouts.some((s) => s.faction === f.id)) continue;
     // Must have a capital.
     const capital = settlements.find(
@@ -151,6 +154,7 @@ export function stepAIScouting(
       cx: capital.x,
       cy: capital.y,
       lifetime: 1,
+      state: 'EXPLORING',
     });
     sent++;
     console.log(`[ai] faction ${f.id} sent a scout at year ${world.ageYears}`);

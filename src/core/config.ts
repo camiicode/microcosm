@@ -84,6 +84,8 @@ export const SKILL_COST_MILL = 150;
 export const SKILL_COST_SCOUT = 300;
 
 export const MILL_HAUL_THRESHOLD = 50; // storedFood units to trigger hauler
+export const SCOUT_TIER_COSTS = [0, 300, 600, 1200];
+export const SCOUT_MAX_PER_TIER = [0, 1, 2, 3];
 
 /** Mitosis Optimization skill costs (P057-g2). */
 export const MITOSIS_COST_1 = 500;

@@ -8,6 +8,7 @@ import {
   MITOSIS_COST_2,
   MITOSIS_COST_3,
   HOUSE_TIER_COSTS,
+  SCOUT_TIER_COSTS,
 } from "../../core/config";
 
 type BooleanSkillKey = 'mill' | 'scout';
@@ -138,6 +139,24 @@ function unlockHouseTier(state: GameState, skill: TierSkillDef, rerender: () => 
   state.player.skills.houseTier = skill.tier;
   // Keep the old house boolean true for backwards compat.
   state.player.skills.house = true;
+  saveGame(state, {
+    eraIndex: 0,
+    simYear: 0,
+    speedIndex: 1,
+    cardDrawElapsedMs: 0,
+  });
+  rerender();
+}
+
+function unlockScoutTier(state: GameState, tier: number, rerender: () => void): void {
+  const currentTier = state.player.skills.scoutTier;
+  if (currentTier >= tier) return;
+  if (currentTier < tier - 1) return; // requires previous tier (locked)
+  const cost = SCOUT_TIER_COSTS[tier];
+  if (cost === undefined || cost <= 0) return;
+  if (state.player.research < cost) return;
+  state.player.research -= cost;
+  state.player.skills.scoutTier = tier;
   saveGame(state, {
     eraIndex: 0,
     simYear: 0,
@@ -438,6 +457,73 @@ const renderDnaTree: ModalRenderer = (container, state) => {
   mitosisSection.appendChild(mlist);
 
   container.appendChild(mitosisSection);
+
+  // --- Flagella Motility: Chemotaxis Scanners (P059-b) ---
+  const scoutSection = document.createElement("div");
+  scoutSection.className = "dna-branch";
+  scoutSection.id = "scout-section";
+
+  const sh = document.createElement("h3");
+  sh.className = "dna-branch-title";
+  sh.textContent = "FLAGELLA MOTILITY";
+  scoutSection.appendChild(sh);
+
+  const snote = document.createElement("p");
+  snote.className = "dna-branch-note";
+  snote.textContent = "Habilidades de exploración activa del jugador.";
+  scoutSection.appendChild(snote);
+
+  const slist = document.createElement("div");
+  slist.className = "dna-skill-list";
+
+  const scoutTierCurrent = state.player.skills.scoutTier;
+  const tier1Cost = SCOUT_TIER_COSTS[1] ?? 300;
+  const tier1Unlocked = scoutTierCurrent >= 1;
+  const tier1Btn = document.createElement("button");
+  tier1Btn.className = "dna-skill-btn";
+  tier1Btn.type = "button";
+
+  const sicon = document.createElement("span");
+  sicon.className = "dna-skill-icon";
+  sicon.textContent = "🔬";
+  tier1Btn.appendChild(sicon);
+
+  const sbody = document.createElement("div");
+  sbody.className = "dna-skill-body";
+
+  const sname = document.createElement("span");
+  sname.className = "dna-skill-name";
+  sname.textContent = "Chemotaxis Scanners";
+  sbody.appendChild(sname);
+
+  if (tier1Unlocked) {
+    tier1Btn.disabled = true;
+    tier1Btn.classList.add("dna-skill-btn--unlocked");
+    const status = document.createElement("span");
+    status.className = "dna-skill-status dna-skill-status--ok";
+    status.textContent = "✓ Unlocked (Tier 1)";
+    sbody.appendChild(status);
+  } else if (state.player.research >= tier1Cost) {
+    tier1Btn.disabled = false;
+    const status = document.createElement("span");
+    status.className = "dna-skill-status";
+    status.textContent = `Desbloquear (Cost: ${tier1Cost} RP)`;
+    sbody.appendChild(status);
+    tier1Btn.addEventListener("click", () => unlockScoutTier(state, 1, rerender));
+  } else {
+    tier1Btn.disabled = true;
+    tier1Btn.classList.add("dna-skill-btn--locked");
+    const missing = Math.floor(tier1Cost - state.player.research);
+    const status = document.createElement("span");
+    status.className = "dna-skill-status dna-skill-status--red";
+    status.textContent = `Necesitas ${missing} RP`;
+    sbody.appendChild(status);
+  }
+
+  tier1Btn.appendChild(sbody);
+  slist.appendChild(tier1Btn);
+  scoutSection.appendChild(slist);
+  container.appendChild(scoutSection);
 
   const grid = document.createElement("div");
   grid.className = "dna-branches";
