@@ -45,12 +45,13 @@ export function setViewport(
   cam.viewH = h;
   cam.worldW = worldW;
   cam.worldH = worldH;
-  // Minimum zoom: the world must always fill the viewport.
-  // This is the ratio of viewport pixels to world pixels,
-  // whichever axis requires the larger scale.
+  // Minimum zoom: fit the WHOLE world in the viewport.
+  // Use the smaller ratio so the whole map is visible;
+  // the axis with the larger view/world ratio keeps
+  // letterbox, and clampCamera centers the world in that case.
   const minByW = cam.viewW / cam.worldW;
   const minByH = cam.viewH / cam.worldH;
-  cam.minZoom = Math.max(minByW, minByH);
+  cam.minZoom = Math.min(minByW, minByH);
   // Max zoom: 4x pixel scale, or minZoom if minZoom is already
   // higher (happens for very large worlds vs small viewports).
   cam.maxZoom = Math.max(cam.minZoom, 4);

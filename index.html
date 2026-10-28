@@ -8,7 +8,7 @@
 </head>
 
 <body>
-  <div id="app">
+  <div id="app" style="width:100vw;height:100vh;position:relative;margin:0;padding:0;display:block">
     <aside id="left-sidebar">
       <div id="left-sidebar-header">🧫 Microcosm</div>
       <nav id="left-sidebar-nav">
@@ -37,7 +37,7 @@
         <div id="log"></div>
       </div>
     </aside>
-    <main id="world">
+    <main id="world" style="position:fixed;inset:0;width:100vw;height:100vh">
       <header id="topbar">
         <div class="stat"><span class="label">Año</span><span id="stat-year">0</span></div>
         <div class="stat"><span class="label">Población</span><span id="stat-pop">0</span></div>
@@ -52,8 +52,8 @@
           <button class="speed-btn" data-speed="10" type="button" hidden>10×</button>
         </div>
       </header>
-      <div id="canvas-wrap">
-        <canvas id="world-canvas"></canvas>
+      <div id="canvas-wrap" style="position:absolute;inset:0;width:100%;height:100%">
+        <canvas id="world-canvas" style="display:block;width:100vw;height:100vh"></canvas>
       </div>
     </main>
     <div id="modal-root"></div>
