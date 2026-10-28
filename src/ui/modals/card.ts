@@ -52,7 +52,7 @@ export const renderCardChoice: ModalRenderer = (
       lbl.textContent = opt.label;
       const eff = document.createElement('span');
       eff.className = 'card-option-effect';
-      eff.textContent = opt.effect;
+      eff.textContent = opt.description;
       btn.appendChild(lbl);
       btn.appendChild(eff);
       opts.appendChild(btn);
