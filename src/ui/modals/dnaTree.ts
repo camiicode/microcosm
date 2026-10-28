@@ -577,6 +577,61 @@ const renderDnaTree: ModalRenderer = (container, state) => {
 
   tier2Btn.appendChild(t2body);
   slist.appendChild(tier2Btn);
+
+  // Tier 3: Synaptic Mapping (P059-b3).
+  const tier3Cost = SCOUT_TIER_COSTS[3] ?? 1200;
+  const tier3Unlocked = scoutTierCurrent >= 3;
+  const tier3Requires = scoutTierCurrent >= 2;
+  const tier3Btn = document.createElement("button");
+  tier3Btn.className = "dna-skill-btn";
+  tier3Btn.type = "button";
+
+  const t3icon = document.createElement("span");
+  t3icon.className = "dna-skill-icon";
+  t3icon.textContent = "🧠";
+  tier3Btn.appendChild(t3icon);
+
+  const t3body = document.createElement("div");
+  t3body.className = "dna-skill-body";
+
+  const t3name = document.createElement("span");
+  t3name.className = "dna-skill-name";
+  t3name.textContent = "Synaptic Mapping";
+  t3body.appendChild(t3name);
+
+  if (tier3Unlocked) {
+    tier3Btn.disabled = true;
+    tier3Btn.classList.add("dna-skill-btn--unlocked");
+    const status = document.createElement("span");
+    status.className = "dna-skill-status dna-skill-status--ok";
+    status.textContent = "✓ Unlocked (Tier 3)";
+    t3body.appendChild(status);
+  } else if (!tier3Requires) {
+    tier3Btn.disabled = true;
+    tier3Btn.classList.add("dna-skill-btn--locked");
+    const status = document.createElement("span");
+    status.className = "dna-skill-status dna-skill-status--red";
+    status.textContent = "Requiere Nivel 2";
+    t3body.appendChild(status);
+  } else if (state.player.research >= tier3Cost) {
+    tier3Btn.disabled = false;
+    const status = document.createElement("span");
+    status.className = "dna-skill-status";
+    status.textContent = `Desbloquear (Cost: ${tier3Cost} RP)`;
+    t3body.appendChild(status);
+    tier3Btn.addEventListener("click", () => unlockScoutTier(state, 3, rerender));
+  } else {
+    tier3Btn.disabled = true;
+    tier3Btn.classList.add("dna-skill-btn--locked");
+    const missing = Math.floor(tier3Cost - state.player.research);
+    const status = document.createElement("span");
+    status.className = "dna-skill-status dna-skill-status--red";
+    status.textContent = `Necesitas ${missing} RP`;
+    t3body.appendChild(status);
+  }
+
+  tier3Btn.appendChild(t3body);
+  slist.appendChild(tier3Btn);
   scoutSection.appendChild(slist);
   container.appendChild(scoutSection);
 

@@ -1,10 +1,12 @@
 import type { WorldState, Faction, Settlement, Scout } from '../core/state';
-import { SCOUT_FOUND_FOOD, SCOUT_TIER2_SPEED_MULT, SCOUT_TIER2_RADIUS_MULT } from '../core/config';
+import { SCOUT_FOUND_FOOD, SCOUT_TIER2_SPEED_MULT, SCOUT_TIER2_RADIUS_MULT, SCOUT_TIER3_MILL_DISCOUNT, MILL_COST } from '../core/config';
 import { allocateSettlementId } from './settlement';
 
 /** In-memory pheromone map: factionId:tileKey -> concentration.
  *  Scavenged each tick; scouts deposit and follow gradients. */
 const pheromoneMap = new Map<string, number>();
+
+export const optimalRoutes = new Map<number, { x: number; y: number }[]>();
 
 export function stepScoutFSM(
   world: WorldState,
@@ -22,6 +24,7 @@ export function stepScoutFSM(
   const speedMult = tier >= 2 ? SCOUT_TIER2_SPEED_MULT : 1;
   const radiusMult = tier >= 2 ? SCOUT_TIER2_RADIUS_MULT : 1;
   const depositAmount = tier >= 2 ? 2 : 1;
+  const millDiscount = tier >= 3 ? SCOUT_TIER3_MILL_DISCOUNT : 1;
 
   for (let i = activeScouts.length - 1; i >= 0; i--) {
     const s = activeScouts[i];
@@ -38,7 +41,7 @@ export function stepScoutFSM(
       // Check for pheromone gradient in a small radius.
       let bestAngle = Math.random() * Math.PI * 2;
       let bestConc = 0;
-      const scanR = Math.ceil(3 * radiusMult);
+      const scanR = tier >= 3 ? 4 : Math.floor(1 + radiusMult);
       for (let dy = -scanR; dy <= scanR; dy++) {
         for (let dx = -scanR; dx <= scanR; dx++) {
           if (dx === 0 && dy === 0) continue;
@@ -72,6 +75,13 @@ export function stepScoutFSM(
       const dy = s.ty - s.y;
       const d = Math.hypot(dx, dy);
       if (d < 1.5) {
+        // Charge mill cost (with tier 3 discount).
+        const cost = Math.round(MILL_COST * millDiscount);
+        const faction = factions.find((f) => f.id === s.faction);
+        if (faction && faction.food >= cost) {
+          faction.food -= cost;
+        }
+
         settlements.push({
           id: allocateSettlementId(settlements),
           kind: 'mill',
@@ -82,6 +92,22 @@ export function stepScoutFSM(
           storedFood: 0,
           createdAt: Math.floor(world.ageYears),
         } as Settlement);
+
+        // Store optimal route for tier 3.
+        if (tier >= 3) {
+          const route: { x: number; y: number }[] = [];
+          const capital = settlements.find((c) => c.faction === s.faction && c.kind === 'capital');
+          if (capital) {
+            for (let i = 0; i <= 10; i++) {
+              route.push({
+                x: s.x + ((capital.x - s.x) * i) / 10,
+                y: s.y + ((capital.y - s.y) * i) / 10,
+              });
+            }
+          }
+          optimalRoutes.set(s.faction, route);
+        }
+
         s.state = 'RETURNING';
         const capital = settlements.find(
           (c) => c.faction === s.faction && c.kind === 'capital',

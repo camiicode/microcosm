@@ -88,6 +88,8 @@ export const SCOUT_TIER_COSTS = [0, 300, 600, 1200];
 export const SCOUT_MAX_PER_TIER = [0, 1, 2, 3];
 export const SCOUT_TIER2_SPEED_MULT = 1.5;
 export const SCOUT_TIER2_RADIUS_MULT = 1.5;
+export const SCOUT_TIER3_MILL_DISCOUNT = 0.8; // 20% off
+export const SCOUT_TIER3_MAX = 3;
 
 /** Mitosis Optimization skill costs (P057-g2). */
 export const MITOSIS_COST_1 = 500;
@@ -195,6 +197,9 @@ export const SCOUT_SCAN_RADIUS = 4;
  *  above this value. Lowered from 3 so scouts actually stop on
  *  fed patches instead of walking past them. */
 export const SCOUT_FOUND_FOOD = 1;
+
+/** Food cost to found a mill. */
+export const MILL_COST = 8;
 
 /** A mill can only be founded this far (tiles) from any
  *  existing same-faction settlement. Raised from 12 to 20 so
