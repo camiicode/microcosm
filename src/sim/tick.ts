@@ -20,6 +20,7 @@ import {
   MILL_HAUL_THRESHOLD,
   HOUSE_TIER_BONUSES,
 } from '../core/config';
+import { drainStoredFood } from './economy';
 
 /** Return the max children per creature for the given skill set.
  *  P057-g2: replaces the hardcoded MAX_CHILDREN_PER_CREATURE gate.
@@ -318,12 +319,14 @@ export function stepSim(
   // (they have more deposit traffic stocking them).
   if (settlements) {
     for (const s of settlements) {
-    if (s.storedFood <= 0) continue;
-    const faction = factions.find((f) => f.id === s.faction);
-    if (!faction) continue;
-    const drain = s.storedFood * cfg.settlementDrainRate * dt;
-    s.storedFood -= drain;
-    faction.food += drain;
+      if (s.storedFood <= 0) continue;
+      const faction = factions.find((f) => f.id === s.faction);
+      if (!faction) continue;
+      const r = drainStoredFood({ storedFood: s.storedFood, drainRate: cfg.settlementDrainRate, dt });
+      if (r.applied) {
+        s.storedFood = r.newStoredFood;
+        faction.food += r.creditedToFaction;
+      }
     }
   }
 
