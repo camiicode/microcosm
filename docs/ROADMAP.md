@@ -175,7 +175,8 @@ Every prompt completed as of P054, grouped by block. The **Commit** column shows
 | Prompt | Title | Commit | Status |
 | --- | --- | --- | --- |
 | P056 | New game reset | `3ca280f` | ✅ |
-| P056.5a | Test T1: save/load round-trip (`core/save.ts`) | `132feac` | ✅ || P056.5f | CI workflow (GitHub Actions) | `26b4307` | ✅ |
+| P056.5a | Test T1: save/load round-trip (`core/save.ts`) | `132feac` | ✅ |
+| P056.5f | CI workflow (GitHub Actions) | `26b4307` | ✅ |
 | P057 | Housing + aging + population cap | — | 🚧 |
 | P057-a | Natural aging and death | `6066f72` | ✅ |
 | P057-a-fix | Fix units bug | `6066f72` | ✅ |
@@ -187,6 +188,12 @@ Every prompt completed as of P054, grouped by block. The **Commit** column shows
 | P057-g1 | Functional skill tree with RP purchase | `b1788be` | ✅ |
 | P057-g2 | Remove manual build buttons, campfire placeholder, strict bed cap, mitosis skills | `275d395` | ✅ |
 | P057-g3b | Autonomous scout sending | `1e74951` | ✅ |
+
+---
+
+## Open Questions
+
+- **ADN is strictly tied to births (+30 RP per child). Food collection does not grant ADN.**
 
 Notes on the **—** rows:
 
@@ -209,19 +216,40 @@ Planned prompts from P055 onward, in priority order. Size is an estimate (Chico 
 | P056.5d | Test T4: determinism and exact clamps (`generator.ts`, `entity.ts`/`tick.ts`) | Chico | Same seed → deeply equal world (different seeds → different worlds); an entity at exact known coordinates near the boundary lands on the exact expected clamped coordinate after one step. |
 | P056.5e | Test T5: loop and economy integration (`core/loop.ts`, `sim/tick.ts`) | Mediano | A `step` that throws does not stop later ticks (pins the P052-fix3 fix) and the error is reported; `stepSim` scenarios cover starvation → death → removal, passive faction income accrual, and reproduction at threshold. |
 | P057 | Housing + aging + population cap | Grande | Creatures die of old age; reproduction is blocked above a per-settlement cap; housing structures raise the cap. |
-| P058 | ADN by food collection | Mediano | ADN is gained per unit of food collected by factions, not only by population. |
-| P059 | Home reassignment to mills | Mediano | Villagers whose nearest same-faction settlement is a mill get their home centered on the mill; the mill becomes self-sustaining. |
-| P060 | Functional skill tree | Grande | Unlocks cost ADN, usage costs ADN; per-faction affinity affects acquisition time; DNA tree UI reflects real state. |
-| P061 | Card redesign | Mediano | Cards have a "tech" visual style; 3 cards are 3 options (not 9); card effects apply a first cosmetic state change. |
-| P062 | Map 100% + floating UI | Chico | The canvas fills the viewport; UI panels have transparent backgrounds and float over the map. |
-| P063 | Eras by skill acquisition | Grande | A faction acquiring the era-key skill advances the world; year thresholds no longer drive era progression. |
-| P064 | Main menu + save slots | Mediano | Main menu at boot with Start / Load / Save (4-5 slots) / Options (disabled). |
+| P058 | Micro-Settlement Logistics (Ant-style) | Mediano | Mills become autonomous. Villagers reassign their home to the nearest mill. Haulers carry food from mills back to the capital. |
+| P059 | Tiered Skill Tree (Houses & Scouts) | Mediano | Add levels to Houses (Vessel Volumetrics) and Scouts (Flagella Motility). 3 tiers each. |
+| P060 | Functional Skill Tree | — | ✅ |
+| P061 | Tech Card Redesign | Mediano | |
+| P062 | 100% Map + Floating UI | Chico | |
+| P063 | Eras by Skill | Grande | |
+| P064 | Main Menu + Slots | Mediano | |
+
+### Sub-prompts for P058: Micro-Settlement Logistics (Ant-style)
+
+- **P058-a:** Home reassignment to nearest mill.
+- **P058-b:** Hauler role (transport food from mill to capital).
+- **P058-c:** Capital deposit + visual feedback.
+
+### Sub-prompts for P059: Tiered Skill Tree (Houses & Scouts)
+
+- **P059-a:** House tiers (400/800/1500 RP, +5/+10/+20 pop).
+- **P059-b:** Scout tiers (300/600/1200 RP, 1/2/3 scouts, speed/vision).
+- **P059-c:** UI update for tiered skills.
 
 ---
 
 ## 7. Ideas / Not Scheduled
 
 Ideas discussed but not scheduled. They are documented here so they do not get lost; they are not assigned a prompt number until someone picks them up.
+
+- **Black Market Contraband (Meta-progression / Prestige)**
+  - **Value of the Plate:** Each active Petri dish computes a market value (maturity index) based on faction tech progress, eras reached, and total birth history.
+  - **Package & Liquidate Sample:** A button in the pause menu allows the player to voluntarily destroy the current plate. The current run is lost, but the scientist earns a permanent global currency called "Contraband Credits".
+  - **Desktop Store (Permanent Progress):** Spend Contraband Credits on the main menu to unlock:
+    - New Petri dish types (maps with specific agar properties or bacterial infection rates).
+    - Stronger chemical reagents in the lab toolbar.
+    - Increased genetic points budget for faction initial build.
+  - **Technical note:** The profile (Contraband Credits and unlocked tools) must be saved in a separate localStorage key (e.g., `microcosm:profile`) independent of the active dish save (`microcosm:save`). Prepare the global data structures for this now, even if the UI is post-MVP.
 
 - **Isometric tilt** — Apply `ctx.transform()` to give the map a slight 15–20° tilt. *Status: tested in a session; looked wrong with the current sprites because they are drawn front-facing. Post-MVP.*
 - **Real isometric renderer** — Migrate to a Canvas 2D isometric renderer or a Three.js isometric camera. *Status: requires new sprites drawn at 2:1 diamond proportions and a new render pipeline. Post-MVP, and only if the game warrants the investment.*
