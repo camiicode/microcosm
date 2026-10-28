@@ -29,7 +29,7 @@ import { renderDnaTree } from './ui/modals/dnaTree';
 import { renderSettlementDossier } from './ui/modals/settlementDossier';
 import { screenToWorld } from './render/camera';
 import { stepSim, stepFoodRegen, stepAI, logFactionStats } from './sim/tick';
-import { allocateSettlementId, stepSettlements } from './sim/settlement';
+import { allocateSettlementId, stepSettlements, stepAIScouting } from './sim/settlement';
 import { drawThree, resetDeck } from './cards/deck';
 import { renderCardChoice } from './ui/modals/card';
 import { CARD_DRAW_INTERVAL_SECONDS } from './core/config';
@@ -726,6 +726,17 @@ startLoop({
     if (founded > 0) {
       console.log('[settlements] founded', founded, 'total', state.settlements.length);
     }
+
+    // ---- 4b. Autonomous scout sending ----
+    stepAIScouting(
+      state.world,
+      state.entities,
+      state.factions,
+      state.settlements,
+      activeScouts,
+      state.player.skills.scout,
+      100, // minFood — use config later
+    );
 
     // ---- 5. Scout exploration ----
     for (let i = activeScouts.length - 1; i >= 0; i--) {

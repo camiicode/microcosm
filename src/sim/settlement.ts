@@ -1,4 +1,4 @@
-import type { WorldState, Entity, Faction, Settlement } from '../core/state';
+import type { WorldState, Entity, Faction, Settlement, Scout } from '../core/state';
 import { getFactionHome } from './entity';
 import { CAPITAL_FOUND_POP } from '../core/config';
 
@@ -32,8 +32,7 @@ export interface SettlementConfig {
  *  Capital at CAPITAL_FOUND_POP living members. Clustering-based
  *  outpost founding and automatic mill founding are disabled here
  *  and return with the skill gate in P057-g. Pop recompute and
- *  extinction removal still run every tick. */
-export function stepSettlements(
+ *  extinction removal still run every tick. */export function stepSettlements(
   world: WorldState,
   entities: Entity[],
   factions: Faction[],
@@ -118,4 +117,44 @@ export function stepSettlements(
   // since settlements no longer come from clusters.
 
   return founded;
-}
+}
+
+export function stepAIScouting(
+  world: WorldState,
+  _entities: Entity[],
+  factions: Faction[],
+  settlements: Settlement[],
+  activeScouts: Scout[],
+  hasSkill: boolean,
+  minFood: number,
+): number {
+  if (!hasSkill) return 0;
+  let sent = 0;
+  for (const f of factions) {
+    if (f.extinct) continue;
+    if (f.food < minFood) continue;
+    // One scout per faction max at a time.
+    if (activeScouts.some((s) => s.faction === f.id)) continue;
+    // Must have a capital.
+    const capital = settlements.find(
+      (s) => s.faction === f.id && s.kind === 'capital',
+    );
+    if (!capital) continue;
+    // Deduct food and spawn a scout at the capital.
+    f.food -= minFood;
+    activeScouts.push({
+      faction: f.id,
+      x: capital.x,
+      y: capital.y,
+      tx: null,
+      ty: null,
+      cx: capital.x,
+      cy: capital.y,
+      lifetime: 1,
+    });
+    sent++;
+    console.log(`[ai] faction ${f.id} sent a scout at year ${world.ageYears}`);
+  }
+  return sent;
+}
+
