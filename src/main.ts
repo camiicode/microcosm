@@ -829,73 +829,45 @@ startLoop({
       let tilesFound = 0;
       let reason: string | null = null;
       if (scout.lifetime > 0) {
-        const scx = Math.floor(scout.x);
-        const scy = Math.floor(scout.y);
-        // Nearest same-faction settlement distance from the
-        // scout's position.
-        let nearestDist = Infinity;
-        for (const s of state.settlements) {
-          if (s.faction !== scout.faction) continue;
-          const d = Math.hypot(s.x - scout.x, s.y - scout.y);
-          if (d < nearestDist) nearestDist = d;
-        }
+        // Ask the pure decision function whether we should found a mill.
+        const decision = decideScoutMillFounding({
+          scout: { x: scout.x, y: scout.y, faction: scout.faction },
+          settlements: state.settlements,
+          tiles: state.world.tiles,
+          worldW: state.world.W,
+          worldH: state.world.H,
+          factionFood: state.factions.find((f) => f.id === scout.faction)?.food ?? 0,
+        });
 
-        if (nearestDist < SCOUT_FOUND_MIN_DISTANCE) {
-          reason = `too close to settlement (${nearestDist.toFixed(1)} < ${SCOUT_FOUND_MIN_DISTANCE})`;
-        } else {
-          // Scan a small radius around the scout.
-          outer:
-          for (let dy = -SCOUT_SCAN_RADIUS; dy <= SCOUT_SCAN_RADIUS; dy++) {
-            for (let dx = -SCOUT_SCAN_RADIUS; dx <= SCOUT_SCAN_RADIUS; dx++) {
-              const ix = scx + dx;
-              const iy = scy + dy;
-              if (ix < 0 || iy < 0
-                  || ix >= state.world.W || iy >= state.world.H) continue;
-              const t = state.world.tiles[iy * state.world.W + ix];
-              if (!t) continue;
-              if (!t!.fertile) continue;
-              if (t!.food < SCOUT_FOUND_FOOD) continue;
-              tilesFound++;
+        if (decision.shouldFoundMill && decision.targetTileX != null && decision.targetTileY != null) {
+          const ix = decision.targetTileX;
+          const iy = decision.targetTileY;
 
-              // Found it. Try to found a mill at this tile.
-              const faction = state.factions.find(
-                (f) => f.id === scout.faction,
-              );
-              if (!faction) {
-                reason = 'faction missing';
-                continue;
-              }
-              if (faction!.food < MILL_COST) {
-                reason = `faction food ${faction!.food.toFixed(1)} < MILL_COST ${MILL_COST}`;
-                continue;
-              }
-              faction!.food -= MILL_COST;
-              const maxId = state.settlements.length === 0
-                ? 0
-                : Math.max(...state.settlements.map((s) => s.id));
-              state.settlements.push({
-                id: maxId + 1,
-                x: ix + 0.5,
-                y: iy + 0.5,
-                faction: scout.faction,
-                pop: 0,
-                createdAt: state.world.age,
-                kind: 'mill',
-                storedFood: 0,
-              });
-              addLog(`🧭 Explorador encontró un buen sitio en (${ix}, ${iy}).`, state);
-              founded = true;
-              break outer;
-            }
+          // Spend the mill cost and create the settlement.
+          const faction = state.factions.find((f) => f.id === scout.faction);
+          if (faction && faction.food >= MILL_COST) {
+            faction.food -= MILL_COST;
+            const maxId = state.settlements.length === 0
+              ? 0
+              : Math.max(...state.settlements.map((s) => s.id));
+            state.settlements.push({
+              id: maxId + 1,
+              x: ix + 0.5,
+              y: iy + 0.5,
+              faction: scout.faction,
+              pop: 0,
+              createdAt: state.world.age,
+              kind: 'mill',
+              storedFood: 0,
+            });
+            addLog(`🧭 Explorador encontró un buen sitio en (${ix}, ${iy}).`, state);
+            founded = true;
           }
         }
 
-        if (!founded && reason === null) {
-          reason = tilesFound === 0
-            ? 'no fertile tile with food in scan radius'
-            : 'unknown';
+        if (!founded) {
+          reason = decision.reason ?? (tilesFound === 0 ? 'no fertile tile with food in scan radius' : 'unknown');
         }
-
       }
 
       // Despawn on found, lifetime over, or out of bounds.
