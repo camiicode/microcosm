@@ -110,7 +110,11 @@ const state: GameState = loadedSave?.state ?? {
   entities: [],
   factions: [],
   settlements: [],
-  player: { research: STARTING_RP, skills: {}, unlockedTools: new Set() },
+  player: {
+    research: STARTING_RP,
+    skills: { house: false, mill: false, scout: false },
+    unlockedTools: new Set(),
+  },
   speedIndex: 1,
   nextEntityId: 1,
   nextFactionId: 1,
@@ -727,6 +731,7 @@ startLoop({
         millCost: MILL_COST,
         millChancePerTick: MILL_CHANCE_PER_TICK,
         millMinSpacing: MILL_MIN_SPACING,
+        playerSkills: state.player.skills,
       },
       dt,
     );

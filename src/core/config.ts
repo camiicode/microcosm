@@ -64,6 +64,16 @@ export const HOUSE_POP_BONUS = 10;
 export const HOUSE_COST = 20;
 export const HOUSE_SIZE = 10;
 
+// --- SKILLS --------------------------------------------------
+// (P057-g1: skill purchase costs in RP)
+
+/** RP cost to unlock the House skill. */
+export const SKILL_COST_HOUSE = 200;
+/** RP cost to unlock the Mill skill. */
+export const SKILL_COST_MILL = 150;
+/** RP cost to unlock the Scout skill. */
+export const SKILL_COST_SCOUT = 300;
+
 // --- AGING ---------------------------------------------------
 
 /** Age (in sim years) at which creatures become sexually
@@ -86,7 +96,7 @@ export const RP_PER_CHILD = 30;
 /** Base maximum lifespan in sim years. */
 export const CREATURE_MAX_AGE_YEARS = 60;
 
-/** Random lifespan variance: a creature dies at a random
+/** Random lifespan variance: the creature dies at a random
  *  point between [max - variance, max + variance]. */
 export const CREATURE_LIFESPAN_VARIANCE = 10;
 
@@ -214,4 +224,4 @@ export const MAX_LOG_ENTRIES = 200;
 export const OFFLINE_CAP_MS = 86_400_000;
 
 /** Offline simulation rate — no speed multiplier is applied. */
-export const OFFLINE_RATE = 1;
+export const OFFLINE_RATE = 1;

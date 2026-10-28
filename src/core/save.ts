@@ -17,7 +17,11 @@ interface ValidatedSave {
   settlements: Settlement[];
   player: {
     research: number;
-    skills?: Record<string, boolean>;
+    skills?: {
+      house?: boolean;
+      mill?: boolean;
+      scout?: boolean;
+    };
     unlockedTools?: string[];
   };
   speedIndex?: number;
@@ -131,7 +135,11 @@ export function loadGame(): LoadedGame | null {
         settlements: data.settlements,
         player: {
           research: data.player.research,
-          skills: data.player.skills ?? {},
+          skills: {
+            house: data.player.skills?.house ?? false,
+            mill: data.player.skills?.mill ?? false,
+            scout: data.player.skills?.scout ?? false,
+          },
           unlockedTools: new Set(data.player.unlockedTools ?? []),
         },
         speedIndex: data.speedIndex ?? 1,

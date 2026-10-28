@@ -50,10 +50,10 @@ export interface SimConfig {
   }) => void;
 }
 
-/** Automatic mill founding by villagers is disabled until the
- *  skill gate lands in P057-g. The block below is kept intact
- *  and re-enabled by flipping this flag. */
-const AUTO_MILL_FOUNDING = false;
+/** Diagnostic override for the mill skill gate (P057-g1).
+ *  When true, villagers found mills regardless of whether the
+ *  Mill skill has been purchased. Leave false in normal play. */
+const FORCE_MILL_FOUNDING = false;
 
 export interface AIConfig {
   hungerThreshold: number;
@@ -73,6 +73,9 @@ export interface AIConfig {
   millCost?: number;
   millChancePerTick?: number;
   millMinSpacing?: number;
+  /** The player's skill flags, passed from main.ts so villager
+   *  mill founding can be gated on the Mill skill (P057-g1). */
+  playerSkills?: { house?: boolean; mill?: boolean; scout?: boolean };
 }
 
 export function logFactionStats(
@@ -429,9 +432,10 @@ export function stepAI(
       // Mill founding attempt: this creature just switched to
       // DEPOSIT while standing on its last food tile. If it is far
       // from any same-faction settlement, found a mill here.
-      // Disabled until P057-g (skill-gated); see AUTO_MILL_FOUNDING.
+      // Gated on the Mill skill (P057-g1).
+      const millSkillOwned = cfg.playerSkills?.mill === true || FORCE_MILL_FOUNDING;
       if (
-        AUTO_MILL_FOUNDING
+        millSkillOwned
         && cfg.millDistanceThreshold != null &&
         cfg.millCost != null &&
         cfg.millChancePerTick != null &&

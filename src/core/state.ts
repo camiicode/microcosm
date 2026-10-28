@@ -120,7 +120,12 @@ export interface Scout {
 
 export interface Player {
   research: number;
-  skills: Record<string, boolean>;
+  /** Gated skills purchased with RP (P057-g1). */
+  skills: {
+    house: boolean;
+    mill: boolean;
+    scout: boolean;
+  };
   unlockedTools: Set<string>;
 }
 
@@ -188,7 +193,11 @@ export type SaveEntity = Omit<Entity, 'target'>;
 /** Player as serialized: `unlockedTools` is a Set in memory. */
 export interface SavePlayer {
   research: number;
-  skills: Record<string, boolean>;
+  skills: {
+    house: boolean;
+    mill: boolean;
+    scout: boolean;
+  };
   unlockedTools: string[];
 }
 
