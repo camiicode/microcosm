@@ -45,6 +45,7 @@ function makeEntity(x: number, y: number, factionId: number, id: number): Entity
     speed: 1.5,
     carriedFood: 0,
     lastBirthYear: 0,
+    nextBirthYear: 0,
     childrenCount: 0,
   };
 }
@@ -58,8 +59,6 @@ const cfg: SimConfig = {
   reproHungerMax: 30,
   reproHpMinFraction: 0.7,
   reproMinAge: 8,
-  reproChancePerTick: 0.05,
-  factionFoodReproCost: 6,
   terrainFoodMax: (tile: { t: string; fertile: boolean }): number => {
     if (!tile.fertile) return 0;
     if (tile.t === 'GRASS') return 50;

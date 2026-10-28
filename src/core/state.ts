@@ -37,8 +37,12 @@ export interface Entity {
   /** Personal death age in sim years. Rolled once at birth,
    *  stays constant for the creature's life. */
   maxAgeYears: number;
-  /** Sim year of last successful birth, or 0 if none. */
+  /** Sim year of last successful birth, or 0 if none. Kept
+   *  for stats; reproduction gating uses nextBirthYear. */
   lastBirthYear: number;
+  /** Sim year at which this creature may give birth again.
+   *  Rolled at birth (1-2 years later). 0 = never birthed. */
+  nextBirthYear: number;
   /** Total children produced by this creature. */
   childrenCount: number;
   state: EntityState;

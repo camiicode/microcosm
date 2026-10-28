@@ -28,6 +28,7 @@ function makeEntity(hx: number, hy: number, overrides: Partial<Entity> = {}): En
     state: 'WANDER', aiCd: 0, target: null, speed: 1.5,
     carriedFood: 0,
     lastBirthYear: 0,
+    nextBirthYear: 0,
     childrenCount: 0,
     ...overrides,
   };

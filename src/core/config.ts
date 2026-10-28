@@ -65,8 +65,19 @@ export const HOUSE_SIZE = 10;
 /** Age (in sim years) at which creatures become sexually
  *  mature and can reproduce. */
 export const REPRO_MIN_AGE_YEARS = 15;
-export const REPRO_COOLDOWN_YEARS = 1;
+/** Gestation cooldown after a birth, drawn uniformly in
+ *  [MIN, MAX] sim years at the moment of birth. */
+export const REPRO_COOLDOWN_MIN_YEARS = 1;
+export const REPRO_COOLDOWN_MAX_YEARS = 2;
 export const MAX_CHILDREN_PER_CREATURE = 3;
+/** Probability that an eligible creature gives birth in one
+ *  sim year. Converted to a per-tick chance inside stepSim. */
+export const REPRO_CHANCE_PER_YEAR = 0.08;
+/** Fixed faction-food cost of one birth, independent of the
+ *  faction's population size. */
+export const FOOD_COST_PER_CHILD = 6;
+/** Player ADN awarded per successful birth. */
+export const RP_PER_CHILD = 30;
 
 /** Base maximum lifespan in sim years. */
 export const CREATURE_MAX_AGE_YEARS = 60;
@@ -112,7 +123,7 @@ export const FIGHT_DAMAGE_BASE = 6;
 export const RESEARCH_PER_CREATURE = 0.02;
 
 /** Research Points the player starts a run with. */
-export const STARTING_RP = 50;
+export const STARTING_RP = 0;
 
 /** Cost in ADN per scout launch (one launch per faction). */
 export const SCOUT_COST = 30;

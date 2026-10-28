@@ -66,6 +66,7 @@ function makeState(): GameState {
     speed: 1.5,
     carriedFood: 0,
     lastBirthYear: 4,
+    nextBirthYear: 7,
     childrenCount: 2,
     // Live pointer into the entity graph; must never survive the
     // save (it is stripped) and must revive as null on load.
@@ -155,8 +156,10 @@ describe('save/load round-trip', () => {
     expect(state.world.age).toBe(100);
     expect(state.world.ageYears).toBe(42);
     expect(state.entities[0]?.lastBirthYear).toBe(4);
+    expect(state.entities[0]?.nextBirthYear).toBe(7);
     expect(state.entities[0]?.childrenCount).toBe(2);
     expect(state.entities[1]?.lastBirthYear).toBe(4);
+    expect(state.entities[1]?.nextBirthYear).toBe(7);
     expect(state.entities[1]?.childrenCount).toBe(2);
     expect(state.world.W).toBe(4);
     expect(state.world.H).toBe(4);
@@ -183,6 +186,7 @@ describe('save/load round-trip', () => {
     const oldEntities = oldSave.entities as Array<Record<string, unknown>>;
     for (const entity of oldEntities) {
       delete entity.lastBirthYear;
+      delete entity.nextBirthYear;
       delete entity.childrenCount;
     }
     localStorage.setItem(SAVE_KEY, JSON.stringify(oldSave));
@@ -190,6 +194,7 @@ describe('save/load round-trip', () => {
     const loaded = loadGame();
     expect(loaded?.state.world.ageYears).toBe(0);
     expect(loaded?.state.entities[0]?.lastBirthYear).toBe(0);
+    expect(loaded?.state.entities[0]?.nextBirthYear).toBe(0);
     expect(loaded?.state.entities[0]?.childrenCount).toBe(0);
   });
 

@@ -53,6 +53,7 @@ export function spawnEntity(
     speed: 1.5,
     carriedFood: 0,
     lastBirthYear: 0,
+    nextBirthYear: 0,
     childrenCount: 0,
   };
 

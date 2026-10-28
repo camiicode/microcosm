@@ -14,7 +14,6 @@ function setIfChanged(id: string, value: string): void {
 export function updateTopbar(state: GameState, year: number): void {
   setIfChanged('stat-year', String(Math.floor(year)));
   setIfChanged('stat-pop', String(state.entities.length));
-  setIfChanged('stat-food', String(totalFood(state).toFixed(0)));
   setIfChanged('stat-rp', String(Math.floor(state.player.research)));
   setIfChanged('stat-adn', String(Math.floor(state.player.research)));
   setIfChanged('stat-seed', String(state.world.seed));
@@ -26,12 +25,4 @@ export function setActiveSpeed(speed: number): void {
     const value = Number(b.dataset.speed);
     b.classList.toggle('active', value === speed);
   });
-}
-
-function totalFood(state: GameState): number {
-  let sum = 0;
-  for (const t of state.world.tiles) {
-    if (t && t.t !== 'WATER') sum += t.food;
-  }
-  return sum;
 }

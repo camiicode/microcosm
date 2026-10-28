@@ -4,6 +4,7 @@ import {
   TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD, FOOD_REGEN_BASE, MAX_SETTLEMENTS,
   SETTLEMENT_MIN_SPACING, SETTLEMENT_OUTPOST_MIN_POP, MAX_ENTITIES, HOME_RANGE,
   REPRO_MIN_AGE_YEARS,
+  STARTING_RP,
   SECONDS_PER_YEAR,
   HOME_POP_CAP,
   HOUSE_POP_BONUS, HOUSE_COST, SPEEDS, SCOUT_COST, SCOUT_MIN_RADIUS, SCOUT_MAX_RADIUS,
@@ -109,7 +110,7 @@ const state: GameState = loadedSave?.state ?? {
   entities: [],
   factions: [],
   settlements: [],
-  player: { research: 50, skills: {}, unlockedTools: new Set() },
+  player: { research: STARTING_RP, skills: {}, unlockedTools: new Set() },
   speedIndex: 1,
   nextEntityId: 1,
   nextFactionId: 1,
@@ -320,8 +321,6 @@ const simCfg: SimConfig = {
   popCapBase: HOME_POP_CAP,
   popCapPerHouse: HOUSE_POP_BONUS,
   reproMinAge: REPRO_MIN_AGE_YEARS,
-  reproChancePerTick: 0.05,
-  factionFoodReproCost: 6,
   passiveFactionIncome: PASSIVE_FACTION_INCOME,
   settlementDrainRate: SETTLEMENT_DRAIN_RATE,
   millDistanceThreshold: MILL_DISTANCE_THRESHOLD,
@@ -747,6 +746,7 @@ startLoop({
       simCfg,
       dt,
       state.settlements,
+      state.player,
     );
 
     for (const child of newborns) {

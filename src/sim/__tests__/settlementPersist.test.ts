@@ -34,6 +34,7 @@ function makeEntity(id: number, x: number, y: number, faction: number): Entity {
     state: 'WANDER', aiCd: 0, target: null, speed: 1.5,
     carriedFood: 0,
     lastBirthYear: 0,
+    nextBirthYear: 0,
     childrenCount: 0,
   };
 }

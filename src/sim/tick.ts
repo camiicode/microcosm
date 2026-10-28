@@ -1,4 +1,4 @@
-import type { WorldState, Entity, Faction, Settlement } from '../core/state';
+import type { WorldState, Entity, Faction, Settlement, Player } from '../core/state';
 import { getFactionHome } from './entity';
 import { indexWorld } from '../world/grid';
 import { isWalkable, terrainSpeed } from '../world/terrain';
@@ -7,7 +7,11 @@ import {
   HOME_RANGE,
   CREATURE_MAX_AGE_YEARS,
   CREATURE_LIFESPAN_VARIANCE,
-  REPRO_COOLDOWN_YEARS,
+  REPRO_COOLDOWN_MIN_YEARS,
+  REPRO_COOLDOWN_MAX_YEARS,
+  REPRO_CHANCE_PER_YEAR,
+  FOOD_COST_PER_CHILD,
+  RP_PER_CHILD,
   MAX_CHILDREN_PER_CREATURE,
 } from '../core/config';
 
@@ -23,8 +27,6 @@ export interface SimConfig {
   reproHungerMax: number;
   reproHpMinFraction: number;
   reproMinAge: number;
-  reproChancePerTick: number;
-  factionFoodReproCost: number;
   passiveFactionIncome: number;
   settlementDrainRate: number;
   millDistanceThreshold: number;
@@ -146,25 +148,14 @@ export function stepSim(
   cfg: SimConfig,
   dt: number,
   settlements?: Settlement[],
+  /** Player whose ADN is credited per birth; omitted in tests. */
+  player?: Player,
 ): Array<Entity> {
   const newborns: Entity[] = [];
   world.ageYears += dt / cfg.secondsPerYear;
   const simYear = world.ageYears;
-
-  // Per-faction reproduction cost for this tick, scaled by faction
-  // size to avoid extinction vortices in small factions.
-  const reproCostByFaction = new Map<number, number>();
-  for (const f of factions) {
-    const pop = entities.filter(
-      (other) => other.faction === f.id && other.hp > 0,
-    ).length;
-    let cost: number;
-    if (pop < 5) cost = 1;
-    else if (pop < 20) cost = 2;
-    else if (pop < 50) cost = 4;
-    else cost = cfg.factionFoodReproCost;
-    reproCostByFaction.set(f.id, cost);
-  }
+  // Birth chance scaled from a yearly probability to this tick.
+  const chanceThisTick = REPRO_CHANCE_PER_YEAR * (dt / cfg.secondsPerYear);
 
   let eligible = 0;
   let failedHunger = 0;
@@ -223,9 +214,6 @@ export function stepSim(
     const me2 = factions.find((f) => f.id === e.faction);
     if (!me2) continue;
 
-    const cost = reproCostByFaction.get(e.faction)
-      ?? cfg.factionFoodReproCost;
-
     // Housing cap: reproduction is blocked once the faction has
     // reached the population ceiling implied by its houses.
     const factionPop = entities.filter(
@@ -242,23 +230,25 @@ export function stepSim(
     // Minimum reproductive age (centralizes eligibility; the simConfig
     // value is now actually consumed by the live gate).
     if (e.age < cfg.reproMinAge) continue;
-    // Biological limits (P058).
+    // Biological limits (P057-e).
     if (e.childrenCount >= MAX_CHILDREN_PER_CREATURE) continue;
-    if (
-      e.lastBirthYear !== 0
-      && simYear - e.lastBirthYear < REPRO_COOLDOWN_YEARS
-    ) continue;
+    if (simYear < e.nextBirthYear) continue;
     if (e.hunger >= cfg.reproHungerMax) { failedHunger++; continue; }
     if (e.hp <= e.maxHp * cfg.reproHpMinFraction) { failedHp++; continue; }
-    if (me2.food <= cost) { failedFactionFood++; continue; }
+    if (me2.food <= FOOD_COST_PER_CHILD) { failedFactionFood++; continue; }
     eligible++;
-    if (Math.random() < cfg.reproChancePerTick) {
+    if (Math.random() < chanceThisTick) {
       const child = makeChild(world, e, factions, settlements);
       if (child) {
         newborns.push(child);
-        me2.food -= cost;
+        me2.food -= FOOD_COST_PER_CHILD;
         e.childrenCount += 1;
         e.lastBirthYear = simYear;
+        // Gestation cooldown: next birth 1-2 sim years from now.
+        e.nextBirthYear = simYear
+          + REPRO_COOLDOWN_MIN_YEARS
+          + Math.random() * (REPRO_COOLDOWN_MAX_YEARS - REPRO_COOLDOWN_MIN_YEARS);
+        if (player) player.research += RP_PER_CHILD;
       }
     }
   }
@@ -346,6 +336,7 @@ export function makeChild(
     speed: 1.5,
     carriedFood: 0,
     lastBirthYear: 0,
+    nextBirthYear: 0,
     childrenCount: 0,
   };
 }

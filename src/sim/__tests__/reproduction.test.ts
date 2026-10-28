@@ -1,8 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
 import { stepSim, type SimConfig } from '../tick';
-import { REPRO_COOLDOWN_YEARS, MAX_CHILDREN_PER_CREATURE } from '../../core/config';
+import {
+  MAX_CHILDREN_PER_CREATURE,
+  REPRO_CHANCE_PER_YEAR,
+  FOOD_COST_PER_CHILD,
+  RP_PER_CHILD,
+} from '../../core/config';
 import { reproEligibility } from '../reproduction';
-import type { Entity } from '../../core/state';
+import type { Entity, Player } from '../../core/state';
 
 const cfg = { hungerMax: 45, hpMinFraction: 0.7, minAge: 8 };
 
@@ -27,6 +32,7 @@ function makeEntity(overrides: Partial<Entity> = {}): Entity {
     carriedFood: 0,
     maxAgeYears: 1000,
     lastBirthYear: 0,
+    nextBirthYear: 0,
     childrenCount: 0,
     ...overrides,
   };
@@ -44,8 +50,6 @@ const simCfg: SimConfig = {
   reproHungerMax: 45,
   reproHpMinFraction: 0.7,
   reproMinAge: 15,
-  reproChancePerTick: 1,
-  factionFoodReproCost: 1,
   passiveFactionIncome: 0,
   settlementDrainRate: 0,
   millDistanceThreshold: 10,
@@ -73,6 +77,10 @@ function makeFaction(): import('../../core/state').Faction {
     id: 1, name: 'test', color: '#fff', colorDark: '#000', food: 100,
     tech: 0, pop: 0, relations: {}, extinct: false, homeX: 5, homeY: 5,
   };
+}
+
+function makePlayer(): Player {
+  return { research: 0, skills: {}, unlockedTools: new Set() };
 }
 
 describe('reproEligibility', () => {
@@ -117,6 +125,9 @@ describe('reproEligibility', () => {
       const firstBirths = stepSim(world, entities, [faction], simCfg, 0.1);
       expect(firstBirths).toHaveLength(1);
       expect(parent.childrenCount).toBe(1);
+      // Rolled a 1-2 year cooldown at birth time.
+      expect(parent.nextBirthYear).toBeGreaterThan(world.ageYears);
+      expect(parent.nextBirthYear).toBeLessThanOrEqual(world.ageYears + 2);
       entities.push(...firstBirths);
 
       const secondBirths = stepSim(world, entities, [faction], simCfg, 0.1);
@@ -136,7 +147,59 @@ describe('reproEligibility', () => {
       const newborns = stepSim(world, [parent], [faction], simCfg, 0.1);
       expect(newborns).toHaveLength(0);
       expect(parent.childrenCount).toBe(MAX_CHILDREN_PER_CREATURE);
-      expect(REPRO_COOLDOWN_YEARS).toBe(1);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('a creature cannot reproduce before its nextBirthYear', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      const world = makeWorld();
+      const faction = makeFaction();
+      const parent = makeEntity({ age: 20, hunger: 0, nextBirthYear: 10 });
+      const newborns = stepSim(world, [parent], [faction], simCfg, 0.1);
+      expect(newborns).toHaveLength(0);
+      expect(parent.childrenCount).toBe(0);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('credits the player 30 RP and charges a flat food cost per birth', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      const world = makeWorld();
+      const faction = makeFaction();
+      const player = makePlayer();
+      const parent = makeEntity({ age: 20, hunger: 0 });
+      const newborns = stepSim(world, [parent], [faction], simCfg, 0.1, undefined, player);
+      expect(newborns).toHaveLength(1);
+      expect(player.research).toBe(RP_PER_CHILD);
+      expect(faction.food).toBeCloseTo(100 - FOOD_COST_PER_CHILD, 8);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('scales reproduction chance to sim years, not per tick', () => {
+    // One sim year at dt=0.1 s with 60 s/year is 600 ticks. A flat
+    // per-tick chance (old value 0.05) would birth on ~600 ticks;
+    // the yearly 8% chance must stay near zero over the same span.
+    vi.spyOn(Math, 'random').mockReturnValue(0.049);
+    try {
+      const world = makeWorld();
+      const faction = makeFaction();
+      const entities: Entity[] = [makeEntity({ age: 20, hunger: 0 })];
+      let births = 0;
+      for (let tick = 0; tick < 600; tick++) {
+        const born = stepSim(world, entities, [faction], simCfg, 0.1);
+        births += born.length;
+        entities.push(...born);
+      }
+      expect(births).toBe(0);
+      expect(REPRO_CHANCE_PER_YEAR).toBeGreaterThanOrEqual(0.05);
+      expect(REPRO_CHANCE_PER_YEAR).toBeLessThanOrEqual(0.10);
     } finally {
       vi.restoreAllMocks();
     }
