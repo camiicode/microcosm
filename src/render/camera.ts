@@ -52,9 +52,10 @@ export function setViewport(
   const minByW = cam.viewW / cam.worldW;
   const minByH = cam.viewH / cam.worldH;
   cam.minZoom = Math.min(minByW, minByH);
-  // Max zoom: 4x pixel scale, or minZoom if minZoom is already
-  // higher (happens for very large worlds vs small viewports).
-  cam.maxZoom = Math.max(cam.minZoom, 4);
+  // Max zoom: 2.5x pixel scale. Sprites are 6-8px and scale harshly
+  // beyond about 2.5x with imageSmoothingEnabled = false, so this keeps
+  // the zoom-in peak legible while still allowing close inspection.
+  cam.maxZoom = Math.max(cam.minZoom, 2.5);
   // Clamp current zoom to the new bounds.
   if (cam.zoom < cam.minZoom) cam.zoom = cam.minZoom;
   if (cam.zoom > cam.maxZoom) cam.zoom = cam.maxZoom;

@@ -16,7 +16,7 @@ import { generateWorld } from './world/generator';
 import { startLoop } from './core/loop';
 import { renderWorld, resizeCanvasToViewport, initSprites, markTerrainDirty, type RenderTarget } from './render/canvas';
 import { addLog } from './ui/log';
-import { createCamera, setViewport, beginDrag, updateDrag, endDrag, zoomAt } from './render/camera';
+import { createCamera, setViewport, beginDrag, updateDrag, endDrag, zoomAt, clampCamera } from './render/camera';
 import { mulberry32 } from './core/rng';
 import { makeFaction } from './sim/faction';
 import { spawnEntity } from './sim/entity';
@@ -619,6 +619,13 @@ canvasEl.addEventListener('wheel', (ev: WheelEvent) => {
   const factor = ev.deltaY < 0 ? 1.15 : 1 / 1.15;
   zoomAt(camera, sx, sy, factor);
 }, { passive: false });
+
+window.addEventListener('keydown', (ev: KeyboardEvent) => {
+  if (ev.key === '0') {
+    camera.zoom = 1;
+    clampCamera(camera);
+  }
+});
 
 // --- Render loop --------------------------------------------
 
