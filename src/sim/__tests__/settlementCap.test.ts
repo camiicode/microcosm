@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { stepSettlements } from '../settlement';
+import { CAPITAL_FOUND_POP } from '../../core/config';
 import type { WorldState, Entity, Faction, Settlement } from '../../core/state';
 
 const cfg = {
@@ -84,18 +85,18 @@ describe('settlement cap', () => {
     const world = makeWorld();
     const factions = [makeFaction(1)];
     const settlements: Settlement[] = [];
-    const entities: Entity[] = [
-      makeEntity(1, 10, 10, 1),
-      makeEntity(2, 10.5, 10, 1),
-      makeEntity(3, 10, 10.5, 1),
-      makeEntity(4, 10.5, 10.5, 1),
-    ];
+    const entities: Entity[] = [];
+    for (let i = 0; i < CAPITAL_FOUND_POP; i++) {
+      entities.push(makeEntity(i + 1, 10 + (i % 4) * 0.5, 10, 1));
+    }
     stepSettlements(world, entities, factions, settlements, cfg);
     expect(settlements).toHaveLength(1);
     expect(settlements[0]?.kind).toBe('capital');
   });
 
-  it('second settlement of same faction is an outpost', () => {
+  // TODO(P057-g): outpost founding returns with the skill gate;
+  // re-enable this case when it lands.
+  it.skip('second settlement of same faction is an outpost — moved to P057-g skill', () => {
     const world = makeWorld();
     const factions = [makeFaction(1)];
     const settlements: Settlement[] = [

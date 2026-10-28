@@ -50,6 +50,11 @@ export interface SimConfig {
   }) => void;
 }
 
+/** Automatic mill founding by villagers is disabled until the
+ *  skill gate lands in P057-g. The block below is kept intact
+ *  and re-enabled by flipping this flag. */
+const AUTO_MILL_FOUNDING = false;
+
 export interface AIConfig {
   hungerThreshold: number;
   fightRelation: number;
@@ -424,8 +429,10 @@ export function stepAI(
       // Mill founding attempt: this creature just switched to
       // DEPOSIT while standing on its last food tile. If it is far
       // from any same-faction settlement, found a mill here.
+      // Disabled until P057-g (skill-gated); see AUTO_MILL_FOUNDING.
       if (
-        cfg.millDistanceThreshold != null &&
+        AUTO_MILL_FOUNDING
+        && cfg.millDistanceThreshold != null &&
         cfg.millCost != null &&
         cfg.millChancePerTick != null &&
         cfg.millMinSpacing != null

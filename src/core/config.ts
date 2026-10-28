@@ -52,6 +52,10 @@ export const SETTLEMENT_MIN_SPACING = 20;
 /** Minimum population for a non-capital outpost. */
 export const SETTLEMENT_OUTPOST_MIN_POP = 6;
 
+/** Living population at which a faction's campfire upgrades to
+ *  a Capital settlement (P057-f). */
+export const CAPITAL_FOUND_POP = 10;
+
 /** Maximum distance (in tiles) a creature can wander from its birth position.
  *  Will become a soft limit once the "exploration" skill is unlockable. */
 export const HOME_RANGE = 15;

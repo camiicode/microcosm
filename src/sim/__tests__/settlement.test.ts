@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { stepSettlements } from '../settlement';
-import { SETTLEMENT_MIN_SPACING, SETTLEMENT_OUTPOST_MIN_POP, MAX_SETTLEMENTS } from '../../core/config';
+import {
+  SETTLEMENT_MIN_SPACING,
+  SETTLEMENT_OUTPOST_MIN_POP,
+  MAX_SETTLEMENTS,
+  CAPITAL_FOUND_POP,
+} from '../../core/config';
 import type { WorldState, Entity, Faction, Settlement } from '../../core/state';
 
 const cfg = {
@@ -44,7 +49,22 @@ function makeWorld(): WorldState {
   }
 
 describe('stepSettlements', () => {
-  it('founds a settlement when 4+ same-faction creatures cluster', () => {
+  it('faction founds a capital when population reaches 10', () => {
+    const world = makeWorld();
+    const entities: Entity[] = [];
+    for (let i = 0; i < CAPITAL_FOUND_POP; i++) {
+      entities.push(makeEntity(i + 1, 10 + (i % 4) * 0.5, 10 + Math.floor(i / 4) * 0.5, 1));
+    }
+    const factions = [makeFaction(1)];
+    const settlements: Settlement[] = [];
+    const founded = stepSettlements(world, entities, factions, settlements, cfg);
+    expect(founded).toBe(1);
+    expect(settlements).toHaveLength(1);
+    expect(settlements[0]?.kind).toBe('capital');
+    expect(settlements[0]?.faction).toBe(1);
+  });
+
+  it('does not found a capital below CAPITAL_FOUND_POP', () => {
     const world = makeWorld();
     const entities = [
       makeEntity(1, 10, 10, 1),
@@ -55,9 +75,8 @@ describe('stepSettlements', () => {
     const factions = [makeFaction(1)];
     const settlements: Settlement[] = [];
     const founded = stepSettlements(world, entities, factions, settlements, cfg);
-    expect(founded).toBe(1);
-    expect(settlements).toHaveLength(1);
-    expect(settlements[0]?.faction).toBe(1);
+    expect(founded).toBe(0);
+    expect(settlements).toHaveLength(0);
   });
 
   it('does not found a settlement for 3 creatures', () => {
@@ -74,7 +93,9 @@ describe('stepSettlements', () => {
     expect(settlements).toHaveLength(0);
   });
 
-  it('does not create two settlements too close together', () => {
+  // TODO(P057-g): clustering/outpost founding returns with the
+  // skill gate; re-enable this case when it lands.
+  it.skip('mills auto-found — moved to P057-g skill', () => {
     const world = makeWorld();
     const entities = [
       makeEntity(1, 10, 10, 1),

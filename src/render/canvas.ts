@@ -259,31 +259,16 @@ export function renderWorld(
     const faction = factionsById(s.faction, state.factions);
     if (!faction) continue;
     if (s.kind === "capital") {
-      if (spriteReady(sprites.capital)) {
-        ctx.drawImage(
-          sprites.capital,
-          s.x * TILE - 16,
-          s.y * TILE - 16,
-          32,
-          32,
-        );
-      } else {
-        const size = 16;
-        const half = size / 2;
-        const px = s.x * TILE - half;
-        const py = s.y * TILE - half;
-        // dark contrast halo (fallback only)
-        ctx.strokeStyle = "rgba(0, 0, 0, 0.6)";
-        ctx.lineWidth = 3;
-        ctx.strokeRect(px - 1.5, py - 1.5, size + 3, size + 3);
-        // faction fill
-        ctx.fillStyle = faction.colorDark;
-        ctx.fillRect(px, py, size, size);
-        // faction-colored inner stroke (inset by 0.5px)
-        ctx.strokeStyle = faction.color;
-        ctx.lineWidth = 2;
-        ctx.strokeRect(px + 0.5, py + 0.5, size - 1, size - 1);
-      }
+      // 16x16 faction-colored square with a 2px black border,
+      // larger than the 10x10 house so the capital reads first.
+      const size = 16;
+      const px = s.x * TILE - size / 2;
+      const py = s.y * TILE - size / 2;
+      ctx.fillStyle = faction.color;
+      ctx.fillRect(px, py, size, size);
+      ctx.strokeStyle = "#000";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px + 1, py + 1, size - 2, size - 2);
     } else if (s.kind === "mill") {
       if (spriteReady(sprites.mill)) {
         ctx.drawImage(sprites.mill, s.x * TILE - 10, s.y * TILE - 10, 20, 20);

@@ -1,4 +1,6 @@
 import type { WorldState, Entity, Faction, Settlement } from '../core/state';
+import { getFactionHome } from './entity';
+import { CAPITAL_FOUND_POP } from '../core/config';
 
 let nextSettlementId = 1;
 
@@ -9,105 +11,64 @@ export function allocateSettlementId(settlements: Settlement[]): number {
 }
 
 export interface SettlementConfig {
-  /** Minimum population for a faction's first (capital) settlement. */
+  /** Minimum population for a faction's first (capital) settlement.
+   *  Not used by the automatic path since P057-f; the clustering
+   *  founding that consumed it returns with the skill gate in
+   *  P057-g. Kept so the skill code can pick it up unchanged. */
   minPop: number;
-  /** Clustering cell size (tiles). */
+  /** Clustering cell size (tiles). Still used for pop recompute. */
   radius: number;
-  /** Minimum distance between settlements (outpost spacing). */
+  /** Minimum distance between settlements (outpost spacing).
+   *  Unused by the automatic path since P057-f (see minPop). */
   minSpacing: number;
-  /** Minimum population for a non-capital outpost. */
+  /** Minimum population for a non-capital outpost.
+   *  Unused by the automatic path since P057-f (see minPop). */
   outpostMinPop: number;
-  /** Global cap on simultaneous settlements (capital + outposts). */
+  /** Global cap on simultaneous settlements. */
   maxSettlements: number;
 }
 
-/** Consolidated settlement model: each faction gets at most one capital,
- *  then a small number of outposts. Enforces a global settlement cap. */
+/** Settlement model (P057-f): a faction's campfire upgrades to a
+ *  Capital at CAPITAL_FOUND_POP living members. Clustering-based
+ *  outpost founding and automatic mill founding are disabled here
+ *  and return with the skill gate in P057-g. Pop recompute and
+ *  extinction removal still run every tick. */
 export function stepSettlements(
   world: WorldState,
   entities: Entity[],
-  _factions: Faction[],
+  factions: Faction[],
   settlements: Settlement[],
   cfg: SettlementConfig,
 ): number {
-  if (entities.length === 0) {
-    // Still need to recompute pops and remove empties.
-  }
-
   let founded = 0;
-  const foundedCapitalsThisTick = new Set<number>();
 
-  // Count distinct living clusters by (faction, cell).
-  const clusterCount = new Set<string>();
-  for (const e of entities) {
-    if (e.hp <= 0) continue;
-    const cellX = Math.floor(e.x / cfg.radius);
-    const cellY = Math.floor(e.y / cfg.radius);
-    clusterCount.add(e.faction + ':' + cellX + ',' + cellY);
-  }
-
-  // Clustering pass: bucket by (faction, cellX, cellY).
-  const groups = new Map<string, Entity[]>();
-  for (const e of entities) {
-    if (e.hp <= 0) continue;
-    const cellX = Math.floor(e.x / cfg.radius);
-    const cellY = Math.floor(e.y / cfg.radius);
-    const key = e.faction + ':' + cellX + ',' + cellY;
-    const list = groups.get(key);
-    if (list) list.push(e);
-    else groups.set(key, [e]);
-  }
-
-  // Emergence pass: only when under the global settlement cap.
+  // Capital founding: at most one per faction, at its home tile,
+  // and only while the global settlement cap has room.
   if (settlements.length < cfg.maxSettlements) {
-    for (const list of groups.values()) {
-      if (settlements.length >= cfg.maxSettlements) break;
-
-      if (list.length < cfg.minPop) continue;
-      const first = list[0];
-      if (!first) continue;
-      const factionId = first.faction;
-
+    for (const f of factions) {
+      if (f.extinct) continue;
       const hasCapital = settlements.some(
-        (s) => s.faction === factionId && s.kind === 'capital',
+        (s) => s.faction === f.id && s.kind === 'capital',
       );
-      const kind: 'capital' | 'outpost' | 'house' = hasCapital ? 'outpost' : 'capital';
-      const requiredPop = kind === 'capital' ? cfg.minPop : cfg.outpostMinPop;
-      if (list.length < requiredPop) continue;
+      if (hasCapital) continue;
+      const pop = entities.filter(
+        (e) => e.faction === f.id && e.hp > 0,
+      ).length;
+      if (pop < CAPITAL_FOUND_POP) continue;
 
-      if (kind === 'capital' && foundedCapitalsThisTick.has(factionId)) {
-        continue;
-      }
-
-      let sumX = 0;
-      let sumY = 0;
-      for (const e of list) {
-        sumX += e.x;
-        sumY += e.y;
-      }
-      const cx = sumX / list.length;
-      const cy = sumY / list.length;
-
-      const minDist = kind === 'capital' ? cfg.minSpacing * 1.5 : cfg.minSpacing;
-      const exists = settlements.some(
-        (s) => Math.hypot(s.x - cx, s.y - cy) < minDist,
-      );
-      if (exists) continue;
-
-      if (kind === 'capital') {
-        foundedCapitalsThisTick.add(factionId);
-      }
-
+      const home = getFactionHome(factions, settlements, f.id);
+      const foundedYear = Math.floor(world.ageYears);
       settlements.push({
         id: allocateSettlementId(settlements),
-        x: cx,
-        y: cy,
-        faction: factionId,
-        pop: list.length,
-        createdAt: world.age,
-        kind,
+        kind: 'capital',
+        faction: f.id,
+        x: home.x,
+        y: home.y,
+        pop: 0,
         storedFood: 0,
+        createdAt: foundedYear,
       });
+      console.log(`[capital] faction ${f.id} founded at year ${foundedYear}`);
       founded++;
     }
   }
@@ -151,17 +112,10 @@ export function stepSettlements(
     }
   }
 
-  // Do not let settlements outnumber living clusters.
-  // This is the guard that prevents corpse-cluster / over-founding
-  // blowups when population is low or after clusters disperse.
-  if (settlements.length > clusterCount.size && clusterCount.size > 0) {
-    const keepCount = clusterCount.size;
-    settlements.sort((a, b) => {
-      if (b.pop !== a.pop) return b.pop - a.pop;
-      return a.createdAt - b.createdAt;
-    });
-    settlements.splice(keepCount);
-  }
+  // Note: the old "settlements must not outnumber living clusters"
+  // trim guard was removed with clustering founding in P057-f. It
+  // could now delete player-built houses and the capital itself,
+  // since settlements no longer come from clusters.
 
   return founded;
-}
+}
