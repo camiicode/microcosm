@@ -406,7 +406,7 @@ export function stepAI(
   settlements: Settlement[],
   cfg: AIConfig,
   dt: number,
-  state: GameState,
+  state?: GameState,
 ): void {
   for (const e of entities) {
     const me = factions.find((f) => f.id === e.faction);
@@ -721,10 +721,12 @@ export function stepAI(
               const transferred = mill.storedFood;
               faction.food += transferred;
               mill.storedFood = 0;
-              addLog(
-                `🐜 Un transportador entregó ${transferred.toFixed(1)} de comida a la capital.`,
-                state,
-              );
+              if (state) {
+                addLog(
+                  `🐜 Un transportador entregó ${transferred.toFixed(1)} de comida a la capital.`,
+                  state,
+                );
+              }
             }
           }
           e.state = 'WANDER';

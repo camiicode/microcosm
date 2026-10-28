@@ -76,7 +76,7 @@ describe('stepAI', () => {
     fa.relations[2] = -100;
     fb.relations[1] = -100;
     const factions = [fa, fb];
-    stepAI(world, [enemy, e], factions, [], { ...aiCfg, fightRadius: 1, baseSpeed: 0, seekFoodRadius: 0 }, 0.1, undefined as any);
+    stepAI(world, [enemy, e], factions, [], { ...aiCfg, fightRadius: 1, baseSpeed: 0, seekFoodRadius: 0 }, 0.1);
     expect(e.state).toBe('FIGHT');
     const t = e.target;
     expect(t?.id).toBe(enemy.id);
@@ -91,7 +91,7 @@ describe('stepAI', () => {
     fa.relations[2] = -100;
     fb.relations[1] = -100;
     const factions = [fa, fb];
-    stepAI(world, [enemy, e], factions, [], { ...aiCfg, fightRadius: 0.5, fleeRadius: 20, baseSpeed: 0, seekFoodRadius: 0 }, 0.1, undefined as any);
+    stepAI(world, [enemy, e], factions, [], { ...aiCfg, fightRadius: 0.5, fleeRadius: 20, baseSpeed: 0, seekFoodRadius: 0 }, 0.1);
     expect(e.state).toBe('FLEE');
     const t = e.target;
     expect(t?.id).toBe(enemy.id);
@@ -101,7 +101,7 @@ describe('stepAI', () => {
     const e = makeEntity({ tx: 15, ty: 15 });
     const world = makeWorld();
     const factions = [makeFaction(1)];
-    stepAI(world, [e], factions, [], aiCfg, 0.1, undefined as any);
+    stepAI(world, [e], factions, [], aiCfg, 0.1);
     expect(e.x).toBeGreaterThan(5);
     expect(e.y).toBeGreaterThan(5);
   });
@@ -110,7 +110,7 @@ describe('stepAI', () => {
     const e = makeEntity();
     const world = makeWorld();
     const factions = [makeFaction(1)];
-    stepAI(world, [e], factions, [], aiCfg, 0.1, undefined as any);
+    stepAI(world, [e], factions, [], aiCfg, 0.1);
     expect(e.tx).not.toBeNull();
     expect(e.ty).not.toBeNull();
   });
@@ -119,7 +119,7 @@ describe('stepAI', () => {
     const e = makeEntity({ hunger: 80, age: 10 });
     const world = makeWorld();
     const factions = [makeFaction(1)];
-    stepAI(world, [e], factions, [], { ...aiCfg, hungerThreshold: 40, baseSpeed: 0 }, 0.1, undefined as any);
+    stepAI(world, [e], factions, [], { ...aiCfg, hungerThreshold: 40, baseSpeed: 0 }, 0.1);
     expect(e.state).toBe('SEEK_FOOD');
   });
 
@@ -127,7 +127,7 @@ describe('stepAI', () => {
     const e = makeEntity({ tx: 5.5, ty: 5.5, x: 5.5, y: 5.5, hunger: 10, age: 10 });
     const world = makeWorld();
     const factions = [makeFaction(1)];
-    stepAI(world, [e], factions, [], { ...aiCfg, baseSpeed: 0, seekFoodRadius: 0 }, 0.01, undefined as any);
+    stepAI(world, [e], factions, [], { ...aiCfg, baseSpeed: 0, seekFoodRadius: 0 }, 0.01);
     expect(e.x).toBeCloseTo(5.5, 4);
     expect(e.y).toBeCloseTo(5.5, 4);
   });
