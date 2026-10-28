@@ -151,10 +151,16 @@ function drawTerrainTile(
     ctx.fillStyle = fallbackColor;
     ctx.fillRect(px, py, size, size);
   }
-}export const LOD_TACTICAL_THRESHOLD = 1.5;export type LodLevel = 'detail' | 'tactical';
-export function computeLodLevel(zoom: number): LodLevel {
-  return zoom >= LOD_TACTICAL_THRESHOLD ? 'detail' : 'tactical';
 }
+
+export const LOD_TACTICAL_THRESHOLD = 1.5;
+
+export type LodLevel = "detail" | "tactical";
+
+export function computeLodLevel(zoom: number): LodLevel {
+  return zoom >= LOD_TACTICAL_THRESHOLD ? "detail" : "tactical";
+}
+
 export function renderWorld(
   state: GameState,
   target: RenderTarget,
@@ -163,10 +169,28 @@ export function renderWorld(
 ): void {
   const { ctx } = target;
 
+  // Clear the previous frame so old scales do not bleed through on zoom changes.
+  ctx.clearRect(0, 0, target.canvas.width, target.canvas.height);
+
+  // Paint the ocean background so the area outside the world reads as water,
+  // not as an empty void. Matches the WorldBox-style island boundary.
+  ctx.fillStyle = '#0d2436';
+  ctx.fillRect(0, 0, target.canvas.width, target.canvas.height);
+
   ctx.imageSmoothingEnabled = false;
   ctx.save();
   ctx.translate(-camera.x * camera.zoom, -camera.y * camera.zoom);
   ctx.scale(camera.zoom, camera.zoom);
+
+  // Clip to world bounds: entities or caches must never paint outside the world.
+  ctx.beginPath();
+  ctx.rect(0, 0, state.world.W * TILE_SIZE, state.world.H * TILE_SIZE);
+  ctx.clip();
+
+  // Subtle world-boundary outline: marks the island edge without overpowering it.
+  ctx.strokeStyle = 'rgba(0, 220, 255, 0.25)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(0, 0, state.world.W * TILE_SIZE, state.world.H * TILE_SIZE);
 
   if (terrainDirty || !terrainCache) {
     buildTerrainCache(state.world);
@@ -186,7 +210,7 @@ export function renderWorld(
   }
 
   const lod = computeLodLevel(camera.zoom);
-  if (lod === 'tactical') {
+  if (lod === "tactical") {
     renderWorldTactical(state, ctx, camera, activeScouts);
     ctx.restore();
     return;
@@ -270,9 +294,9 @@ export function renderWorld(
     if (hasSettlement) continue;
     const px = f.homeX * TILE_SIZE - 6;
     const py = f.homeY * TILE_SIZE - 6;
-    ctx.fillStyle = '#d97a2b';
+    ctx.fillStyle = "#d97a2b";
     ctx.fillRect(px, py, 12, 12);
-    ctx.strokeStyle = '#000';
+    ctx.strokeStyle = "#000";
     ctx.lineWidth = 2;
     ctx.strokeRect(px + 1, py + 1, 10, 10);
   }
@@ -386,7 +410,7 @@ function renderWorldTactical(
   }
 
   // Scouts: 1×1 screen-px dots, fixed yellow.
-  ctx.fillStyle = '#fbbf24';
+  ctx.fillStyle = "#fbbf24";
   for (const scout of activeScouts) {
     const px = scout.x * TILE_SIZE;
     const py = scout.y * TILE_SIZE;
