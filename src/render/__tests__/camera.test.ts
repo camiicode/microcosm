@@ -19,14 +19,14 @@ describe('camera minZoom flip', () => {
     expect(cam.minZoom).toBeCloseTo(800 / 960, 5);
   });
 
-  it('maxZoom >= minZoom and equals 4 for these viewports', () => {
+  it('maxZoom == 2.5 and maxZoom >= minZoom for these viewports', () => {
     const camA = createCamera();
     setViewport(camA, 1400, 800, 960, 960);
-    expect(camA.maxZoom).toBe(4);
+    expect(camA.maxZoom).toBe(2.5);
 
     const camB = createCamera();
     setViewport(camB, 800, 1400, 960, 960);
-    expect(camB.maxZoom).toBe(4);
+    expect(camB.maxZoom).toBe(2.5);
   });
 });
 
