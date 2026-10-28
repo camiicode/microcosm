@@ -72,6 +72,8 @@ export const SKILL_COST_MILL = 150;
 /** RP cost to unlock the Scout skill. */
 export const SKILL_COST_SCOUT = 300;
 
+export const MILL_HAUL_THRESHOLD = 50; // storedFood units to trigger hauler
+
 /** Mitosis Optimization skill costs (P057-g2). */
 export const MITOSIS_COST_1 = 500;
 export const MITOSIS_COST_2 = 700;

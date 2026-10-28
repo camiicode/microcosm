@@ -16,6 +16,7 @@ import {
   MAX_CHILDREN_LVL_1,
   MAX_CHILDREN_LVL_2,
   MAX_CHILDREN_LVL_3,
+  MILL_HAUL_THRESHOLD,
 } from '../core/config';
 
 /** Return the max children per creature for the given skill set.
@@ -455,6 +456,29 @@ export function stepAI(
       console.log(`[ai] creature ${e.id} reassigned home to mill ${nearestMill.id}`);
     }
 
+    // P058-b: Hauler role — transport food from mill to capital.
+    if (e.state === 'HAULING') {
+      // Already hauling: keep current target (capital).
+    } else {
+      // Check if this creature should become a hauler.
+      const assignedMill = settlements.find(
+        (s) => s.kind === 'mill' && s.faction === e.faction
+          && Math.abs(s.x - e.homeX) < 0.01 && Math.abs(s.y - e.homeY) < 0.01
+          && s.storedFood >= MILL_HAUL_THRESHOLD,
+      );
+      if (assignedMill) {
+        e.state = 'HAULING';
+        // Find the capital of this faction.
+        const capital = settlements.find(
+          (s) => s.kind === 'capital' && s.faction === e.faction,
+        );
+        if (capital) {
+          e.tx = capital.x;
+          e.ty = capital.y;
+        }
+      }
+    }
+
     let nearest: { entity: Entity; dist: number } | null = null;
     let nearestDist = Infinity;
     for (const o of entities) {
@@ -539,6 +563,8 @@ export function stepAI(
         e.state = 'WANDER';
         e.target = null;
       }
+    } else if (e.state === 'HAULING') {
+      // Keep hauling toward the capital.
     } else {
       e.state = 'WANDER';
       e.target = null;
@@ -678,7 +704,30 @@ export function stepAI(
       const dx = e.tx - e.x;
       const dy = e.ty - e.y;
       const d = Math.hypot(dx, dy);
-      if (d > 0.05) {
+      
+      // HAULING: check if we've reached the capital before moving.
+      if (e.state === 'HAULING') {
+        if (d < 1.5) {
+          // Arrived at capital: transfer mill's stored food to faction.
+          const mill = settlements.find(
+            (s) => s.kind === 'mill' && s.faction === e.faction
+              && Math.abs(s.x - e.homeX) < 0.01 && Math.abs(s.y - e.homeY) < 0.01,
+          );
+          if (mill) {
+            const faction = factions.find((f) => f.id === e.faction);
+            if (faction) {
+              faction.food += mill.storedFood;
+              mill.storedFood = 0;
+            }
+          }
+          e.state = 'WANDER';
+          e.tx = null;
+          e.ty = null;
+        }
+      }
+
+      // Only move if we still have a target (state might have changed above).
+      if (e.tx !== null && e.ty !== null && d > 0.05) {
         const tx = Math.floor(e.x);
         const ty = Math.floor(e.y);
         const t = world.tiles[indexWorld(ty, tx, world.W)];
@@ -699,8 +748,8 @@ export function stepAI(
             e.ty = null;
           }
         } else {
-          e.x = e.tx;
-          e.y = e.ty;
+          e.x = e.tx!;
+          e.y = e.ty!;
           clampInPlace(e);
         }
       }
