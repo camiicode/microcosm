@@ -151,10 +151,10 @@ function drawTerrainTile(
     ctx.fillStyle = fallbackColor;
     ctx.fillRect(px, py, size, size);
   }
-}export const LOD_TACTICAL_THRESHOLD = 1.5;export type LodLevel = 'detail' | 'tactical';
+}export const LOD_TACTICAL_THRESHOLD = 1.5;export type LodLevel = 'detail' | 'tactical';
 export function computeLodLevel(zoom: number): LodLevel {
   return zoom >= LOD_TACTICAL_THRESHOLD ? 'detail' : 'tactical';
-}
+}
 export function renderWorld(
   state: GameState,
   target: RenderTarget,

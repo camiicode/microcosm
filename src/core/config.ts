@@ -101,7 +101,7 @@ export const MITOSIS_COST_3 = 1000;
 export const MAX_CHILDREN_LVL_0 = 3;
 export const MAX_CHILDREN_LVL_1 = 5;
 export const MAX_CHILDREN_LVL_2 = 8;
-export const MAX_CHILDREN_LVL_3 = 10;
+export const MAX_CHILDREN_LVL_3 = 10;
 
 // --- AGING ---------------------------------------------------
 
