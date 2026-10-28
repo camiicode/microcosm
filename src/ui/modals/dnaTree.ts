@@ -425,6 +425,11 @@ const renderDnaTree: ModalRenderer = (container, state) => {
   hnote.textContent = "Cada nivel aumenta la capacidad de población por casa.";
   houseSection.appendChild(hnote);
 
+  const hsubtitle = document.createElement("p");
+  hsubtitle.className = "dna-section-subtitle";
+  hsubtitle.textContent = "Aumenta la capacidad de población por vivienda.";
+  houseSection.appendChild(hsubtitle);
+
   const hlist = document.createElement("div");
   hlist.className = "dna-skill-list";
   for (const skill of HOUSETTIER_LEVELS) {
@@ -448,6 +453,11 @@ const renderDnaTree: ModalRenderer = (container, state) => {
   mnote.className = "dna-branch-note";
   mnote.textContent = "Aumenta el límite de reproducción por criatura.";
   mitosisSection.appendChild(mnote);
+
+  const msubtitle = document.createElement("p");
+  msubtitle.className = "dna-section-subtitle";
+  msubtitle.textContent = "Aumenta el límite de reproducción por criatura.";
+  mitosisSection.appendChild(msubtitle);
 
   const mlist = document.createElement("div");
   mlist.className = "dna-skill-list";
@@ -473,15 +483,22 @@ const renderDnaTree: ModalRenderer = (container, state) => {
   snote.textContent = "Habilidades de exploración activa del jugador.";
   scoutSection.appendChild(snote);
 
+  const ssubtitle = document.createElement("p");
+  ssubtitle.className = "dna-section-subtitle";
+  ssubtitle.textContent = "Mejora la exploración y fundación de molinos.";
+  scoutSection.appendChild(ssubtitle);
+
   const slist = document.createElement("div");
   slist.className = "dna-skill-list";
 
   const scoutTierCurrent = state.player.skills.scoutTier;
   const tier1Cost = SCOUT_TIER_COSTS[1] ?? 300;
   const tier1Unlocked = scoutTierCurrent >= 1;
+  const tier1Buyable = !tier1Unlocked && scoutTierCurrent >= 1 - 1 && state.player.research >= tier1Cost;
   const tier1Btn = document.createElement("button");
   tier1Btn.className = "dna-skill-btn";
   tier1Btn.type = "button";
+  if (tier1Buyable) tier1Btn.classList.add("skill-btn-buyable");
 
   const sicon = document.createElement("span");
   sicon.className = "dna-skill-icon";
@@ -493,7 +510,7 @@ const renderDnaTree: ModalRenderer = (container, state) => {
 
   const sname = document.createElement("span");
   sname.className = "dna-skill-name";
-  sname.textContent = "Chemotaxis Scanners";
+  sname.textContent = "Tier 1 — Chemotaxis Scanners";
   sbody.appendChild(sname);
 
   if (tier1Unlocked) {
@@ -501,7 +518,7 @@ const renderDnaTree: ModalRenderer = (container, state) => {
     tier1Btn.classList.add("dna-skill-btn--unlocked");
     const status = document.createElement("span");
     status.className = "dna-skill-status dna-skill-status--ok";
-    status.textContent = "✓ Unlocked (Tier 1)";
+    status.textContent = "✓ Unlocked";
     sbody.appendChild(status);
   } else if (state.player.research >= tier1Cost) {
     tier1Btn.disabled = false;
@@ -541,7 +558,7 @@ const renderDnaTree: ModalRenderer = (container, state) => {
 
   const t2name = document.createElement("span");
   t2name.className = "dna-skill-name";
-  t2name.textContent = "Pheromone Trailblazing";
+  t2name.textContent = "Tier 2 — Pheromone Trailblazing";
   t2body.appendChild(t2name);
 
   if (tier2Unlocked) {
@@ -549,7 +566,7 @@ const renderDnaTree: ModalRenderer = (container, state) => {
     tier2Btn.classList.add("dna-skill-btn--unlocked");
     const status = document.createElement("span");
     status.className = "dna-skill-status dna-skill-status--ok";
-    status.textContent = "✓ Unlocked (Tier 2)";
+    status.textContent = "✓ Unlocked";
     t2body.appendChild(status);
   } else if (!tier2Requires) {
     tier2Btn.disabled = true;
@@ -596,7 +613,7 @@ const renderDnaTree: ModalRenderer = (container, state) => {
 
   const t3name = document.createElement("span");
   t3name.className = "dna-skill-name";
-  t3name.textContent = "Synaptic Mapping";
+  t3name.textContent = "Tier 3 — Synaptic Mapping";
   t3body.appendChild(t3name);
 
   if (tier3Unlocked) {
@@ -604,7 +621,7 @@ const renderDnaTree: ModalRenderer = (container, state) => {
     tier3Btn.classList.add("dna-skill-btn--unlocked");
     const status = document.createElement("span");
     status.className = "dna-skill-status dna-skill-status--ok";
-    status.textContent = "✓ Unlocked (Tier 3)";
+    status.textContent = "✓ Unlocked";
     t3body.appendChild(status);
   } else if (!tier3Requires) {
     tier3Btn.disabled = true;
