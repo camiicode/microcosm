@@ -47,14 +47,37 @@ export function drawCard(): Card | null {
   return r.card;
 }
 
-/** Pick 3 distinct cards for a decision modal. */
+/** Pick 3 distinct cards for a decision modal.
+ *
+ *  The returned cards are NOT added to the global drawn set — they are
+ *  committed only when the player resolves the modal via markDrawn().
+ *  This keeps resolveCardChoice's discardedIds accurate (the shown cards
+ *  are not yet in drawnIds when the modal opens).
+ */
 export function drawThree(): Card[] {
   const out: Card[] = [];
+  const provisional = new Set<string>();
   for (let i = 0; i < 3; i++) {
-    const c = drawCard();
-    if (c) out.push(c);
+    const remaining = CARDS.filter((c) => !drawn.has(c.id) && !provisional.has(c.id));
+    if (remaining.length === 0) break;
+    const idx = Math.floor(Math.random() * remaining.length);
+    const picked = remaining[idx];
+    if (!picked) break;
+    provisional.add(picked.id);
+    out.push(picked);
   }
   return out;
+}
+
+/** Mark the given card ids as drawn (for a decision modal).
+ *  Idempotent: ids already in the drawn set are no-ops. */
+export function markDrawn(ids: readonly string[]): void {
+  for (const id of ids) drawn.add(id);
+}
+
+/** Current set of already-drawn card ids (for pure decision logic). */
+export function getDrawnIds(): ReadonlySet<string> {
+  return drawn;
 }
 
 /** Reset the deck (for a new run). */

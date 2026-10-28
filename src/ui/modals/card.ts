@@ -8,11 +8,18 @@ export const renderCardChoice: ModalRenderer = (
 ) => {
   container.innerHTML = '';
 
-  const cards = params?.cards;
-  if (!Array.isArray(cards) || cards.length === 0) {
+  const paramsAny = params as Record<string, unknown> | undefined;
+  const cards = paramsAny && Array.isArray(paramsAny.cards)
+    ? (paramsAny.cards as readonly Card[])
+    : undefined;
+  if (!cards || cards.length === 0) {
     container.textContent = 'Sin cartas disponibles.';
     return;
   }
+  const onChoose =
+    typeof paramsAny?.onChoose === 'function'
+      ? (paramsAny.onChoose as (cardId: string, optionIndex: number) => void)
+      : undefined;
 
   const intro = document.createElement('p');
   intro.className = 'modal-intro';
@@ -22,7 +29,7 @@ export const renderCardChoice: ModalRenderer = (
   const grid = document.createElement('div');
   grid.className = 'card-grid';
 
-  for (const card of cards as Card[]) {
+  for (const card of cards) {
     const box = document.createElement('div');
     box.className = 'card-box';
 
@@ -63,4 +70,18 @@ export const renderCardChoice: ModalRenderer = (
   }
 
   container.appendChild(grid);
+
+  if (onChoose) {
+    const buttons = grid.querySelectorAll<HTMLButtonElement>('.card-option-btn');
+    for (const btn of buttons) {
+      btn.addEventListener('click', () => {
+        const cardId = btn.dataset.cardId;
+        const optionIndexRaw = btn.dataset.optionIndex;
+        if (!cardId || optionIndexRaw === undefined) return;
+        const optionIndex = Number(optionIndexRaw);
+        if (!Number.isInteger(optionIndex)) return;
+        onChoose(cardId, optionIndex);
+      });
+    }
+  }
 };

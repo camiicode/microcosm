@@ -29,8 +29,9 @@ import { stepScoutFSM } from './sim/scoutFSM';
 import { screenToWorld } from './render/camera';
 import { stepSim, stepFoodRegen, stepAI, logFactionStats } from './sim/tick';
 import { allocateSettlementId, stepSettlements, stepAIScouting } from './sim/settlement';
-import { drawThree, resetDeck } from './cards/deck';
+import { drawThree, resetDeck, markDrawn, getDrawnIds } from './cards/deck';
 import { renderCardChoice } from './ui/modals/card';
+import { resolveCardChoice } from './cards/selection';
 import { CARD_DRAW_INTERVAL_SECONDS } from './core/config';
 import { saveGame, loadGame, clearSave } from './core/save';
 
@@ -927,7 +928,32 @@ startLoop({
         cards = drawThree();
       }
       if (cards.length > 0) {
-        openModal('card', { cards });
+        openModal('card', {
+          cards,
+          onChoose: (cardId: string, optionIndex: number) => {
+            const targetFaction = state.factions[0];
+            if (!targetFaction) {
+              closeModal();
+              lastCardDrawRealTime = performance.now();
+              return;
+            }
+            const result = resolveCardChoice(
+              cards,
+              cardId,
+              optionIndex,
+              targetFaction,
+              state.player,
+              getDrawnIds(),
+            );
+            targetFaction.food += result.foodDelta;
+            state.player.research += result.rpDelta;
+            if (result.discardedIds.length > 0) {
+              markDrawn(result.discardedIds);
+            }
+            closeModal();
+            lastCardDrawRealTime = performance.now();
+          },
+        });
       }
     }
     } catch (err) {
