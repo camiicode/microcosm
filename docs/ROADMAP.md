@@ -184,6 +184,7 @@ Every prompt completed as of P054, grouped by block. The **Commit** column shows
 | P057-d | Buildable houses with colored-square placeholder | `34dcc32` | ✅ |
 | P057-e | Biological reproduction limits, RP per child, hide global food | `ad808f0` | ✅ |
 | P057-f | Capital founds at 10 pop, disable auto mills | `80d0450` | ✅ |
+| P057-g1 | Functional skill tree with RP purchase | `b1788be` | ✅ |
 
 Notes on the **—** rows:
 
