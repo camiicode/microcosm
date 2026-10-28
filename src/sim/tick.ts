@@ -1,4 +1,5 @@
-import type { WorldState, Entity, Faction, Settlement, Player } from '../core/state';
+import type { WorldState, Entity, Faction, Settlement, Player, GameState } from '../core/state';
+import { addLog } from '../ui/log';
 import { getFactionHome } from './entity';
 import { indexWorld } from '../world/grid';
 import { isWalkable, terrainSpeed } from '../world/terrain';
@@ -405,6 +406,7 @@ export function stepAI(
   settlements: Settlement[],
   cfg: AIConfig,
   dt: number,
+  state: GameState,
 ): void {
   for (const e of entities) {
     const me = factions.find((f) => f.id === e.faction);
@@ -716,8 +718,13 @@ export function stepAI(
           if (mill) {
             const faction = factions.find((f) => f.id === e.faction);
             if (faction) {
-              faction.food += mill.storedFood;
+              const transferred = mill.storedFood;
+              faction.food += transferred;
               mill.storedFood = 0;
+              addLog(
+                `🐜 Un transportador entregó ${transferred.toFixed(1)} de comida a la capital.`,
+                state,
+              );
             }
           }
           e.state = 'WANDER';

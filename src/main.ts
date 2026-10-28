@@ -673,6 +673,7 @@ startLoop({
         playerSkills: state.player.skills,
       },
       dt,
+      state,
     );
 
     // ---- 2. Aging is handled inside stepSim (in sim years). ----
