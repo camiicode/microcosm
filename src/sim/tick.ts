@@ -18,6 +18,7 @@ import {
   MAX_CHILDREN_LVL_2,
   MAX_CHILDREN_LVL_3,
   MILL_HAUL_THRESHOLD,
+  HOUSE_TIER_BONUSES,
 } from '../core/config';
 
 /** Return the max children per creature for the given skill set.
@@ -66,6 +67,9 @@ export interface SimConfig {
     failedHp: number;
     failedFactionFood: number;
   }) => void;
+  /** Player skill flags for bed-cap and mill gating (P057-g1, P059-a).
+   *  Omitted in tests so house/mill logic still works without a player. */
+  playerSkills?: { house?: boolean; mill?: boolean; scout?: boolean; houseTier?: number };
 }
 
 /** Diagnostic override for the mill skill gate (P057-g1).
@@ -93,7 +97,7 @@ export interface AIConfig {
   millMinSpacing?: number;
   /** The player's skill flags, passed from main.ts so villager
    *  mill founding can be gated on the Mill skill (P057-g1). */
-  playerSkills?: { house?: boolean; mill?: boolean; scout?: boolean };
+  playerSkills?: { house?: boolean; mill?: boolean; scout?: boolean; houseTier?: number };
 }
 
 export function logFactionStats(
@@ -254,13 +258,16 @@ export function stepSim(
     if (factionPop >= maxPop) continue;
 
     // Strict bed cap (P057-g2): no birth if the faction has no
-    // free beds. Beds = 15 (campfire or capital) + houses * 5.
+    // free beds. Beds = 15 (campfire or capital) + houses * bonus.
+    // Bonus comes from the player's Vessel Volumetrics tier (P059-a).
     // Mills contribute 0 until P058.
     if (settlements) {
       const houseCount = settlements.filter(
         (s) => s.faction === e.faction && s.kind === 'house',
       ).length;
-      const maxBeds = 15 + houseCount * 5;
+      const tier = cfg.playerSkills?.houseTier ?? 0;
+      const bonus = HOUSE_TIER_BONUSES[tier] ?? 5;
+      const maxBeds = 15 + houseCount * bonus;
       if (factionPop >= maxBeds) continue;
     }
 

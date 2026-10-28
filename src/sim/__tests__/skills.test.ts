@@ -14,7 +14,7 @@ describe('purchasable skill object', () => {
   it('defaults all three flags to false in a fresh player', () => {
     const player: Player = {
       research: 0,
-      skills: { house: false, mill: false, scout: false, mitosis: 0 },
+      skills: { house: false, mill: false, scout: false, mitosis: 0, houseTier: 0 },
       unlockedTools: new Set(),
     };
     expect(player.skills.house).toBe(false);

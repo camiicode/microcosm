@@ -7,7 +7,7 @@ import {
   STARTING_RP,
   SECONDS_PER_YEAR,
   HOME_POP_CAP,
-  HOUSE_POP_BONUS, HOUSE_COST, SPEEDS, SCOUT_MIN_RADIUS, SCOUT_MAX_RADIUS,
+  HOUSE_TIER_BONUSES, HOUSE_BUILD_FOOD_COST, SPEEDS, SCOUT_MIN_RADIUS, SCOUT_MAX_RADIUS,
   SCOUT_SPEED, SCOUT_WANDER_STEP_MIN, SCOUT_WANDER_STEP_MAX,
   SCOUT_SCAN_RADIUS, SCOUT_FOUND_FOOD, SCOUT_FOUND_MIN_DISTANCE,
   SAVE_INTERVAL_MS,
@@ -112,7 +112,7 @@ const state: GameState = loadedSave?.state ?? {
   settlements: [],
   player: {
     research: STARTING_RP,
-    skills: { house: false, mill: false, scout: false, mitosis: 0 },
+    skills: { house: false, mill: false, scout: false, mitosis: 0, houseTier: 0 },
     unlockedTools: new Set(),
   },
   speedIndex: 1,
@@ -284,7 +284,7 @@ const simCfg: SimConfig = {
   reproHpMinFraction: 0.7,
   secondsPerYear: SECONDS_PER_YEAR[eraIndex] ?? 2,
   popCapBase: HOME_POP_CAP,
-  popCapPerHouse: HOUSE_POP_BONUS,
+  popCapPerHouse: HOUSE_TIER_BONUSES[state.player.skills.houseTier] ?? 5,
   reproMinAge: REPRO_MIN_AGE_YEARS,
   passiveFactionIncome: PASSIVE_FACTION_INCOME,
   settlementDrainRate: SETTLEMENT_DRAIN_RATE,
@@ -560,12 +560,12 @@ function handleCanvasClick(
       showToast('No faction owns this tile');
       return;
     }
-    if (owner.faction.food < HOUSE_COST) {
+    if (owner.faction.food < HOUSE_BUILD_FOOD_COST) {
       showToast('Not enough food (needs 20)');
       return;
     }
 
-    owner.faction.food -= HOUSE_COST;
+    owner.faction.food -= HOUSE_BUILD_FOOD_COST;
     state.settlements.push({
       id: allocateSettlementId(state.settlements),
       kind: 'house',

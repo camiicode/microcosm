@@ -60,7 +60,18 @@ export const CAPITAL_FOUND_POP = 10;
  *  Will become a soft limit once the "exploration" skill is unlockable. */
 export const HOME_RANGE = 15;
 export const HOME_POP_CAP = 15;
+// --- HOUSE TIERS (P059-a: Vessel Volumetrics) ---------------
+// Replaces the old single HOUSE_COST / HOUSE_POP_BONUS gating.
+// houseTier 0 = locked, 1/2/3 = unlocked tier. Each tier unlocks
+// more pop capacity per house built by the player.
+export const HOUSE_TIER_COSTS = [0, 400, 800, 1500];
+export const HOUSE_TIER_BONUSES = [0, 5, 10, 20];
+export const HOUSE_BUILD_FOOD_COST = 20; // food spent per house
+
+/** @deprecated P059-a: replaced by HOUSE_TIER_BONUSES / houseTier. 
+ *  Kept so existing references compile; new code must use the tier tables. */
 export const HOUSE_POP_BONUS = 10;
+/** @deprecated P059-a: replaced by HOUSE_BUILD_FOOD_COST / tier costs. */
 export const HOUSE_COST = 20;
 export const HOUSE_SIZE = 10;// --- SKILLS --------------------------------------------------
 // (P057-g1: skill purchase costs in RP)

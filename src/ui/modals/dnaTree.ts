@@ -2,15 +2,15 @@ import type { ModalRenderer } from "../modal";
 import type { GameState } from "../../core/state";
 import { saveGame } from "../../core/save";
 import {
-  SKILL_COST_HOUSE,
   SKILL_COST_MILL,
   SKILL_COST_SCOUT,
   MITOSIS_COST_1,
   MITOSIS_COST_2,
   MITOSIS_COST_3,
+  HOUSE_TIER_COSTS,
 } from "../../core/config";
 
-type BooleanSkillKey = 'house' | 'mill' | 'scout';
+type BooleanSkillKey = 'mill' | 'scout';
 
 interface SkillDef {
   icon: string;
@@ -20,6 +20,15 @@ interface SkillDef {
   key?: keyof GameState["player"]["skills"];
   /** When true, this skill sets a numeric level instead of a boolean flag. */
   numeric?: boolean;
+}
+
+interface TierSkillDef {
+  icon: string;
+  name: string;
+  desc: string;
+  cost: number;
+  tier: number;
+  requires: number;
 }
 
 interface BranchDef {
@@ -83,11 +92,20 @@ const BRANCHES: BranchDef[] = [
   },
 ];
 
-/** The three purchasable skills from P057-g1. */
+/** The two remaining boolean purchasable skills from P057-g1.
+ *  The House skill was replaced by the tiered Vessel Volumetrics
+ *  tree below (P059-a). */
 const PURCHASABLE: SkillDef[] = [
-  { icon: "🏠", name: "Casa", cost: SKILL_COST_HOUSE, key: "house" },
   { icon: "💧", name: "Molino", cost: SKILL_COST_MILL, key: "mill" },
   { icon: "🔭", name: "Explorador", cost: SKILL_COST_SCOUT, key: "scout" },
+];
+
+/** Vessel Volumetrics house tiers (P059-a).
+ *  Each tier requires the previous one, like Mitosis Optimization. */
+const HOUSETTIER_LEVELS: TierSkillDef[] = [
+  { icon: "🫧", name: "Membrane Expansion", desc: "+5 pop per house", cost: HOUSE_TIER_COSTS[1] ?? 400, tier: 1, requires: 0 },
+  { icon: "🏡", name: "Cellular Bio-Domes", desc: "+10 pop per house", cost: HOUSE_TIER_COSTS[2] ?? 800, tier: 2, requires: 1 },
+  { icon: "🏰", name: "Eukaryotic Citadels", desc: "+20 pop per house", cost: HOUSE_TIER_COSTS[3] ?? 1500, tier: 3, requires: 2 },
 ];
 
 /** Mitosis Optimization levels from P057-g2.
@@ -96,12 +114,30 @@ const MITOSIS_LEVELS: Array<SkillDef & { level: number; requires: number }> = [
   { icon: "🧪", name: "Caldo Enriquecido", cost: MITOSIS_COST_1, key: "mitosis", level: 1, requires: 0 },
   { icon: "🧬", name: "Estabilidad Genética", cost: MITOSIS_COST_2, key: "mitosis", level: 2, requires: 1 },
   { icon: "⚡", name: "Mutación Hiperclonante", cost: MITOSIS_COST_3, key: "mitosis", level: 3, requires: 2 },
-];function unlock(state: GameState, skill: SkillDef, rerender: () => void): void {
+];function unlockBoolean(state: GameState, skill: SkillDef, rerender: () => void): void {
   if (!skill.key || skill.numeric) return;
   if (state.player.skills[skill.key]) return;
   if (state.player.research < (skill.cost ?? 0)) return;
   state.player.research -= skill.cost ?? 0;
   state.player.skills[skill.key as BooleanSkillKey] = true;
+  saveGame(state, {
+    eraIndex: 0,
+    simYear: 0,
+    speedIndex: 1,
+    cardDrawElapsedMs: 0,
+  });
+  rerender();
+}
+
+function unlockHouseTier(state: GameState, skill: TierSkillDef, rerender: () => void): void {
+  const currentTier = state.player.skills.houseTier;
+  if (currentTier >= skill.tier) return;
+  if (currentTier < skill.requires) return;
+  if (state.player.research < skill.cost) return;
+  state.player.research -= skill.cost;
+  state.player.skills.houseTier = skill.tier;
+  // Keep the old house boolean true for backwards compat.
+  state.player.skills.house = true;
   saveGame(state, {
     eraIndex: 0,
     simYear: 0,
@@ -159,7 +195,7 @@ function renderNode(
     status.className = "dna-skill-status";
     status.textContent = `Unlock (Cost: ${skill.cost} RP)`;
     body.appendChild(status);
-    btn.addEventListener("click", () => unlock(state, skill, rerender));
+    btn.addEventListener("click", () => unlockBoolean(state, skill, rerender));
   } else {
     btn.disabled = true;
     btn.classList.add("dna-skill-btn--locked");
@@ -248,6 +284,70 @@ function renderMitosisNode(
   list.appendChild(btn);
 }
 
+function renderHouseTierNode(
+  list: HTMLElement,
+  skill: TierSkillDef,
+  state: GameState,
+  rerender: () => void,
+): void {
+  const btn = document.createElement("button");
+  btn.className = "dna-skill-btn";
+  btn.type = "button";
+
+  const icon = document.createElement("span");
+  icon.className = "dna-skill-icon";
+  icon.textContent = skill.icon;
+  btn.appendChild(icon);
+
+  const body = document.createElement("div");
+  body.className = "dna-skill-body";
+
+  const name = document.createElement("span");
+  name.className = "dna-skill-name";
+  name.textContent = skill.name;
+  body.appendChild(name);
+
+  const currentTier = state.player.skills.houseTier;
+  const isUnlocked = currentTier >= skill.tier;
+  const prevUnlocked = currentTier >= skill.requires;
+
+  if (isUnlocked) {
+    btn.disabled = true;
+    btn.classList.add("dna-skill-btn--unlocked");
+    const status = document.createElement("span");
+    status.className = "dna-skill-status dna-skill-status--ok";
+    status.textContent = `Nivel ${skill.tier} ✓`;
+    body.appendChild(status);
+  } else if (!prevUnlocked) {
+    btn.disabled = true;
+    btn.classList.add("dna-skill-btn--locked");
+    const status = document.createElement("span");
+    status.className = "dna-skill-status dna-skill-status--red";
+    status.textContent = `Requiere Nivel ${skill.requires}`;
+    body.appendChild(status);
+  } else if (state.player.research >= skill.cost) {
+    btn.disabled = false;
+    const cost = skill.cost;
+    const status = document.createElement("span");
+    status.className = "dna-skill-status";
+    status.textContent = `Desbloquear (Cost: ${cost} RP)`;
+    body.appendChild(status);
+    btn.addEventListener("click", () => unlockHouseTier(state, skill, rerender));
+  } else {
+    btn.disabled = true;
+    btn.classList.add("dna-skill-btn--locked");
+    const cost = skill.cost;
+    const missing = Math.floor(cost - state.player.research);
+    const status = document.createElement("span");
+    status.className = "dna-skill-status dna-skill-status--red";
+    status.textContent = `Necesitas ${missing} RP`;
+    body.appendChild(status);
+  }
+
+  btn.appendChild(body);
+  list.appendChild(btn);
+}
+
 const renderDnaTree: ModalRenderer = (container, state) => {
   const rerender = (): void => {
     container.innerHTML = "";
@@ -267,6 +367,7 @@ const renderDnaTree: ModalRenderer = (container, state) => {
   balance.textContent = `ADN: ${state.player.research}`;
   container.appendChild(balance);
 
+  // --- Purchasable boolean skills (P057-g1, minus House) ---
   const skillTree = document.createElement("div");
   skillTree.className = "dna-branch";
   skillTree.id = "skill-tree";
@@ -289,6 +390,30 @@ const renderDnaTree: ModalRenderer = (container, state) => {
   skillTree.appendChild(list);
 
   container.appendChild(skillTree);
+
+  // --- Vessel Volumetrics house tiers (P059-a) ---
+  const houseSection = document.createElement("div");
+  houseSection.className = "dna-branch";
+  houseSection.id = "house-section";
+
+  const hh = document.createElement("h3");
+  hh.className = "dna-branch-title";
+  hh.textContent = "VESSEL VOLUMETRICS";
+  houseSection.appendChild(hh);
+
+  const hnote = document.createElement("p");
+  hnote.className = "dna-branch-note";
+  hnote.textContent = "Cada nivel aumenta la capacidad de población por casa.";
+  houseSection.appendChild(hnote);
+
+  const hlist = document.createElement("div");
+  hlist.className = "dna-skill-list";
+  for (const skill of HOUSETTIER_LEVELS) {
+    renderHouseTierNode(hlist, skill, state, rerender);
+  }
+  houseSection.appendChild(hlist);
+
+  container.appendChild(houseSection);
 
   // Mitosis Optimization section (P057-g2).
   const mitosisSection = document.createElement("div");

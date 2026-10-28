@@ -123,11 +123,13 @@ export interface Player {
   research: number;
   /** Gated skills purchased with RP (P057-g1, P057-g2). */
   skills: {
-    house: boolean;
+    house: boolean; // @deprecated P059-a: kept for backwards compat; use houseTier
     mill: boolean;
     scout: boolean;
     /** Mitosis Optimization level: 0..3 (P057-g2). */
     mitosis: number;
+    /** Vessel Volumetrics tier: 0 = locked, 1/2/3 = tier (P059-a). */
+    houseTier: number;
   };
   unlockedTools: Set<string>;
 }
@@ -201,6 +203,7 @@ export interface SavePlayer {
     mill: boolean;
     scout: boolean;
     mitosis: number;
+    houseTier: number;
   };
   unlockedTools: string[];
 }
