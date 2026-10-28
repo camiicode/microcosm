@@ -8,36 +8,13 @@
 </head>
 
 <body>
-  <div id="app" style="width:100vw;height:100vh;position:relative;margin:0;padding:0;display:block">
-    <aside id="left-sidebar">
-      <div id="left-sidebar-header">🧫 Microcosm</div>
-      <nav id="left-sidebar-nav">
-        <button class="nav-btn" data-modal="dna" data-tooltip="Árbol de ADN" type="button">
-          <span class="nav-icon">🧬</span>
-          <span class="nav-label">Árbol de ADN</span>
-        </button>
-        <button class="nav-btn disabled" data-modal="chronicles" data-tooltip="Crónicas" type="button" disabled>
-          <span class="nav-icon">📜</span>
-          <span class="nav-label">Crónicas</span>
-        </button>
-        <button class="nav-btn disabled" data-modal="bestiary" data-tooltip="Bestiario" type="button" disabled>
-          <span class="nav-icon">🐾</span>
-          <span class="nav-label">Bestiario</span>
-        </button>
-        <button class="nav-btn disabled" data-modal="settings" data-tooltip="Ajustes" type="button" disabled>
-          <span class="nav-icon">⚙️</span>
-          <span class="nav-label">Ajustes</span>
-        </button>
-        <button class="nav-btn nav-btn-danger" id="btn-new-game" data-tooltip="Nueva partida" type="button">
-          <span class="nav-icon">🔄</span>
-          <span class="nav-label">Nueva partida</span>
-        </button>
-      </nav>
-      <div id="left-sidebar-log-wrap">
-        <div id="log"></div>
+  <div id="app">
+    <main id="world">
+      <div id="canvas-wrap">
+        <canvas id="world-canvas"></canvas>
       </div>
-    </aside>
-    <main id="world" style="position:fixed;inset:0;width:100vw;height:100vh">
+    </main>
+    <div id="ui-overlay">
       <header id="topbar">
         <div class="stat"><span class="label">Año</span><span id="stat-year">0</span></div>
         <div class="stat"><span class="label">Población</span><span id="stat-pop">0</span></div>
@@ -52,10 +29,35 @@
           <button class="speed-btn" data-speed="10" type="button" hidden>10×</button>
         </div>
       </header>
-      <div id="canvas-wrap" style="position:absolute;inset:0;width:100%;height:100%">
-        <canvas id="world-canvas" style="display:block;width:100vw;height:100vh"></canvas>
-      </div>
-    </main>
+      <aside id="left-sidebar">
+        <div id="left-sidebar-header">🧫 Microcosm</div>
+        <nav id="left-sidebar-nav">
+          <button class="nav-btn" data-modal="dna" data-tooltip="Árbol de ADN" type="button">
+            <span class="nav-icon">🧬</span>
+            <span class="nav-label">Árbol de ADN</span>
+          </button>
+          <button class="nav-btn disabled" data-modal="chronicles" data-tooltip="Crónicas" type="button" disabled>
+            <span class="nav-icon">📜</span>
+            <span class="nav-label">Crónicas</span>
+          </button>
+          <button class="nav-btn disabled" data-modal="bestiary" data-tooltip="Bestiario" type="button" disabled>
+            <span class="nav-icon">🐾</span>
+            <span class="nav-label">Bestiario</span>
+          </button>
+          <button class="nav-btn disabled" data-modal="settings" data-tooltip="Ajustes" type="button" disabled>
+            <span class="nav-icon">⚙️</span>
+            <span class="nav-label">Ajustes</span>
+          </button>
+          <button class="nav-btn nav-btn-danger" id="btn-new-game" data-tooltip="Nueva partida" type="button">
+            <span class="nav-icon">🔄</span>
+            <span class="nav-label">Nueva partida</span>
+          </button>
+        </nav>
+        <div id="left-sidebar-log-wrap">
+          <div id="log"></div>
+        </div>
+      </aside>
+    </div>
     <div id="modal-root"></div>
   </div>
   <script type="module" src="/src/main.ts"></script>

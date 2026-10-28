@@ -59,6 +59,7 @@ body {
   display: flex;
   flex-direction: column;
   overflow: visible;
+  margin: 0;
 }
 
 #left-sidebar-header {
@@ -567,4 +568,86 @@ canvas#world-canvas.dragging {
 #log::-webkit-scrollbar-thumb {
   background: var(--border);
   border-radius: 3px;
+}
+
+/* ---- P062-c: UI overlay ---- */
+#ui-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+#ui-overlay > * { pointer-events: auto; }
+
+#modal-root {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+}
+#modal-root > * { pointer-events: auto; }
+
+/* ---- P062-c: floating panels ---- */
+#topbar {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  max-width: calc(100vw - 2rem);
+  flex-wrap: wrap;
+}
+
+#left-sidebar {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  bottom: 1rem;
+  width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* ---- P062-c: glassmorphism palette ---- */
+.stat,
+#topbar,
+#left-sidebar,
+.nav-btn,
+.speed-btn,
+.modal-box,
+.card-box,
+.card-option-btn,
+.modal-intro {
+  background: rgba(10, 20, 25, 0.75);
+  border: 1px solid rgba(0, 220, 255, 0.35);
+  box-shadow: 0 0 8px rgba(0, 220, 255, 0.15),
+              inset 0 0 8px rgba(0, 220, 255, 0.05);
+  color: #cfefff;
+  font-family: ui-monospace, 'JetBrains Mono', 'Fira Code', monospace;
+  letter-spacing: 0.02em;
+}
+
+.speed-btn.active {
+  color: #00e5ff;
+  border-color: #00e5ff;
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.6);
+}
+
+.nav-btn-danger {
+  border-color: rgba(255, 80, 200, 0.5);
+  box-shadow: 0 0 8px rgba(255, 80, 200, 0.2);
+}
+
+@supports (backdrop-filter: blur(8px)) or (-webkit-backdrop-filter: blur(8px)) {
+  #topbar, #left-sidebar, .stat, .nav-btn, .speed-btn,
+  .modal-box, .card-box, .card-option-btn, .modal-intro {
+    background: rgba(10, 20, 25, 0.55);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
 }
