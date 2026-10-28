@@ -189,6 +189,7 @@ Every prompt completed as of P054, grouped by block. The **Commit** column shows
 | P057-g2 | Remove manual build buttons, campfire placeholder, strict bed cap, mitosis skills | `275d395` | ✅ |
 | P057-g3b | Autonomous scout sending | `1e74951` | ✅ |
 | P058-a | Home reassignment to nearest mill | `2245710` | ✅ |
+| P058-b | Hauler role (transport food from mill to capital) | `1aee415` | ✅ |
 
 ---
 
@@ -228,7 +229,7 @@ Planned prompts from P055 onward, in priority order. Size is an estimate (Chico 
 ### Sub-prompts for P058: Micro-Settlement Logistics (Ant-style)
 
 - **P058-a:** Home reassignment to nearest mill. ✅ (committed)
-- **P058-b:** Hauler role (transport food from mill to capital).
+- **P058-b:** Hauler role (transport food from mill to capital). ✅ (committed)
 - **P058-c:** Capital deposit + visual feedback.
 
 ### Sub-prompts for P059: Tiered Skill Tree (Houses & Scouts)
