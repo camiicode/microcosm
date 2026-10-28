@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>P057-g2 — Mitosis Optimization</title>
+    <style>
+      body {
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        margin: 0;
+        background: #0b0e14;
+        color: #e6edf3;
+        display: flex;
+        justify-content: center;
+        padding: 24px 12px;
+      }
+      #playground {
+        background: #161b22;
+        border: 1px solid #30363d;
+        border-radius: 10px;
+        padding: 20px 22px;
+        max-width: 680px;
+        width: 100%;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      }
+      h1 {
+        font-size: 18px;
+        margin: 0 0 4px 0;
+        color: #f0f6fc;
+      }
+      .sub {
+        font-size: 12px;
+        color: #8b949e;
+        margin: 0 0 18px 0;
+      }
+      .rp-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        background: #0d1117;
+        border: 1px solid #21262d;
+        border-radius: 8px;
+        padding: 10px 12px;
+        margin-bottom: 14px;
+      }
+      .rp-row .label {
+        color: #8b949e;
+        font-size: 13px;
+      }
+      .rp-row .amount {
+        font-size: 16px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .rp-row .amount.large { color: #7ee787; }
+      .branch {
+        background: #0d1117;
+        border: 1px solid #21262d;
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 12px;
+      }
+      .branch-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: #58a6ff;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        margin: 0 0 8px 0;
+        border-bottom: 1px solid #21262d;
+        padding-bottom: 6px;
+      }
+      .branch-note {
+        font-size: 12px;
+        color: #8b949e;
+        margin: 0 0 10px 0;
+      }
+      .skill-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 8px;
+      }
+      .skill {
+        border: 1px solid #30363d;
+        border-radius: 8px;
+        padding: 8px 10px;
+        background: #161b22;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        cursor: default;
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+      .skill .icon {
+        font-size: 20px;
+        line-height: 1;
+      }
+      .skill .body { flex: 1; min-width: 0; }
+      .skill .name {
+        font-size: 13px;
+        font-weight: 500;
+        color: #e6edf3;
+      }
+      .skill .status {
+        font-size: 11px;
+        color: #8b949e;
+        margin-top: 2px;
+        display: block;
+      }
+      .skill.locked { border-style: dashed; }
+      .skill.locked .status { color: #f85149; }
+      .skill.unlocked {
+        border-color: #3fb950;
+        background: rgba(63, 185, 80, 0.08);
+      }
+      .skill.unlocked .status { color: #7ee787; }
+      .skill.buyable { border-color: #58a6ff; cursor: pointer; }
+      .skill.buyable:hover { background: rgba(88, 166, 255, 0.08); border-color: #79c0ff; }
+      .skill.disabled { opacity: 0.55; cursor: not-allowed; }
+      .skill-block { margin-top: 12px; }
+      .legend {
+        font-size: 11px;
+        color: #8b949e;
+        margin-top: 14px;
+        padding-top: 10px;
+        border-top: 1px solid #21262d;
+      }
+      .legend b { color: #e6edf3; font-weight: 500; }
+    </style>
+  </head>
+  <body>
+    <div id="playground">
+      <h1>ADN —árbol de habilidades</h1>
+      <p class="sub">P057-g2 · Mitosis Optimization &amp; skill-tree UI</p>
+
+      <div class="rp-row">
+        <span class="label">ADN disponible</span>
+        <span class="amount large" id="rp-amount">700</span>
+      </div>
+
+      <div class="branch">
+        <h3 class="branch-title">Habilidades del jugador</h3>
+        <p class="branch-note">Desbloquea mejoras usando ADN.</p>
+        <div class="skill-grid" id="player-skills">
+          <div class="skill unlocked">
+            <span class="icon">🏠</span>
+            <div class="body">
+              <span class="name">Casa</span>
+              <span class="status">✓ Unlocked</span>
+            </div>
+          </div>
+          <div class="skill buyable">
+            <span class="icon">💧</span>
+            <div class="body">
+              <span class="name">Molino</span>
+              <span class="status">Desbloquear (Cost: 150 RP)</span>
+            </div>
+          </div>
+          <div class="skill locked">
+            <span class="icon">🔭</span>
+            <div class="body">
+              <span class="name">Explorador</span>
+              <span class="status">Necesitas 100 RP</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="branch skill-block">
+        <h3 class="branch-title">MITOSIS OPTIMIZATION</h3>
+        <p class="branch-note">Aumenta el límite de reproducción por criatura.</p>
+        <div class="skill-grid" id="mitosis-skills">
+          <div class="skill unlocked">
+            <span class="icon">🧪</span>
+            <div class="body">
+              <span class="name">Caldo Enriquecido</span>
+              <span class="status">Nivel 1 ✓</span>
+            </div>
+          </div>
+          <div class="skill buyable">
+            <span class="icon">🧬</span>
+            <div class="body">
+              <span class="name">Estabilidad Genética</span>
+              <span class="status">Desbloquear (Cost: 700 RP)</span>
+            </div>
+          </div>
+          <div class="skill locked">
+            <span class="icon">⚡</span>
+            <div class="body">
+              <span class="name">Mutación Hiperclonante</span>
+              <span class="status">Requiere Nivel 2</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="legend">
+        <b>Estado:</b>
+        ✔ Unlocked — disponible inmediatamente &nbsp;·&nbsp;
+        <span style="color:#79c0ff">Desbloquear</span> — comprado con ADN &nbsp;·&nbsp;
+        <span style="color:#f85149">Necesitas / Requiere</span> — bloqueado.
+        Los niveles de mitosis se compran en orden secuencial.
+      </div>
+    </div>
+  </body>
+</html>

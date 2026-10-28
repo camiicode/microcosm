@@ -12,8 +12,24 @@ import {
   REPRO_CHANCE_PER_YEAR,
   FOOD_COST_PER_CHILD,
   RP_PER_CHILD,
-  MAX_CHILDREN_PER_CREATURE,
+  MAX_CHILDREN_LVL_0,
+  MAX_CHILDREN_LVL_1,
+  MAX_CHILDREN_LVL_2,
+  MAX_CHILDREN_LVL_3,
 } from '../core/config';
+
+/** Return the max children per creature for the given skill set.
+ *  P057-g2: replaces the hardcoded MAX_CHILDREN_PER_CREATURE gate.
+ *  Defaults to level 0 when skills or mitosis is absent. */
+export function getMaxChildren(
+  skills?: { mitosis?: number },
+): number {
+  const lvl = skills?.mitosis ?? 0;
+  if (lvl === 0) return MAX_CHILDREN_LVL_0;
+  if (lvl === 1) return MAX_CHILDREN_LVL_1;
+  if (lvl === 2) return MAX_CHILDREN_LVL_2;
+  return MAX_CHILDREN_LVL_3;
+}
 
 export interface SimConfig {
   secondsPerYear: number;
@@ -235,11 +251,22 @@ export function stepSim(
     const maxPop = cfg.popCapBase + houses * cfg.popCapPerHouse;
     if (factionPop >= maxPop) continue;
 
+    // Strict bed cap (P057-g2): no birth if the faction has no
+    // free beds. Beds = 15 (campfire or capital) + houses * 5.
+    // Mills contribute 0 until P058.
+    if (settlements) {
+      const houseCount = settlements.filter(
+        (s) => s.faction === e.faction && s.kind === 'house',
+      ).length;
+      const maxBeds = 15 + houseCount * 5;
+      if (factionPop >= maxBeds) continue;
+    }
+
     // Minimum reproductive age (centralizes eligibility; the simConfig
     // value is now actually consumed by the live gate).
     if (e.age < cfg.reproMinAge) continue;
-    // Biological limits (P057-e).
-    if (e.childrenCount >= MAX_CHILDREN_PER_CREATURE) continue;
+    // Biological limits (P057-e, P057-g2 mitosis).
+    if (e.childrenCount >= getMaxChildren(player?.skills)) continue;
     if (simYear < e.nextBirthYear) continue;
     if (e.hunger >= cfg.reproHungerMax) { failedHunger++; continue; }
     if (e.hp <= e.maxHp * cfg.reproHpMinFraction) { failedHp++; continue; }

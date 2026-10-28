@@ -21,6 +21,7 @@ interface ValidatedSave {
       house?: boolean;
       mill?: boolean;
       scout?: boolean;
+      mitosis?: number;
     };
     unlockedTools?: string[];
   };
@@ -139,6 +140,7 @@ export function loadGame(): LoadedGame | null {
             house: data.player.skills?.house ?? false,
             mill: data.player.skills?.mill ?? false,
             scout: data.player.skills?.scout ?? false,
+            mitosis: data.player.skills?.mitosis ?? 0,
           },
           unlockedTools: new Set(data.player.unlockedTools ?? []),
         },

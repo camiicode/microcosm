@@ -62,9 +62,7 @@ export const HOME_RANGE = 15;
 export const HOME_POP_CAP = 15;
 export const HOUSE_POP_BONUS = 10;
 export const HOUSE_COST = 20;
-export const HOUSE_SIZE = 10;
-
-// --- SKILLS --------------------------------------------------
+export const HOUSE_SIZE = 10;// --- SKILLS --------------------------------------------------
 // (P057-g1: skill purchase costs in RP)
 
 /** RP cost to unlock the House skill. */
@@ -73,6 +71,18 @@ export const SKILL_COST_HOUSE = 200;
 export const SKILL_COST_MILL = 150;
 /** RP cost to unlock the Scout skill. */
 export const SKILL_COST_SCOUT = 300;
+
+/** Mitosis Optimization skill costs (P057-g2). */
+export const MITOSIS_COST_1 = 500;
+export const MITOSIS_COST_2 = 700;
+export const MITOSIS_COST_3 = 1000;
+
+/** Maximum children per creature by mitosis level.
+ *  P057-g2: replaces the old MAX_CHILDREN_PER_CREATURE gate in tick.ts. */
+export const MAX_CHILDREN_LVL_0 = 3;
+export const MAX_CHILDREN_LVL_1 = 5;
+export const MAX_CHILDREN_LVL_2 = 8;
+export const MAX_CHILDREN_LVL_3 = 10;
 
 // --- AGING ---------------------------------------------------
 

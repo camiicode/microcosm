@@ -120,11 +120,13 @@ export interface Scout {
 
 export interface Player {
   research: number;
-  /** Gated skills purchased with RP (P057-g1). */
+  /** Gated skills purchased with RP (P057-g1, P057-g2). */
   skills: {
     house: boolean;
     mill: boolean;
     scout: boolean;
+    /** Mitosis Optimization level: 0..3 (P057-g2). */
+    mitosis: number;
   };
   unlockedTools: Set<string>;
 }
@@ -197,6 +199,7 @@ export interface SavePlayer {
     house: boolean;
     mill: boolean;
     scout: boolean;
+    mitosis: number;
   };
   unlockedTools: string[];
 }

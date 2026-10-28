@@ -7,8 +7,8 @@ import {
   STARTING_RP,
   SECONDS_PER_YEAR,
   HOME_POP_CAP,
-  HOUSE_POP_BONUS, HOUSE_COST, SPEEDS, SCOUT_COST, SCOUT_MIN_RADIUS, SCOUT_MAX_RADIUS,
-  SCOUT_LIFETIME_YEARS, SCOUT_SPEED, SCOUT_WANDER_STEP_MIN, SCOUT_WANDER_STEP_MAX,
+  HOUSE_POP_BONUS, HOUSE_COST, SPEEDS, SCOUT_MIN_RADIUS, SCOUT_MAX_RADIUS,
+  SCOUT_SPEED, SCOUT_WANDER_STEP_MIN, SCOUT_WANDER_STEP_MAX,
   SCOUT_SCAN_RADIUS, SCOUT_FOUND_FOOD, SCOUT_FOUND_MIN_DISTANCE,
   SAVE_INTERVAL_MS,
 } from './core/config';
@@ -112,7 +112,7 @@ const state: GameState = loadedSave?.state ?? {
   settlements: [],
   player: {
     research: STARTING_RP,
-    skills: { house: false, mill: false, scout: false },
+    skills: { house: false, mill: false, scout: false, mitosis: 0 },
     unlockedTools: new Set(),
   },
   speedIndex: 1,
@@ -148,45 +148,6 @@ const AVAILABLE_SPEEDS: readonly number[] = DEBUG
 
 /** Active scouts emitted by the exploration button. */
 const activeScouts: Scout[] = [];
-
-function startScout(): void {
-  if (state.player.research < SCOUT_COST) return;
-
-  const livingFactions = state.factions.filter((f) => !f.extinct);
-  if (livingFactions.length === 0) return;
-
-  let launched = 0;
-  for (const faction of livingFactions) {
-    const settlements = state.settlements
-      .filter((s) => s.faction === faction.id);
-    if (settlements.length === 0) continue;
-    const origin = settlements[Math.floor(
-      Math.random() * settlements.length,
-    )];
-    if (!origin) continue;
-
-    // Start a few tiles away from the settlement center so
-    // the scout doesn't overlap the settlement sprite.
-    const offsetAngle = Math.random() * Math.PI * 2;
-    const offsetDist = 2 + Math.random() * 2;
-    activeScouts.push({
-      x: origin.x + Math.cos(offsetAngle) * offsetDist,
-      y: origin.y + Math.sin(offsetAngle) * offsetDist,
-      cx: origin.x,
-      cy: origin.y,
-      tx: null,
-      ty: null,
-      faction: faction.id,
-      lifetime: SCOUT_LIFETIME_YEARS,
-    });
-    launched++;
-  }
-
-  if (launched > 0) {
-    state.player.research -= SCOUT_COST;
-    addLog(`🧭 ${launched} explorador(es) partieron desde sus asentamientos.`, state);
-  }
-}
 
 function currentSpeed(): number {
   return AVAILABLE_SPEEDS[speedIndex] ?? 1;
@@ -479,28 +440,6 @@ initSprites();
 markTerrainDirty();
 
 initLeftSidebar();
-
-const houseBtn = document.getElementById('btn-house');
-if (houseBtn) {
-  houseBtn.addEventListener('click', () => {
-    state.activeTool = state.activeTool === 'house' ? 'inspect' : 'house';
-    houseBtn.classList.toggle('active', state.activeTool === 'house');
-    houseBtn.title = state.activeTool === 'house'
-      ? 'Click on the map to place a house (cost: 20 food)'
-      : 'Build house (20 food)';
-    houseBtn.setAttribute('aria-pressed', String(state.activeTool === 'house'));
-    houseBtn.dataset.tooltip = state.activeTool === 'house'
-      ? 'Click on the map to place a house (cost: 20 food)'
-      : 'Build house (20 food)';
-  });
-}
-
-const scoutBtn = document.getElementById('btn-scout');
-if (scoutBtn) {
-  scoutBtn.addEventListener('click', () => {
-    startScout();
-  });
-}
 
 let isResetting = false;
 

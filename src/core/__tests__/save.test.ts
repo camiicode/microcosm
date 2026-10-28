@@ -114,7 +114,7 @@ function makeState(): GameState {
     ],
     player: {
       research: 50,
-      skills: { house: true, mill: false, scout: false },
+      skills: { house: true, mill: false, scout: false, mitosis: 0 },
       unlockedTools: new Set(['inspect', 't_grass']),
     },
     speedIndex: 1,

@@ -251,6 +251,23 @@ export function renderWorld(
     ctx.stroke();
   }
 
+  // Starting campfire — drawn at each faction's home position
+  // when no settlement exists there yet. Placeholder: 12x12 warm
+  // orange square with a 2px black border (P057-g2). This gives
+  // the player a visible anchor for their faction's home range.
+  for (const f of state.factions) {
+    if (f.extinct) continue;
+    const hasSettlement = state.settlements.some((s) => s.faction === f.id);
+    if (hasSettlement) continue;
+    const px = f.homeX * TILE_SIZE - 6;
+    const py = f.homeY * TILE_SIZE - 6;
+    ctx.fillStyle = '#d97a2b';
+    ctx.fillRect(px, py, 12, 12);
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(px + 1, py + 1, 10, 10);
+  }
+
   // Settlements — interactive layer, drawn above entities.
   // Capital and mill now use sprites when loaded; outposts keep
   // the colored square. Dark halo is only on the fallback square.

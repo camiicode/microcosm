@@ -5,7 +5,12 @@ import {
   SKILL_COST_HOUSE,
   SKILL_COST_MILL,
   SKILL_COST_SCOUT,
+  MITOSIS_COST_1,
+  MITOSIS_COST_2,
+  MITOSIS_COST_3,
 } from "../../core/config";
+
+type BooleanSkillKey = 'house' | 'mill' | 'scout';
 
 interface SkillDef {
   icon: string;
@@ -13,6 +18,8 @@ interface SkillDef {
   desc?: string;
   cost?: number;
   key?: keyof GameState["player"]["skills"];
+  /** When true, this skill sets a numeric level instead of a boolean flag. */
+  numeric?: boolean;
 }
 
 interface BranchDef {
@@ -83,12 +90,18 @@ const PURCHASABLE: SkillDef[] = [
   { icon: "🔭", name: "Explorador", cost: SKILL_COST_SCOUT, key: "scout" },
 ];
 
-function unlock(state: GameState, skill: SkillDef, rerender: () => void): void {
-  if (!skill.key) return;
+/** Mitosis Optimization levels from P057-g2.
+ *  Each level requires the previous one to be purchased first. */
+const MITOSIS_LEVELS: Array<SkillDef & { level: number; requires: number }> = [
+  { icon: "🧪", name: "Caldo Enriquecido", cost: MITOSIS_COST_1, key: "mitosis", level: 1, requires: 0 },
+  { icon: "🧬", name: "Estabilidad Genética", cost: MITOSIS_COST_2, key: "mitosis", level: 2, requires: 1 },
+  { icon: "⚡", name: "Mutación Hiperclonante", cost: MITOSIS_COST_3, key: "mitosis", level: 3, requires: 2 },
+];function unlock(state: GameState, skill: SkillDef, rerender: () => void): void {
+  if (!skill.key || skill.numeric) return;
   if (state.player.skills[skill.key]) return;
   if (state.player.research < (skill.cost ?? 0)) return;
   state.player.research -= skill.cost ?? 0;
-  state.player.skills[skill.key] = true;
+  state.player.skills[skill.key as BooleanSkillKey] = true;
   saveGame(state, {
     eraIndex: 0,
     simYear: 0,
@@ -161,6 +174,80 @@ function renderNode(
   list.appendChild(btn);
 }
 
+function renderMitosisNode(
+  list: HTMLElement,
+  skill: (typeof MITOSIS_LEVELS)[number],
+  state: GameState,
+  rerender: () => void,
+): void {
+  const btn = document.createElement("button");
+  btn.className = "dna-skill-btn";
+  btn.type = "button";
+
+  const icon = document.createElement("span");
+  icon.className = "dna-skill-icon";
+  icon.textContent = skill.icon;
+  btn.appendChild(icon);
+
+  const body = document.createElement("div");
+  body.className = "dna-skill-body";
+
+  const name = document.createElement("span");
+  name.className = "dna-skill-name";
+  name.textContent = skill.name;
+  body.appendChild(name);
+
+  const currentLevel = state.player.skills.mitosis;
+  const isUnlocked = currentLevel >= skill.level;
+  const prevUnlocked = currentLevel >= skill.requires;
+
+  if (isUnlocked) {
+    btn.disabled = true;
+    btn.classList.add("dna-skill-btn--unlocked");
+    const status = document.createElement("span");
+    status.className = "dna-skill-status dna-skill-status--ok";
+    status.textContent = `Nivel ${skill.level} ✓`;
+    body.appendChild(status);
+  } else if (!prevUnlocked) {
+    btn.disabled = true;
+    btn.classList.add("dna-skill-btn--locked");
+    const status = document.createElement("span");
+    status.className = "dna-skill-status dna-skill-status--red";
+    status.textContent = `Requiere Nivel ${skill.requires}`;
+    body.appendChild(status);
+  } else if (state.player.research >= (skill.cost ?? 0)) {
+    btn.disabled = false;
+    const cost = skill.cost ?? 0;
+    const status = document.createElement("span");
+    status.className = "dna-skill-status";
+    status.textContent = `Desbloquear (Cost: ${cost} RP)`;
+    body.appendChild(status);
+    btn.addEventListener("click", () => {
+      state.player.research -= cost;
+      state.player.skills.mitosis = skill.level;
+      saveGame(state, {
+        eraIndex: 0,
+        simYear: 0,
+        speedIndex: 1,
+        cardDrawElapsedMs: 0,
+      });
+      rerender();
+    });
+  } else {
+    btn.disabled = true;
+    btn.classList.add("dna-skill-btn--locked");
+    const cost = skill.cost ?? 0;
+    const missing = Math.floor(cost - state.player.research);
+    const status = document.createElement("span");
+    status.className = "dna-skill-status dna-skill-status--red";
+    status.textContent = `Necesitas ${missing} RP`;
+    body.appendChild(status);
+  }
+
+  btn.appendChild(body);
+  list.appendChild(btn);
+}
+
 const renderDnaTree: ModalRenderer = (container, state) => {
   const rerender = (): void => {
     container.innerHTML = "";
@@ -202,6 +289,30 @@ const renderDnaTree: ModalRenderer = (container, state) => {
   skillTree.appendChild(list);
 
   container.appendChild(skillTree);
+
+  // Mitosis Optimization section (P057-g2).
+  const mitosisSection = document.createElement("div");
+  mitosisSection.className = "dna-branch";
+  mitosisSection.id = "mitosis-section";
+
+  const mh = document.createElement("h3");
+  mh.className = "dna-branch-title";
+  mh.textContent = "MITOSIS OPTIMIZATION";
+  mitosisSection.appendChild(mh);
+
+  const mnote = document.createElement("p");
+  mnote.className = "dna-branch-note";
+  mnote.textContent = "Aumenta el límite de reproducción por criatura.";
+  mitosisSection.appendChild(mnote);
+
+  const mlist = document.createElement("div");
+  mlist.className = "dna-skill-list";
+  for (const skill of MITOSIS_LEVELS) {
+    renderMitosisNode(mlist, skill, state, rerender);
+  }
+  mitosisSection.appendChild(mlist);
+
+  container.appendChild(mitosisSection);
 
   const grid = document.createElement("div");
   grid.className = "dna-branches";
