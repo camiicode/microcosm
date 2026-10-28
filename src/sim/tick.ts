@@ -435,6 +435,26 @@ export function stepAI(
       continue;
     }
 
+    // P058-a: Reassign home to nearest mill if it is closer.
+    // Find the nearest mill belonging to this faction.
+    let nearestMill: Settlement | null = null;
+    let nearestMillDist = Infinity;
+    for (const s of settlements) {
+      if (s.kind !== 'mill') continue;
+      if (s.faction !== e.faction) continue;
+      const d = Math.hypot(s.x - e.x, s.y - e.y);
+      if (d < nearestMillDist) {
+        nearestMillDist = d;
+        nearestMill = s;
+      }
+    }
+    // If a mill exists and is closer than current home (and within 5 tiles), reassign.
+    if (nearestMill && nearestMillDist < distFromHome && nearestMillDist <= 5) {
+      e.homeX = nearestMill.x;
+      e.homeY = nearestMill.y;
+      console.log(`[ai] creature ${e.id} reassigned home to mill ${nearestMill.id}`);
+    }
+
     let nearest: { entity: Entity; dist: number } | null = null;
     let nearestDist = Infinity;
     for (const o of entities) {
