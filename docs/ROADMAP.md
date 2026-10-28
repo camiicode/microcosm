@@ -230,11 +230,12 @@ Planned prompts from P055 onward, in priority order. Size is an estimate (Chico 
 
 - **P058-a:** Home reassignment to nearest mill. ✅ (committed)
 - **P058-b:** Hauler role (transport food from mill to capital). ✅ (committed)
-- **P058-c:** Capital deposit + visual feedback. ✅ (committed, `86e2bab`)
+- **P058-c:** Capital deposit + visual feedback. ✅ (committed, `347291b`)
+- **P059-a:** House tiers (400/800/1500 RP, +5/+10/+20 pop). ✅ (committed, `cf862a7`)
 
 ### Sub-prompts for P059: Tiered Skill Tree (Houses & Scouts)
 
-- **P059-a:** House tiers (400/800/1500 RP, +5/+10/+20 pop).
+- **P059-a:** House tiers (400/800/1500 RP, +5/+10/+20 pop). ✅ (committed, `cf862a7`)
 - **P059-b:** Scout tiers (300/600/1200 RP, 1/2/3 scouts, speed/vision).
 - **P059-c:** UI update for tiered skills.
 
