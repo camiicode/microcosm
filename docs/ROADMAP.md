@@ -220,6 +220,7 @@ Planned prompts from P055 onward, in priority order. Size is an estimate (Chico 
 | P057 | Housing + aging + population cap | Grande | Creatures die of old age; reproduction is blocked above a per-settlement cap; housing structures raise the cap. |
 | P058 | Micro-Settlement Logistics (Ant-style) | Mediano | Mills become autonomous. Villagers reassign their home to the nearest mill. Haulers carry food from mills back to the capital. |
 | P059 | Tiered Skill Tree (Houses & Scouts) | Mediano | Add levels to Houses (Vessel Volumetrics) and Scouts (Flagella Motility). 3 tiers each. |
+| P059-c | UI polish for tiered skills | — | ✅ |
 | P060 | Functional Skill Tree | — | ✅ |
 | P061 | Tech Card Redesign | Mediano | |
 | P062 | 100% Map + Floating UI | Chico | |
