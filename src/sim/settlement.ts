@@ -136,8 +136,13 @@ export function stepAIScouting(
     if (f.extinct) continue;
     if (f.food < minFood) continue;
     // Tier-gated: respect max scouts per tier.
-    if (activeScouts.length >= maxPerTier) continue;
-    if (activeScouts.some((s) => s.faction === f.id)) continue;
+    if (tier >= 2) {
+      // Count scouts already sent by this faction.
+      const factionScouts = activeScouts.filter((s) => s.faction === f.id).length;
+      if (factionScouts >= maxPerTier) continue;
+    } else {
+      if (activeScouts.some((s) => s.faction === f.id)) continue;
+    }
     // Must have a capital.
     const capital = settlements.find(
       (s) => s.faction === f.id && s.kind === 'capital',

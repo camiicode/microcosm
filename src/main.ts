@@ -739,7 +739,7 @@ startLoop({
     );
 
     // ---- 5. Scout exploration (new FSM, P059-b) ----
-    stepScoutFSM(state.world, state.factions, state.settlements, activeScouts, SIM_TICK_MS / 1000);
+    stepScoutFSM(state.world, state.factions, state.settlements, activeScouts, SIM_TICK_MS / 1000, state.player.skills.scoutTier);
 
     // ---- 5b. Scout exploration (OLD — disabled, keep for reference) ----
     /*
