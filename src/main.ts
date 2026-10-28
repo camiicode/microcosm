@@ -474,7 +474,11 @@ registerModal('card', {
   mode: 'overlay',
 });
 
-fitCanvasToContainer();
+// Defer the initial sizing to the first animation frame so the CSS
+// from P062-c (`#world { position: fixed; inset: 0 }`) is applied
+// before we measure #canvas-wrap. Without this, the canvas gets
+// sized to a tiny strip (e.g. 1254x34) on boot.
+requestAnimationFrame(() => fitCanvasToContainer());
 window.addEventListener('resize', fitCanvasToContainer);
 
 let pointerDownX = 0;
