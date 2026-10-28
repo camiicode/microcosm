@@ -239,8 +239,8 @@ Planned prompts from P055 onward, in priority order. Size is an estimate (Chico 
 - **P059-b:** Scout tiers (300/600/1200 RP, 1/2/3 scouts, speed/vision). ✅ (committed, `12bcea5`)
   - **P059-b1:** Scout FSM + Tier 1 (Chemotaxis Scanners, 300 RP). ✅ (committed, `4c7aa13`)
   - **P059-b2:** Tier 2 (Pheromone Trailblazing, 600 RP, 1.5× speed/radius, pheromone trail). ✅ (committed, `12bcea5`)
-  - **P059-b3:** Tier 3 (Synaptic Mapping, 1200 RP, 3 scouts, 20% mill discount, optimal route). ✅ (committed, pending push)
-- **P059-c:** UI update for tiered skills. ✅ (committed, `4c7aa13`, `12bcea5`, pending)
+  - **P059-b3:** Tier 3 (Synaptic Mapping, 1200 RP, 3 scouts, 20% mill discount, optimal route). ✅ (committed, `796206f`)
+- **P059-c:** UI update for tiered skills. ✅ (committed, `4c7aa13`, `12bcea5`, `796206f`)
 
 ---
 
