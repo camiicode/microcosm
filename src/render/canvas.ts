@@ -172,16 +172,30 @@ export function renderWorld(
   // Clear the previous frame so old scales do not bleed through on zoom changes.
   ctx.clearRect(0, 0, target.canvas.width, target.canvas.height);
 
-  // Ocean background: radial gradient, lighter near the island and deeper at
-  // the viewport edges, so the area outside the world reads as water.
+  // Deep-ocean background: radial gradient tuned to read as water against the
+  // page background (#041018). Lighter near the island, deeper (but still
+  // visibly bluish) at the viewport edges.
   const cx = target.canvas.width / 2;
   const cy = target.canvas.height / 2;
   const radius = Math.max(cx, cy);
   const oceanGrad = ctx.createRadialGradient(cx, cy, 80, cx, cy, radius);
-  oceanGrad.addColorStop(0, '#123447');
-  oceanGrad.addColorStop(1, '#061420');
+  oceanGrad.addColorStop(0, '#1f5e7a');
+  oceanGrad.addColorStop(1, '#08202f');
   ctx.fillStyle = oceanGrad;
   ctx.fillRect(0, 0, target.canvas.width, target.canvas.height);
+
+  // Subtle wave pattern: diagonal lines across the ocean at very low opacity.
+  ctx.save();
+  ctx.strokeStyle = 'rgba(120, 200, 230, 0.05)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  const step = 24;
+  for (let x = -target.canvas.height; x < target.canvas.width; x += step) {
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + target.canvas.height, target.canvas.height);
+  }
+  ctx.stroke();
+  ctx.restore();
 
   ctx.imageSmoothingEnabled = false;
   ctx.save();
@@ -202,6 +216,13 @@ export function renderWorld(
   ctx.strokeStyle = 'rgba(200, 240, 255, 0.15)';
   ctx.lineWidth = 6;
   ctx.strokeRect(0, 0, state.world.W * TILE_SIZE, state.world.H * TILE_SIZE);
+
+  // Faint inner shadow at the world edge to suggest depth beyond the island.
+  ctx.save();
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(-4, -4, state.world.W * TILE_SIZE + 8, state.world.H * TILE_SIZE + 8);
+  ctx.restore();
 
   if (terrainDirty || !terrainCache) {
     buildTerrainCache(state.world);
