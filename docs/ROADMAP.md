@@ -226,6 +226,9 @@ Planned prompts from P055 onward, in priority order. Size is an estimate (Chico 
 | P060      | Functional Skill Tree                                                           | —       | ✅                                                                                                                                                                                                                                                                                                                                                                                                          |
 | P061      | Tech Card Redesign (backend only)                                               | Mediano | Cards stop being cosmetic: `CardOption.effect` becomes a discriminated `CardEffect` union (`food`/`rp`/`noop`), a pure `applyCardEffect(effect, faction, player)` returns deltas, and a `resolveCardChoice` flow applies the chosen option and discards all 3 shown cards. **P061-a** = data engine + pure effects + tests. **P061-b** = selection flow + discard + cooldown reset + tests. No UI redesign. |
 
+| P061-a | CardEffect data model + applyCardEffect pure fn + tests | Chico | ✅ `2d7f6ce` + hotfix `aa1ae6c` — `CardOption.effect` is a discriminated `CardEffect` union (`food`/`rp`/`noop`); `applyCardEffect(effect, faction, player?)` returns deltas without mutation; 36 options migrated to the new shape; 7 unit tests. Hotfix `aa1ae6c` renders `opt.description` in the modal (1-line) to restore build. |
+| P061-b | Card selection flow: apply effect, discard 3 cards, close modal, reset cooldown | Chico | ⬜ |
+
 | P062 | 100% Map + Floating UI | Chico | |
 
 | P063 | Eras by Skill | Grande | |
