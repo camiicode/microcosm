@@ -96,6 +96,39 @@ export const TERRAIN_INDEX = (t: string): number => {
   return 5;
 };
 
+/**
+ * True if the axis-aligned pixel rect of tile (tx, ty) intersects the dish
+ * circle that renderWorld clips to, so buildTerrainCache can skip tiles whose
+ * pixels would be discarded anyway (P063-f-real).
+ *
+ * Exact rect-circle intersection: clamp the dish centre into the tile rect and
+ * compare that nearest point against the radius. Sampling only the four corners
+ * plus the centre would be subtly wrong - a circle can cross a tile edge to
+ * edge while missing all five points - and clamping costs no more.
+ */
+export function isTileVisibleInDish(
+  tx: number,
+  ty: number,
+  worldW: number,
+  worldH: number,
+  tileSize: number,
+  radiusFraction: number,
+): boolean {
+  const cx = (worldW * tileSize) / 2;
+  const cy = (worldH * tileSize) / 2;
+  const r = Math.min(worldW, worldH) * tileSize * radiusFraction;
+  const r2 = r * r;
+  const px0 = tx * tileSize;
+  const py0 = ty * tileSize;
+  const px1 = px0 + tileSize;
+  const py1 = py0 + tileSize;
+  const nx = Math.max(px0, Math.min(cx, px1));
+  const ny = Math.max(py0, Math.min(cy, py1));
+  const dx = nx - cx;
+  const dy = ny - cy;
+  return dx * dx + dy * dy <= r2;
+}
+
 let terrainCache: HTMLCanvasElement | null = null;
 let terrainCacheCtx: CanvasRenderingContext2D | null = null;
 let terrainDirty = true;
@@ -160,6 +193,17 @@ function buildTerrainCache(world: import("../core/state").WorldState): void {
   const tiles = world.tiles;
   for (let y = 0; y < world.H; y++) {
     for (let x = 0; x < world.W; x++) {
+      // Skip tiles wholly outside the dish clip: renderWorld discards those
+      // pixels anyway, so drawing them is wasted work (P063-f-real).
+      const inDish = isTileVisibleInDish(
+        x,
+        y,
+        world.W,
+        world.H,
+        tile,
+        PETRI_DISH_RADIUS_FRACTION,
+      );
+      if (!inDish) continue;
       const t = tiles[y * world.W + x];
       if (!t) continue;
       const fallbackColor = TERRAIN_COLOR[TERRAIN_INDEX(t.t)] ?? "#000";
