@@ -1,6 +1,6 @@
 import type { GameState, Scout } from "../core/state";
 import { TERRAIN_COLOR } from "../world/terrain";
-import { HOME_RANGE, HOUSE_SIZE, TILE_SIZE } from "../core/config";
+import { HOME_RANGE, HOUSE_SIZE, TILE_SIZE, PETRI_DISH_RADIUS_FRACTION } from "../core/config";
 import { terrainFoodMax } from "../sim/tick";
 import type { Camera } from "./camera";
 
@@ -173,57 +173,42 @@ export function renderWorld(
   // Clear the previous frame so old scales do not bleed through on zoom changes.
   ctx.clearRect(0, 0, target.canvas.width, target.canvas.height);
 
-  // Deep-ocean background: radial gradient tuned to read as water against the
-  // page background (#041018). Lighter near the island, deeper (but still
-  // visibly bluish) at the viewport edges.
-  const cx = target.canvas.width / 2;
-  const cy = target.canvas.height / 2;
-  const radius = Math.max(cx, cy);
-  const oceanGrad = ctx.createRadialGradient(cx, cy, 80, cx, cy, radius);
-  oceanGrad.addColorStop(0, '#1f5e7a');
-  oceanGrad.addColorStop(1, '#08202f');
-  ctx.fillStyle = oceanGrad;
+  // Laboratory desk: radial metal gradient in canvas coords. This is the
+  // "infinite desk" the petri dish sits on; it does not move with the camera.
+  const deskCx = target.canvas.width / 2;
+  const deskCy = target.canvas.height / 2;
+  const deskRadius = Math.max(deskCx, deskCy);
+  const deskGrad = ctx.createRadialGradient(deskCx, deskCy, 60, deskCx, deskCy, deskRadius);
+  deskGrad.addColorStop(0, '#3a3a3a');
+  deskGrad.addColorStop(1, '#2b2b2b');
+  ctx.fillStyle = deskGrad;
   ctx.fillRect(0, 0, target.canvas.width, target.canvas.height);
-
-  // Subtle wave pattern: diagonal lines across the ocean at very low opacity.
-  ctx.save();
-  ctx.strokeStyle = 'rgba(120, 200, 230, 0.05)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  const step = 24;
-  for (let x = -target.canvas.height; x < target.canvas.width; x += step) {
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x + target.canvas.height, target.canvas.height);
-  }
-  ctx.stroke();
-  ctx.restore();
 
   ctx.imageSmoothingEnabled = false;
   ctx.save();
   ctx.translate(-camera.x * camera.zoom, -camera.y * camera.zoom);
   ctx.scale(camera.zoom, camera.zoom);
 
-  // Clip to world bounds: entities or caches must never paint outside the world.
+  // Petri dish geometry, in world coordinates (so it moves with the camera).
+  const dishCx = (state.world.W * TILE_SIZE) / 2;
+  const dishCy = (state.world.H * TILE_SIZE) / 2;
+  const dishRadius = Math.min(state.world.W, state.world.H) * TILE_SIZE * PETRI_DISH_RADIUS_FRACTION;
+
+  // Agar medium: radial gradient from a lighter core to a darker rim,
+  // confined to the dish circle.
+  const agarGrad = ctx.createRadialGradient(dishCx, dishCy, 40, dishCx, dishCy, dishRadius);
+  agarGrad.addColorStop(0, '#1f5e7a');
+  agarGrad.addColorStop(1, '#0d2a3d');
   ctx.beginPath();
-  ctx.rect(0, 0, state.world.W * TILE_SIZE, state.world.H * TILE_SIZE);
+  ctx.arc(dishCx, dishCy, dishRadius, 0, Math.PI * 2);
+  ctx.fillStyle = agarGrad;
+  ctx.fill();
+
+  // Clip everything below to the dish so ICE outside the plate and any
+  // future out-of-bounds draw cannot leak onto the metal desk.
+  ctx.beginPath();
+  ctx.arc(dishCx, dishCy, dishRadius, 0, Math.PI * 2);
   ctx.clip();
-
-  // World-boundary outline: marks the island edge.
-  ctx.strokeStyle = 'rgba(0, 220, 255, 0.55)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(0, 0, state.world.W * TILE_SIZE, state.world.H * TILE_SIZE);
-
-  // Subtle coastal foam halo: a soft translucent ring just outside the border.
-  ctx.strokeStyle = 'rgba(200, 240, 255, 0.15)';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(0, 0, state.world.W * TILE_SIZE, state.world.H * TILE_SIZE);
-
-  // Faint inner shadow at the world edge to suggest depth beyond the island.
-  ctx.save();
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
-  ctx.lineWidth = 8;
-  ctx.strokeRect(-4, -4, state.world.W * TILE_SIZE + 8, state.world.H * TILE_SIZE + 8);
-  ctx.restore();
 
   if (terrainDirty || !terrainCache) {
     buildTerrainCache(state.world);
@@ -241,6 +226,21 @@ export function renderWorld(
   if (wheatCache) {
     ctx.drawImage(wheatCache, 0, 0);
   }
+
+  // Double glass ring: outer white highlight + inner cold-blue refraction.
+  // Drawn after the terrain cache so it sits on top of the ICE rim, and
+  // before the LOD branch because the tactical path returns early.
+  ctx.beginPath();
+  ctx.arc(dishCx, dishCy, dishRadius, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(dishCx, dishCy, dishRadius - 3, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(180, 230, 255, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
 
   const lod = computeLodLevel(camera.zoom);
   if (lod === "tactical") {
