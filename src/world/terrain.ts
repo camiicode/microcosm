@@ -34,6 +34,21 @@ export function isWalkable(type: TerrainType): boolean {
   return (TERRAIN_TYPES as readonly string[]).indexOf(type) !== -1 && (WALKABLE as readonly string[]).indexOf(type) !== -1;
 }
 
+/**
+ * Active-path walkability check, used by the active simulation
+ * (`tick.ts`). Behaviorally identical to `isWalkable` today; it exists
+ * so the active path names its intent explicitly and can diverge later
+ * without touching the legacy predicate.
+ *
+ * P063-a1 note: `isWalkable` above is NOT broken — it has returned a
+ * correct boolean since b6cada4. It stays untouched here because
+ * `ai.ts` and `entity.ts` still import it (tracked as debt: remove
+ * together with `ai.ts`).
+ */
+export function isWalkableActive(type: TerrainType): boolean {
+  return WALKABLE.includes(type);
+}
+
 export function tileSpeed(type: TerrainType): number {
   const idx = (TERRAIN_TYPES as readonly string[]).indexOf(type);
   return idx >= 0 ? TERRAIN_SPEED[idx] ?? 1 : 1;

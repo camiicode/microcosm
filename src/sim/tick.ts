@@ -2,7 +2,7 @@ import type { WorldState, Entity, Faction, Settlement, Player, GameState } from 
 import { addLog } from '../ui/log';
 import { getFactionHome } from './entity';
 import { indexWorld } from '../world/grid';
-import { isWalkable, terrainSpeed } from '../world/terrain';
+import { isWalkableActive, terrainSpeed } from '../world/terrain';
 import { degradeTile } from '../world/degradation';
 import {
   HOME_RANGE,
@@ -403,7 +403,7 @@ export function randomWalkableNear(
     const t = world.tiles[y * world.W + x];
     if (!t) continue;
     if (t.t === 'WATER') continue;
-    if (!isWalkable(t.t)) continue;
+    if (!isWalkableActive(t.t)) continue;
     return { x: x + 0.5, y: y + 0.5 };
   }
   return { x: cx, y: cy };
@@ -435,7 +435,7 @@ export function stepAI(
       const nty = Math.floor(ny);
       if (ntx >= 0 && nty >= 0 && ntx < world.W && nty < world.H) {
         const nt = world.tiles[indexWorld(nty, ntx, world.W)];
-        if (nt && isWalkable(nt.t)) {
+        if (nt && isWalkableActive(nt.t)) {
           const clamped = clampToRing(e, nx, ny);
           e.x = clamped.x;
           e.y = clamped.y;
@@ -758,7 +758,7 @@ export function stepAI(
         const nty = Math.floor(ny);
         if (ntx >= 0 && nty >= 0 && ntx < world.W && nty < world.H) {
           const nt = world.tiles[indexWorld(nty, ntx, world.W)];
-          if (nt && isWalkable(nt.t)) {
+          if (nt && isWalkableActive(nt.t)) {
             const clamped = clampToRing(e, nx, ny);
             e.x = clamped.x;
             e.y = clamped.y;
