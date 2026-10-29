@@ -1,8 +1,20 @@
 import type { TerrainType } from '../core/state';
 
-export const TERRAIN_TYPES = ['WATER', 'SAND', 'GRASS', 'FOREST', 'MOUNTAIN', 'SNOW'] as const;
+export const TERRAIN_TYPES = ['WATER', 'SAND', 'GRASS', 'FOREST', 'MOUNTAIN', 'SNOW', 'ICE'] as const;
 
-export const TERRAIN_FOOD = [0, 0, 12, 18, 4, 0, 0] as const;
+/** Food capacity per terrain type. Index-aligned with TERRAIN_TYPES.
+ *  P063-a2: this array previously held 7 values for 6 types (an
+ *  unlabelled trailing 0). That trailing slot is ICE's entry, so the
+ *  labels below are the only change needed to make it aligned. */
+export const TERRAIN_FOOD = [
+  0, // WATER
+  0, // SAND
+  12, // GRASS
+  18, // FOREST
+  4, // MOUNTAIN
+  0, // SNOW
+  0, // ICE
+] as const;
 
 /** Terrain fill colors (same palette as the archived prototype). */
 export const TERRAIN_COLOR = [
@@ -12,6 +24,7 @@ export const TERRAIN_COLOR = [
   '#2d5a2d', // FOREST
   '#6a6a6a', // MOUNTAIN
   '#e8e8e8', // SNOW
+  '#cfe8f2', // ICE
 ] as const;
 
 
@@ -28,6 +41,7 @@ export const TERRAIN_SPEED: readonly number[] = [
   0.8, // FOREST
   0.5, // MOUNTAIN
   1.0, // SNOW
+  0, // ICE
 ];
 
 export function isWalkable(type: TerrainType): boolean {

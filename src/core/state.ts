@@ -1,4 +1,4 @@
-export type TerrainType = 'WATER' | 'SAND' | 'GRASS' | 'FOREST' | 'MOUNTAIN' | 'SNOW';
+export type TerrainType = 'WATER' | 'SAND' | 'GRASS' | 'FOREST' | 'MOUNTAIN' | 'SNOW' | 'ICE';
 
 export interface Tile {
   t: TerrainType;
