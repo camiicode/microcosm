@@ -50,6 +50,28 @@ export function initSprites(): void {
   sprites.capital = loadSprite("/sprites/structures/capital.png");
   sprites.mill = loadSprite("/sprites/structures/mill.png");
   sprites.house = loadSprite("/sprites/structures/house.png");
+  loadDeskBackground();
+}
+
+/** Pixel-art desk backdrop (P063-h). Module-level so it survives frames;
+ *  loaded once from initSprites. */
+let deskImage: HTMLImageElement | null = null;
+let deskLoaded = false;
+
+/** Lazy-load the metal desk background. Idempotent: only the first call
+ *  creates an Image. Until it resolves, renderWorld paints a flat fill so
+ *  the frame is never left un-painted. */
+function loadDeskBackground(): void {
+  if (deskLoaded) return;
+  deskLoaded = true;
+  const img = new Image();
+  img.src = "/background/background-1.jpg";
+  img.onload = () => {
+    deskImage = img;
+  };
+  img.onerror = () => {
+    console.warn("[desk] failed to load background image");
+  };
 }
 
 function spriteReady(img: HTMLImageElement | null): img is HTMLImageElement {
@@ -197,16 +219,34 @@ export function renderWorld(
   // Clear the previous frame so old scales do not bleed through on zoom changes.
   ctx.clearRect(0, 0, target.canvas.width, target.canvas.height);
 
-  // Laboratory desk: radial metal gradient in canvas coords. This is the
-  // "infinite desk" the petri dish sits on; it does not move with the camera.
-  const deskCx = target.canvas.width / 2;
-  const deskCy = target.canvas.height / 2;
-  const deskRadius = Math.max(deskCx, deskCy);
-  const deskGrad = ctx.createRadialGradient(deskCx, deskCy, 60, deskCx, deskCy, deskRadius);
-  deskGrad.addColorStop(0, '#3a3a3a');
-  deskGrad.addColorStop(1, '#2b2b2b');
-  ctx.fillStyle = deskGrad;
-  ctx.fillRect(0, 0, target.canvas.width, target.canvas.height);
+  // Metal desk background (P063-h): a preloaded photographic image drawn in
+  // canvas coords, so the desk does not move with the camera. "cover"
+  // semantics: scale by the larger ratio and centre, so the image fills the
+  // viewport without distortion. Falls back to a flat fill until it loads.
+  // The desk asset is photographic (1024x1024 JPEG), not pixel art, so it is
+  // scaled with smoothing on. Set explicitly here because canvas state persists
+  // across frames and the terrain path below disables smoothing: without this
+  // line the desk would be sampled differently on the first frame than on the
+  // rest.
+  ctx.imageSmoothingEnabled = true;
+  if (deskImage && deskImage.width > 0 && deskImage.height > 0) {
+    const scale = Math.max(
+      target.canvas.width / deskImage.width,
+      target.canvas.height / deskImage.height,
+    );
+    const dw = deskImage.width * scale;
+    const dh = deskImage.height * scale;
+    ctx.drawImage(
+      deskImage,
+      (target.canvas.width - dw) / 2,
+      (target.canvas.height - dh) / 2,
+      dw,
+      dh,
+    );
+  } else {
+    ctx.fillStyle = "#2b2b2b";
+    ctx.fillRect(0, 0, target.canvas.width, target.canvas.height);
+  }
 
   ctx.imageSmoothingEnabled = false;
   ctx.save();
