@@ -64,12 +64,13 @@ function terrainSpriteFor(type: string): HTMLImageElement | null {
   return null;
 }
 
-const TERRAIN_INDEX = (t: string): number => {
+export const TERRAIN_INDEX = (t: string): number => {
   if (t === "WATER") return 0;
   if (t === "SAND") return 1;
   if (t === "GRASS") return 2;
   if (t === "FOREST") return 3;
   if (t === "MOUNTAIN") return 4;
+  if (t === "ICE") return 6;
   return 5;
 };
 
