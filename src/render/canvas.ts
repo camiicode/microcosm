@@ -82,6 +82,28 @@ let wheatCache: HTMLCanvasElement | null = null;
 let wheatCacheCtx: CanvasRenderingContext2D | null = null;
 let wheatFrameCounter = 0;
 
+/** Set to true whenever the wheat cache must be rebuilt (worldgen, terrain
+ *  degradation, sprite load). Cleared after buildWheatCache runs. Replaces the
+ *  old "rebuild every 6 frames" heuristic with a dirty-flag (P063-e). */
+let wheatDirty = true;
+
+/** Frames between forced wheat rebuilds when nothing marked the cache dirty.
+ *  24 frames is ~0.4 s at 60 FPS: fast enough that food regrowth still looks
+ *  live, but 4x fewer full-grid scans than the old 6-frame cadence. */
+export const WHEAT_FALLBACK_FRAMES = 24;
+
+/** Pure scheduling predicate for the wheat cache. `framesSinceRebuild` is the
+ *  counter AFTER this frame increment. Dirty frames rebuild immediately (so
+ *  worldgen / degradation / sprite load are never stale); the frame fallback
+ *  bounds the cost of the continuous food drift from regrowth and eating,
+ *  which deliberately does NOT call markWheatDirty. */
+export function shouldRebuildWheat(
+  dirty: boolean,
+  framesSinceRebuild: number,
+): boolean {
+  return dirty || framesSinceRebuild >= WHEAT_FALLBACK_FRAMES;
+}
+
 /** Call this when the terrain changes (terraform, degrade,
  *  worldgen). The next render pass rebuilds the cache. */
 export function markTerrainDirty(): void {
@@ -90,9 +112,11 @@ export function markTerrainDirty(): void {
 }
 
 /** Called when tile.fertile or tile.t changes, so the wheat
- *  cache is rebuilt. Also called by markTerrainDirty. */
+ *  cache is rebuilt. Also called by markTerrainDirty. Only structural
+ *  changes belong here: food quantities drift every tick (regrowth,
+ *  eating) and are picked up by the WHEAT_FALLBACK_FRAMES cadence. */
 export function markWheatDirty(): void {
-  wheatFrameCounter = 999; // force immediate rebuild
+  wheatDirty = true;
 }
 
 function buildTerrainCache(world: import("../core/state").WorldState): void {
@@ -217,11 +241,14 @@ export function renderWorld(
     ctx.drawImage(terrainCache, 0, 0);
   }
 
-  // Food overlay — wheat cache, rebuilt every 6 frames.
+  // Wheat overlay. Rebuilds only when the cache is dirty (worldgen, terrain
+  // degrade, sprite load) or every WHEAT_FALLBACK_FRAMES frames to pick up the
+  // food regrowth/eating drift that happens every tick (P063-e).
   wheatFrameCounter += 1;
-  if (wheatFrameCounter >= 6) {
+  if (shouldRebuildWheat(wheatDirty, wheatFrameCounter)) {
     wheatFrameCounter = 0;
     buildWheatCache(state.world);
+    wheatDirty = false;
   }
   if (wheatCache) {
     ctx.drawImage(wheatCache, 0, 0);

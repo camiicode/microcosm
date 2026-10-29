@@ -22,7 +22,7 @@ describe('petri dish mask', () => {
     expect(w.tiles[cy * w.W + cx]?.t).not.toBe('ICE');
   });
 
-  it('covers between 25% and 50% of the grid', () => {
+  it('covers the geometrically expected fraction of the grid (1 - pi*R^2)', () => {
     const w = generateWorld({ seed: 42 });
     let ice = 0;
     for (const t of w.tiles) {
@@ -30,8 +30,13 @@ describe('petri dish mask', () => {
     }
     const pct = ice / (w.W * w.H);
     expect(ice).toBeGreaterThan(0);
-    expect(pct).toBeGreaterThan(0.25);
-    expect(pct).toBeLessThan(0.5);
+    // Derived from geometry, not a magic number: the fraction of the unit square
+    // outside an inscribed circle of radius R is 1 - pi*R^2. At R=0.45 that is
+    // ~0.364; at R=0.5 (the "Petri Dish Small" preset) it is ~0.215. The 0.01
+    // tolerance absorbs tile-grid quantization (corners are sampled per tile).
+    const expectedOutside = 1 - Math.PI * R * R;
+    expect(pct).toBeGreaterThan(expectedOutside - 0.01);
+    expect(pct).toBeLessThan(expectedOutside + 0.01);
   });
 
   it('places every ICE tile strictly outside the plate radius', () => {

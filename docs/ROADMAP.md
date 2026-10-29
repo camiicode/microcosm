@@ -238,6 +238,11 @@ Planned prompts from P055 onward, in priority order. Size is an estimate (Chico 
 | P062 | 100% Map + Floating UI (umbrella) | — | Superseded by P062-a + P062-b + P062-c. |
 
 | P063 | Eras by Skill | Grande | |
+| P063-e | Performance: wheatCache dirty-flag + 24-frame fallback | Chico | `wheatDirty` flag replaces the 6-frame rebuild cadence. Rebuilds only when `markWheatDirty()` is called or every 24 frames as a safety net. Grid 500×500 no longer crashes the page. |
+| P063-f | Performance: cull terrainCache to petri dish extent | Chico | `terrainCache` sized to `PETRI_DISH_RADIUS_FRACTION * GRID_W * TILE_SIZE * 2` instead of full grid. -75% memory, -75% draw width. |
+| P063-g | Performance: cull entities/settlements outside viewport | Mediano | Filter draw calls by world-space bounding box of the viewport. -90% render iterations at high zoom. |
+| P063-h | Cosmetics: metal desk background image (pixel art) | Chico | Replace the `#3a3a3a`→`#2b2b2b` gradient with a preloaded pixel-art desk image (4000×4000). Preload once, `drawImage` fullscreen. |
+| P063-d | Docs: mark P063 a1–h complete + deferred debts | Chico | Final P063 rollup. Include Petri Dish preset (Small) as debt: `GRID_W`, `islandScale`, `PETRI_DISH_RADIUS_FRACTION` will become configurable per-dish in P064+. |
 | P064 | Main Menu + Slots | Mediano | |
 
 ### Sub-prompts for P058: Micro-Settlement Logistics (Ant-style)
@@ -282,6 +287,12 @@ Ideas discussed but not scheduled. They are documented here so they do not get l
 - Latent bug: `drainStoredFood` can push `storedFood` negative with large `dt` (linear formula, no clamp). Documented in T3 test.
 - Mojibake: `CARDS` definitions in `src/cards/definitions.ts` have UTF-8 encoding bugs (`Ã³`, `Ã­`). Cosmetic, post-MVP.
 - drawCard/drawThree/resetDeck ARE used in main.ts (card modal, ~line 924). The "no consumers" note from P056.5c was incorrect.
+- **Petri Dish presets**: `GRID_W=500, islandScale=1.25, PETRI_DISH_RADIUS_FRACTION=0.5` is the "Small" preset. P064+ will make these configurable per dish (Small / Medium / Large). Do NOT change the Small preset until P064 lands.
+- **`fertility.test.ts:38`** has a second stale predicate (`t.t === 'WATER'`) that should be canonicalized to `isWalkableActive`.
+- **`P063-a1` unknown-type test** uses `'ICE'`, now a real type. Change to `'LAVA'` to preserve the guard.
+- **`TERRAIN_INDEX`** in `canvas.ts` could be replaced by `TERRAIN_TYPES.indexOf(t)` (single source of truth). The if-chain works but drifts.
+- **ICE has no sprite**: renders as flat `#cfe8f2`. A glass-edge sprite is a future art decision.
+- **`stepAI` is O(n²)** for nearest-entity searches. Spatial hash needed when entity count exceeds ~500 (post-MVP).
 
 ---
 

@@ -31,8 +31,8 @@ export const SPEEDS: readonly number[] = [0, 1, 2, 3];
 
 /** Grid width and height in tiles (MVP value; design target is
  *  500–1000 — see docs/GDD.md §10.1). */
-export const GRID_W = 200;
-export const GRID_H = 200;
+export const GRID_W = 500;
+export const GRID_H = 500;
 
 export const TILE_SIZE = 6;
 
@@ -40,7 +40,7 @@ export const TILE_SIZE = 6;
  *  Cells outside `min(GRID_W, GRID_H) * this` from the grid center
  *  become ICE (cold glass boundary). Default 0.45 leaves a ~10%
  *  margin of metal desk visible at the edges of the grid. */
-export const PETRI_DISH_RADIUS_FRACTION = 0.45;
+export const PETRI_DISH_RADIUS_FRACTION = 0.5;
 
 /** Render tile size in logical pixels. */
 /** Creatures required to found a settlement (docs/GDD.md §14.1). */
@@ -74,12 +74,12 @@ export const HOUSE_TIER_COSTS = [0, 400, 800, 1500];
 export const HOUSE_TIER_BONUSES = [0, 5, 10, 20];
 export const HOUSE_BUILD_FOOD_COST = 20; // food spent per house
 
-/** @deprecated P059-a: replaced by HOUSE_TIER_BONUSES / houseTier. 
+/** @deprecated P059-a: replaced by HOUSE_TIER_BONUSES / houseTier.
  *  Kept so existing references compile; new code must use the tier tables. */
 export const HOUSE_POP_BONUS = 10;
 /** @deprecated P059-a: replaced by HOUSE_BUILD_FOOD_COST / tier costs. */
 export const HOUSE_COST = 20;
-export const HOUSE_SIZE = 10;// --- SKILLS --------------------------------------------------
+export const HOUSE_SIZE = 10; // --- SKILLS --------------------------------------------------
 // (P057-g1: skill purchase costs in RP)
 
 /** RP cost to unlock the House skill. */
@@ -262,4 +262,4 @@ export const MAX_LOG_ENTRIES = 200;
 export const OFFLINE_CAP_MS = 86_400_000;
 
 /** Offline simulation rate — no speed multiplier is applied. */
-export const OFFLINE_RATE = 1;
+export const OFFLINE_RATE = 1;

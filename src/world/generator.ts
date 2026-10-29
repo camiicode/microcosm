@@ -1,8 +1,8 @@
-import { GRID_W, GRID_H, PETRI_DISH_RADIUS_FRACTION } from '../core/config';
-import { mulberry32 } from '../core/rng';
-import { classifyTerrain, tileFood } from './terrain';
-import { fbm } from './noise';
-import type { Tile, WorldState } from '../core/state';
+import { GRID_W, GRID_H, PETRI_DISH_RADIUS_FRACTION } from "../core/config";
+import { mulberry32 } from "../core/rng";
+import { classifyTerrain, tileFood } from "./terrain";
+import { fbm } from "./noise";
+import type { Tile, WorldState } from "../core/state";
 
 export interface GenerateOptions {
   seed: number;
@@ -12,7 +12,7 @@ export interface GenerateOptions {
 }
 
 export function generateWorld(options: GenerateOptions): WorldState {
-  const { seed, w = GRID_W, h = GRID_H, islandScale = 1.0 } = options;
+  const { seed, w = GRID_W, h = GRID_H, islandScale = 1.25 } = options;
   const rand = mulberry32(seed);
   const tiles: Tile[] = new Array(w * h);
 
@@ -35,13 +35,19 @@ export function generateWorld(options: GenerateOptions): WorldState {
       const dy = ny - 0.5;
       const distFromCenter = Math.sqrt(dx * dx + dy * dy);
       const isOutsidePlate = distFromCenter > PETRI_DISH_RADIUS_FRACTION;
-      const finalType: typeof type = isOutsidePlate ? 'ICE' : type;
+      const finalType: typeof type = isOutsidePlate ? "ICE" : type;
 
-      const fertilityNoise = Math.max(0, Math.min(1, fbm(x * 0.045, y * 0.045, seed + 7919, 4)));
-      const isLand = finalType !== 'WATER' && finalType !== 'SAND'
-            && finalType !== 'MOUNTAIN' && finalType !== 'SNOW'
-            && finalType !== 'ICE';
-      const fertile = isLand && fertilityNoise >= 0.30;
+      const fertilityNoise = Math.max(
+        0,
+        Math.min(1, fbm(x * 0.045, y * 0.045, seed + 7919, 4)),
+      );
+      const isLand =
+        finalType !== "WATER" &&
+        finalType !== "SAND" &&
+        finalType !== "MOUNTAIN" &&
+        finalType !== "SNOW" &&
+        finalType !== "ICE";
+      const fertile = isLand && fertilityNoise >= 0.3;
 
       tiles[y * w + x] = {
         t: finalType,
