@@ -238,11 +238,14 @@ Planned prompts from P055 onward, in priority order. Size is an estimate (Chico 
 | P062 | 100% Map + Floating UI (umbrella) | — | Superseded by P062-a + P062-b + P062-c. |
 
 | P063 | Eras by Skill | Grande | |
-| P063-e | Performance: wheatCache dirty-flag + 24-frame fallback | Chico | `wheatDirty` flag replaces the 6-frame rebuild cadence. Rebuilds only when `markWheatDirty()` is called or every 24 frames as a safety net. Grid 500×500 no longer crashes the page. |
-| P063-f | Performance: cull terrainCache to petri dish extent | Chico | `terrainCache` sized to `PETRI_DISH_RADIUS_FRACTION * GRID_W * TILE_SIZE * 2` instead of full grid. -75% memory, -75% draw width. |
-| P063-g | Performance: cull entities/settlements outside viewport | Mediano | Filter draw calls by world-space bounding box of the viewport. -90% render iterations at high zoom. |
-| P063-h | Cosmetics: metal desk background image (pixel art) | Chico | Replace the `#3a3a3a`→`#2b2b2b` gradient with a preloaded pixel-art desk image (4000×4000). Preload once, `drawImage` fullscreen. |
-| P063-d | Docs: mark P063 a1–h complete + deferred debts | Chico | Final P063 rollup. Include Petri Dish preset (Small) as debt: `GRID_W`, `islandScale`, `PETRI_DISH_RADIUS_FRACTION` will become configurable per-dish in P064+. |
+| P063-a1 | isWalkableActive + home-range tests | Chico | ✅ `9def8bd` |
+| P063-a2 | ICE terrain type | Chico | ✅ `03e6124` |
+| P063-a3 | Petri dish mask + fertility fix | Chico | ✅ `3200c69` |
+| P063-b1 | TERRAIN_INDEX maps ICE | Chico | ✅ `20ca1d0` |
+| P063-b2 | Petri dish composition (metal + agar + rings) | Mediano | ✅ `e4afea8` |
+| P063-e | wheatCache dirty-flag + 24-frame fallback | Chico | ✅ `16572c7` |
+| P063-f | Tile-level cull in buildTerrainCache | Chico | ✅ `93b0b31` |
+| P063-h | Photographic desk background | Chico | ✅ `01f65da` |
 | P064 | Main Menu + Slots | Mediano | |
 
 ### Sub-prompts for P058: Micro-Settlement Logistics (Ant-style)
