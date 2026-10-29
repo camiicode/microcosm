@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { generateWorld } from '../generator';
+import { isWalkableActive } from '../terrain';
 
 describe('fertility patches', () => {
   it('produces 15-40% fertile tiles on walkable land', () => {
@@ -8,7 +9,7 @@ describe('fertility patches', () => {
       let walkable = 0;
       let fertile = 0;
       for (const t of w.tiles) {
-        if (!t || t.t === 'WATER') continue;
+        if (!t || !isWalkableActive(t.t)) continue;
         walkable++;
         if (t.fertile) fertile++;
       }

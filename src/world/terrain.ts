@@ -87,6 +87,7 @@ export function tileFood(type: TerrainType): number {
  *  Accepts a string because callers frequently have `tile.t` which is
  *  typed as TerrainType but compared in a string context. */
 export function terrainSpeed(type: string): number {
+  if (type === 'ICE') return 0;
   if (type === 'WATER') return 0;
   if (type === 'SAND') return 1.0;
   if (type === 'GRASS') return 1.0;

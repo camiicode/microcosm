@@ -36,6 +36,12 @@ export const GRID_H = 200;
 
 export const TILE_SIZE = 6;
 
+/** Fraction of the grid that is inside the petri dish (0..0.5).
+ *  Cells outside `min(GRID_W, GRID_H) * this` from the grid center
+ *  become ICE (cold glass boundary). Default 0.45 leaves a ~10%
+ *  margin of metal desk visible at the edges of the grid. */
+export const PETRI_DISH_RADIUS_FRACTION = 0.45;
+
 /** Render tile size in logical pixels. */
 /** Creatures required to found a settlement (docs/GDD.md §14.1). */
 export const SETTLEMENT_MIN_POP = 4;
