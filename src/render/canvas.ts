@@ -1,6 +1,11 @@
 import type { GameState, Scout } from "../core/state";
 import { TERRAIN_COLOR } from "../world/terrain";
-import { HOME_RANGE, HOUSE_SIZE, TILE_SIZE, PETRI_DISH_RADIUS_FRACTION } from "../core/config";
+import {
+  HOME_RANGE,
+  HOUSE_SIZE,
+  TILE_SIZE,
+  PETRI_DISH_RADIUS_FRACTION,
+} from "../core/config";
 import { terrainFoodMax } from "../sim/tick";
 import type { Camera } from "./camera";
 
@@ -300,13 +305,23 @@ export function renderWorld(
   // Petri dish geometry, in world coordinates (so it moves with the camera).
   const dishCx = (state.world.W * TILE_SIZE) / 2;
   const dishCy = (state.world.H * TILE_SIZE) / 2;
-  const dishRadius = Math.min(state.world.W, state.world.H) * TILE_SIZE * PETRI_DISH_RADIUS_FRACTION;
+  const dishRadius =
+    Math.min(state.world.W, state.world.H) *
+    TILE_SIZE *
+    PETRI_DISH_RADIUS_FRACTION;
 
   // Agar medium: radial gradient from a lighter core to a darker rim,
   // confined to the dish circle.
-  const agarGrad = ctx.createRadialGradient(dishCx, dishCy, 40, dishCx, dishCy, dishRadius);
-  agarGrad.addColorStop(0, '#1f5e7a');
-  agarGrad.addColorStop(1, '#0d2a3d');
+  const agarGrad = ctx.createRadialGradient(
+    dishCx,
+    dishCy,
+    40,
+    dishCx,
+    dishCy,
+    dishRadius,
+  );
+  agarGrad.addColorStop(0, "#1f5e7a");
+  agarGrad.addColorStop(1, "#0d2a3d");
   ctx.beginPath();
   ctx.arc(dishCx, dishCy, dishRadius, 0, Math.PI * 2);
   ctx.fillStyle = agarGrad;
@@ -343,13 +358,13 @@ export function renderWorld(
   // before the LOD branch because the tactical path returns early.
   ctx.beginPath();
   ctx.arc(dishCx, dishCy, dishRadius, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
   ctx.lineWidth = 4;
   ctx.stroke();
 
   ctx.beginPath();
   ctx.arc(dishCx, dishCy, dishRadius - 3, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(180, 230, 255, 0.45)';
+  ctx.strokeStyle = "rgba(180, 230, 255, 0.45)";
   ctx.lineWidth = 2;
   ctx.stroke();
 
@@ -530,7 +545,7 @@ function renderWorldTactical(
   camera: Camera,
   activeScouts: readonly Scout[],
 ): void {
-  const inv = 1 / camera.zoom;
+  const inv = 5 / camera.zoom;
 
   // Settlements: 2×2 screen-px squares.
   for (const s of state.settlements) {
