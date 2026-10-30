@@ -158,7 +158,7 @@ body {
   border: 1px solid rgba(0, 220, 255, 0.35);
   border-radius: 6px;
   white-space: nowrap;
-  font-family: ui-monospace, 'JetBrains Mono', monospace;
+  font-family: ui-monospace, "JetBrains Mono", monospace;
   font-size: 12px;
   pointer-events: none;
   opacity: 0;
@@ -446,7 +446,7 @@ canvas#world-canvas.dragging {
 
 .boot-marker {
   color: var(--accent);
-  font-family: 'Courier New', monospace;
+  font-family: "Courier New", monospace;
   font-size: 13px;
 }
 
@@ -590,7 +590,9 @@ canvas#world-canvas.dragging {
   z-index: 10;
   pointer-events: none;
 }
-#ui-overlay > * { pointer-events: auto; }
+#ui-overlay > * {
+  pointer-events: auto;
+}
 
 #modal-root {
   position: fixed;
@@ -598,7 +600,9 @@ canvas#world-canvas.dragging {
   z-index: 100;
   pointer-events: none;
 }
-#modal-root > * { pointer-events: auto; }
+#modal-root > * {
+  pointer-events: auto;
+}
 
 /* ---- P062-c: floating panels ---- */
 #topbar {
@@ -640,10 +644,11 @@ canvas#world-canvas.dragging {
 .modal-intro {
   background: rgba(10, 20, 25, 0.75);
   border: 1px solid rgba(0, 220, 255, 0.35);
-  box-shadow: 0 0 8px rgba(0, 220, 255, 0.15),
-              inset 0 0 8px rgba(0, 220, 255, 0.05);
+  box-shadow:
+    0 0 8px rgba(0, 220, 255, 0.15),
+    inset 0 0 8px rgba(0, 220, 255, 0.05);
   color: #cfefff;
-  font-family: ui-monospace, 'JetBrains Mono', 'Fira Code', monospace;
+  font-family: ui-monospace, "JetBrains Mono", "Fira Code", monospace;
   letter-spacing: 0.02em;
 }
 
@@ -659,8 +664,15 @@ canvas#world-canvas.dragging {
 }
 
 @supports (backdrop-filter: blur(8px)) or (-webkit-backdrop-filter: blur(8px)) {
-  #topbar, #left-sidebar, .stat, .nav-btn, .speed-btn,
-  .modal-box, .card-box, .card-option-btn, .modal-intro {
+  #topbar,
+  #left-sidebar,
+  .stat,
+  .nav-btn,
+  .speed-btn,
+  .modal-box,
+  .card-box,
+  .card-option-btn,
+  .modal-intro {
     background: rgba(10, 20, 25, 0.55);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);

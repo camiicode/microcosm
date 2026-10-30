@@ -545,7 +545,7 @@ function renderWorldTactical(
   camera: Camera,
   activeScouts: readonly Scout[],
 ): void {
-  const inv = 5 / camera.zoom;
+  const inv = 4 / camera.zoom;
 
   // Settlements: 2×2 screen-px squares.
   for (const s of state.settlements) {
