@@ -5,6 +5,8 @@ import {
   HOUSE_SIZE,
   TILE_SIZE,
   PETRI_DISH_RADIUS_FRACTION,
+  ICE_BAND_TILES,
+  GLASS_REFLECTION_PX,
 } from "../core/config";
 import { terrainFoodMax } from "../sim/tick";
 import type { Camera } from "./camera";
@@ -353,6 +355,42 @@ export function renderWorld(
     ctx.drawImage(wheatCache, 0, 0);
   }
 
+  // Agar medium rim (P063-b3b4c): the radial gradient painted above is 100%
+  // hidden under the opaque terrainCache, so the agar only exists visually if
+  // it is painted a second time on top of the terrain. It is confined to the
+  // ICE band annulus [R - band, R] - the same ring worldgen freezes - so it
+  // reads as medium meeting glass, and it is translucent so the pale ICE
+  // underneath still shows through instead of being covered.
+  const iceBandPx = ICE_BAND_TILES * TILE_SIZE;
+  const bandInner = Math.max(0, dishRadius - iceBandPx);
+  if (bandInner < dishRadius) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(dishCx, dishCy, dishRadius, 0, Math.PI * 2);
+    ctx.arc(dishCx, dishCy, bandInner, 0, Math.PI * 2, true);
+    ctx.clip();
+    const agarRim = ctx.createRadialGradient(
+      dishCx,
+      dishCy,
+      bandInner,
+      dishCx,
+      dishCy,
+      dishRadius,
+    );
+    // Kept light on purpose: the band must still read as pale ICE (D1), so the
+    // medium only tints it towards teal as it approaches the glass.
+    agarRim.addColorStop(0, "rgba(64, 150, 170, 0.28)");
+    agarRim.addColorStop(1, "rgba(20, 70, 92, 0.55)");
+    // Fill the whole dish disc; the annulus clip keeps it to the band. Path
+    // fill (not fillRect) on purpose: fillRect is the desk-background signal
+    // that deskBackground.test.ts counts per frame.
+    ctx.beginPath();
+    ctx.arc(dishCx, dishCy, dishRadius, 0, Math.PI * 2);
+    ctx.fillStyle = agarRim;
+    ctx.fill();
+    ctx.restore();
+  }
+
   // Double glass ring: outer white highlight + inner cold-blue refraction.
   // Drawn after the terrain cache so it sits on top of the ICE rim, and
   // before the LOD branch because the tactical path returns early.
@@ -367,6 +405,40 @@ export function renderWorld(
   ctx.strokeStyle = "rgba(180, 230, 255, 0.45)";
   ctx.lineWidth = 2;
   ctx.stroke();
+
+  // Glass reflection (P063-b4/c): a low-alpha diagonal sheen across the outer
+  // rim, top-left -> bottom-right, so the edge reads as glass instead of as a
+  // flat outline. Clipped to a GLASS_REFLECTION_PX annulus so it never veils
+  // the terrain or the ICE band.
+  if (dishRadius > GLASS_REFLECTION_PX) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(dishCx, dishCy, dishRadius, 0, Math.PI * 2);
+    ctx.arc(
+      dishCx,
+      dishCy,
+      dishRadius - GLASS_REFLECTION_PX,
+      0,
+      Math.PI * 2,
+      true,
+    );
+    ctx.clip();
+    const sheen = ctx.createLinearGradient(
+      dishCx - dishRadius,
+      dishCy - dishRadius,
+      dishCx + dishRadius,
+      dishCy + dishRadius,
+    );
+    sheen.addColorStop(0, "rgba(255, 255, 255, 0.3)");
+    sheen.addColorStop(0.35, "rgba(255, 255, 255, 0.06)");
+    sheen.addColorStop(0.65, "rgba(255, 255, 255, 0)");
+    sheen.addColorStop(1, "rgba(255, 255, 255, 0.16)");
+    ctx.beginPath();
+    ctx.arc(dishCx, dishCy, dishRadius, 0, Math.PI * 2);
+    ctx.fillStyle = sheen;
+    ctx.fill();
+    ctx.restore();
+  }
 
   const lod = computeLodLevel(camera.zoom);
   if (lod === "tactical") {

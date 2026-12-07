@@ -42,6 +42,35 @@ export const TILE_SIZE = 6;
  *  margin of metal desk visible at the edges of the grid. */
 export const PETRI_DISH_RADIUS_FRACTION = 0.5;
 
+/** Width of the frozen (ICE) band at the dish edge, as a fraction of the
+ *  plate radius. The band is sampled by tile CENTER from
+ *  `RADIUS_FRACTION - ICE_BAND_TILES / GRID_W` outward, so it is the ring
+ *  that stays visible under the glass rings (P063-b3b4c).
+ *
+ *  Derivation: the glass occupies 4 world px measured inward from the clip
+ *  radius (white 4 px stroke centred on R covers R-2..R+2, cyan 2 px stroke
+ *  at R-3 covers R-4..R-2), and the band must leave at least 6 px of free
+ *  world below the glass to read as a ring. At the Small preset
+ *  (R = 250 tiles = 1500 px world) 0.008 of R is 2 tiles = 12 px, leaving
+ *  8 px free (1488..1496 while the glass starts at 1496). Deriving it from
+ *  the radius rather than hard-coding tiles keeps the same proportion when
+ *  P064 presets change GRID_W. */
+export const ICE_BAND_FRACTION = 0.008;
+
+/** Converts ICE_BAND_FRACTION to whole tiles for the current grid. Floored at
+ *  2 tiles so a smaller P064 preset can never round the band away. */
+export const ICE_BAND_TILES = Math.max(
+  2,
+  Math.round(
+    Math.min(GRID_W, GRID_H) * PETRI_DISH_RADIUS_FRACTION * ICE_BAND_FRACTION,
+  ),
+);
+
+/** Width in world px of the glass sheen ring painted on the outer rim
+ *  (P063-b3b4c). Clipped to this annulus so the reflection never veils the
+ *  terrain. */
+export const GLASS_REFLECTION_PX = 10;
+
 /** Render tile size in logical pixels. */
 /** Creatures required to found a settlement (docs/GDD.md §14.1). */
 export const SETTLEMENT_MIN_POP = 4;

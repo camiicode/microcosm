@@ -1,4 +1,9 @@
-import { GRID_W, GRID_H, PETRI_DISH_RADIUS_FRACTION } from "../core/config";
+import {
+  GRID_W,
+  GRID_H,
+  PETRI_DISH_RADIUS_FRACTION,
+  ICE_BAND_TILES,
+} from "../core/config";
 import { mulberry32 } from "../core/rng";
 import { classifyTerrain, tileFood } from "./terrain";
 import { fbm } from "./noise";
@@ -29,13 +34,22 @@ export function generateWorld(options: GenerateOptions): WorldState {
       const height = (raw * 1.6 + 0.35) * falloff;
       const type = classifyTerrain(height);
 
-      // Petri dish mask: force ICE outside the circular plate boundary.
-      // The mask uses normalized coordinates (nx, ny) so it scales with w/h.
-      const dx = nx - 0.5;
-      const dy = ny - 0.5;
+      // Petri dish mask: force ICE from the inner edge of the frozen band
+      // outward (P063-b3b4c). The mask is sampled at the tile CENTER and the
+      // band is pushed ICE_BAND_TILES inward from the clip radius, so a pale
+      // ICE ring survives under the glass rings drawn by renderWorld instead
+      // of being clipped away. Normalized coordinates (nx, ny) so it scales
+      // with w/h; the tile-to-fraction conversion uses the smaller axis, the
+      // same one the render clip uses.
+      const cxNorm = (x + 0.5) / w;
+      const cyNorm = (y + 0.5) / h;
+      const dx = cxNorm - 0.5;
+      const dy = cyNorm - 0.5;
       const distFromCenter = Math.sqrt(dx * dx + dy * dy);
-      const isOutsidePlate = distFromCenter > PETRI_DISH_RADIUS_FRACTION;
-      const finalType: typeof type = isOutsidePlate ? "ICE" : type;
+      const iceInnerRadius =
+        PETRI_DISH_RADIUS_FRACTION - ICE_BAND_TILES / Math.min(w, h);
+      const isInIceBand = distFromCenter >= iceInnerRadius;
+      const finalType: typeof type = isInIceBand ? "ICE" : type;
 
       const fertilityNoise = Math.max(
         0,
