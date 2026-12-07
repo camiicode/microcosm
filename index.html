@@ -15,50 +15,95 @@
       </div>
     </main>
     <div id="ui-overlay">
-      <header id="topbar">
-        <div class="stat"><span class="label">Año</span><span id="stat-year">0</span></div>
-        <div class="stat"><span class="label">Población</span><span id="stat-pop">0</span></div>
-        <div class="stat"><span class="label">ADN</span><span id="stat-rp">0</span></div>
-        <div class="stat"><span class="label">ADN</span><span id="stat-adn">0</span></div>
-        <div class="stat"><span class="label">Semilla</span><span id="stat-seed">0</span></div>
-        <div class="speed-group" id="pause-bar">
-          <button class="speed-btn" data-speed="0" type="button">⏸</button>
-          <button class="speed-btn" data-speed="1" type="button">1×</button>
-          <button class="speed-btn" data-speed="2" type="button">2×</button>
-          <button class="speed-btn" data-speed="3" type="button">3×</button>
-          <button class="speed-btn" data-speed="10" type="button" hidden>10×</button>
-          <button class="speed-btn pause-action" id="btn-save-now" type="button">💾 Guardar</button>
-          <button class="speed-btn pause-action" id="btn-exit-menu" type="button">⏏ Menú</button>
+
+      <div id="hud-viewport-warning" role="status">1280×720 or higher recommended</div>
+
+      <!-- Top centre — resource bar (exactly ONE DNA display) -->
+      <div id="hud-topbar" class="hud-glass hud-pill">
+        <div class="hud-metric">
+          <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 3c0 4 8 4 8 8s-8 4-8 8" />
+            <path d="M16 3c0 4-8 4-8 8s8 4 8 8" />
+            <path d="M9.2 6.2h5.6M9.2 17.8h5.6M10.4 10.2h3.2M10.4 13.8h3.2" />
+          </svg>
+          <span class="hud-metric-label">DNA Points</span>
+          <span class="hud-metric-value" id="hud-dna">0</span>
         </div>
-      </header>
-      <aside id="left-sidebar">
-        <div id="left-sidebar-header">🧫 Microcosm</div>
-        <nav id="left-sidebar-nav">
-          <button class="nav-btn" data-modal="dna" data-tooltip="Árbol de ADN" type="button">
-            <span class="nav-icon">🧬</span>
-            <span class="nav-label">Árbol de ADN</span>
-          </button>
-          <button class="nav-btn disabled" data-modal="chronicles" data-tooltip="Crónicas" type="button" disabled>
-            <span class="nav-icon">📜</span>
-            <span class="nav-label">Crónicas</span>
-          </button>
-          <button class="nav-btn disabled" data-modal="bestiary" data-tooltip="Bestiario" type="button" disabled>
-            <span class="nav-icon">🐾</span>
-            <span class="nav-label">Bestiario</span>
-          </button>
-          <button class="nav-btn disabled" data-modal="settings" data-tooltip="Ajustes" type="button" disabled>
-            <span class="nav-icon">⚙️</span>
-            <span class="nav-label">Ajustes</span>
-          </button>
-          <button class="nav-btn nav-btn-danger" id="btn-new-game" data-tooltip="Nueva partida" type="button">
-            <span class="nav-icon">🔄</span>
-            <span class="nav-label">Nueva partida</span>
-          </button>
-        </nav>
-        <div id="left-sidebar-log-wrap">
-          <div id="log"></div>
+        <span class="hud-divider" aria-hidden="true"></span>
+        <div class="hud-metric">
+          <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="9" cy="8" r="3" />
+            <path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5" />
+            <circle cx="17" cy="9.4" r="2.2" />
+            <path d="M15.2 14.5c2.7-.4 5 1.4 5 4.5" />
+          </svg>
+          <span class="hud-metric-label">Population</span>
+          <span class="hud-metric-value" id="hud-pop">0</span>
         </div>
+      </div>
+
+      <!-- Top right — simulation controls -->
+      <div id="hud-speeds" class="hud-glass">
+        <button class="hud-speed-btn" type="button" data-action="pause" data-tooltip="Pausa" aria-label="Pausa">
+          <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="7" y="5" width="3.5" height="14" />
+            <rect x="13.5" y="5" width="3.5" height="14" />
+          </svg>
+        </button>
+        <button class="hud-speed-btn" type="button" data-action="play" data-tooltip="Reproducir" aria-label="Reproducir">
+          <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 5l11 7-11 7z" />
+          </svg>
+        </button>
+        <button class="hud-speed-btn" type="button" data-speed="1" aria-label="Velocidad 1x">1×</button>
+        <button class="hud-speed-btn" type="button" data-speed="2" aria-label="Velocidad 2x">2×</button>
+        <button class="hud-speed-btn" type="button" data-speed="3" aria-label="Velocidad 3x">3×</button>
+        <button class="hud-speed-btn" type="button" data-speed="10" hidden aria-label="Velocidad 10x">10×</button>
+        <button class="hud-speed-btn hud-speed-disabled" id="hud-settings" type="button" disabled
+          data-tooltip="Próximamente" aria-label="Ajustes (próximamente)">
+          <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="3.2" />
+            <path
+              d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Session actions kept out of the reference HUD, see P066 report -->
+      <div id="hud-session" class="hud-glass">
+        <button class="hud-session-btn" id="btn-save-now" type="button">Guardar</button>
+        <button class="hud-session-btn" id="btn-exit-menu" type="button">Menú</button>
+      </div>
+
+      <!-- Left dock — 6 chamfered buttons -->
+      <nav id="hud-dock" class="hud-glass" aria-label="Panel del científico"></nav>
+
+      <!-- Bottom left — event log -->
+      <section id="hud-log" class="hud-glass" aria-label="Registro de eventos">
+        <div id="log"></div>
+      </section>
+
+      <!-- Right sidebar — island overview + biome distribution -->
+      <aside id="hud-sidebar">
+        <section class="hud-card hud-glass">
+          <h2 class="hud-card-title">Island Overview</h2>
+          <div class="hud-minimap-frame">
+            <canvas id="hud-minimap" width="200" height="200" aria-label="Mapa de la isla"></canvas>
+          </div>
+          <ul class="hud-biomes" id="hud-biomes"></ul>
+          <div class="hud-card-divider" aria-hidden="true"></div>
+          <ul class="hud-counters" id="hud-counters"></ul>
+        </section>
+
+        <section class="hud-card hud-glass">
+          <h2 class="hud-card-title">Biome Distribution</h2>
+          <div class="hud-donut-row">
+            <svg id="hud-donut" viewBox="0 0 120 120" aria-hidden="true"></svg>
+            <ul class="hud-biomes hud-biomes-compact" id="hud-biomes-2"></ul>
+          </div>
+        </section>
       </aside>
+
     </div>
     <div id="modal-root"></div>
   </div>

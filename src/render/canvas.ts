@@ -220,6 +220,13 @@ let terrainCache: HTMLCanvasElement | null = null;
 let terrainCacheCtx: CanvasRenderingContext2D | null = null;
 let terrainDirty = true;
 
+/** Read-only handle to the offscreen terrain cache, used by the HUD
+ *  minimap (P066). Null until the first frame has built it. Never
+ *  mutate the returned canvas. */
+export function getTerrainCache(): HTMLCanvasElement | null {
+  return terrainCache;
+}
+
 let wheatCache: HTMLCanvasElement | null = null;
 let wheatCacheCtx: CanvasRenderingContext2D | null = null;
 let wheatFrameCounter = 0;

@@ -1,5 +1,6 @@
 import './styles/main.css';
 import './styles/menu.css';
+import './styles/hud.css';
 import type { GameState } from './core/state';
 import {
   TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD, FOOD_REGEN_BASE, MAX_SETTLEMENTS,
@@ -21,9 +22,10 @@ import { createCamera, setViewport, beginDrag, updateDrag, endDrag, zoomAt, clam
 import { mulberry32 } from './core/rng';
 import { makeFaction } from './sim/faction';
 import { spawnEntity } from './sim/entity';
-import { updateTopbar, setActiveSpeed } from './ui/topbar';
-import { initLeftSidebar } from './ui/leftSidebar';
+import { setActiveSpeed } from './ui/topbar';
 import { initModalSystem, registerModal, openModal } from './ui/modal';
+import { initDock } from './ui/dock/dock';
+import { initHud, updateHud } from './ui/hud/hud';
 import { renderDnaTree } from './ui/modals/dnaTree';
 import { renderSettlementDossier } from './ui/modals/settlementDossier';
 import { stepScoutFSM } from './sim/scoutFSM';
@@ -498,24 +500,6 @@ console.log('Land tiles:', landCount, '/', state.world.W * state.world.H);
 initSprites();
 markTerrainDirty();
 
-initLeftSidebar();
-
-// The sidebar's "Nueva partida" returns to the main menu, which is
-// where a new slot is chosen (P064). A reload is the clean unmount:
-// the game loop, intervals and listeners all go away, and boot shows
-// the menu again.
-const newGameBtn = document.getElementById('btn-new-game');
-if (newGameBtn) {
-  newGameBtn.addEventListener('click', () => {
-    const confirmed = window.confirm(
-      '¿Volver al menú? La partida actual se guardará en su espacio.',
-    );
-    if (!confirmed) return;
-    saveNow();
-    window.location.reload();
-  });
-}
-
 initModalSystem(state);
 registerModal('dna', {
   title: 'Árbol de ADN',
@@ -527,6 +511,10 @@ registerModal('settlement', {
   mode: 'panel',
   tickMs: 500,
 });
+
+// P066 — HUD: left dock + right sidebar/topbar binder.
+initDock();
+initHud();
 
 // Defer the initial sizing to the first animation frame so the CSS
 // from P062-c (`#world { position: fixed; inset: 0 }`) is applied
@@ -699,7 +687,11 @@ function fireCard(cardId: string): void {
   if (!card) return;
   const summary = applyWorldEffect(state, card.effect, cardRng);
   markTerrainDirty();
-  addLog(`🌍 ${card.title}: ${summary}`, state);
+  addLog(
+    `🌍 ${card.title}: ${summary}`,
+    state,
+    card.polarity === 'positive' ? 'info' : 'warn',
+  );
   showToast(`${card.polarity === 'positive' ? '🌱' : '🩸'} ${card.title}`);
 }
 
@@ -1056,8 +1048,8 @@ startLoop({
     }
   },
   render: () => {
-    updateTopbar(state, simYear);
     renderWorld(state, target, camera, activeScouts);
+    updateHud(state, activeScouts.length);
 
     const nowMs = performance.now();
     const realDt = Math.min(250, Math.max(0, nowMs - lastRealtimeMs));
@@ -1072,19 +1064,37 @@ startLoop({
 
 if (DEBUG) {
   const debugBtn = document.querySelector<HTMLButtonElement>(
-    '#topbar .speed-btn[data-speed="10"]',
+    '#hud-speeds .hud-speed-btn[data-speed="10"]',
   );
   if (debugBtn) debugBtn.hidden = false;
 }
 
-document.querySelectorAll<HTMLButtonElement>('#topbar .speed-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const v = Number(btn.dataset.speed);
-    const idx = AVAILABLE_SPEEDS.indexOf(v);
-    speedIndex = idx >= 0 ? idx : 1;
+document
+  .querySelectorAll<HTMLButtonElement>('#hud-speeds .hud-speed-btn[data-speed]')
+  .forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const v = Number(btn.dataset.speed);
+      const idx = AVAILABLE_SPEEDS.indexOf(v);
+      speedIndex = idx >= 0 ? idx : 1;
+      setActiveSpeed(currentSpeed());
+    });
+  });
+
+document
+  .querySelector<HTMLButtonElement>('#hud-speeds [data-action="pause"]')
+  ?.addEventListener('click', () => {
+    speedIndex = 0;
     setActiveSpeed(currentSpeed());
   });
-});
+
+document
+  .querySelector<HTMLButtonElement>('#hud-speeds [data-action="play"]')
+  ?.addEventListener('click', () => {
+    // Play is a resume indicator: 1x when coming back from a pause.
+    const normal = AVAILABLE_SPEEDS.indexOf(1);
+    speedIndex = normal >= 0 ? normal : 1;
+    setActiveSpeed(currentSpeed());
+  });
 
 // --- Autosave -------------------------------------------------
 // Persist every SAVE_INTERVAL_MS and whenever the tab goes away
