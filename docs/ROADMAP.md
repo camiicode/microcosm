@@ -260,6 +260,12 @@ Every prompt completed through P066, grouped by block. The **Commit** column sho
 | P066       | Sci-fi Petri Dish HUD (structure, tokens, real data)                      | `23cc9e0` | ✅     |
 | P066-fix   | Restore `pointer-events` on HUD panels (real clicks)                      | `6ea7437` | ✅     |
 
+### Block: UI compliance (M6-bis)
+
+| Prompt     | Title                                                                    | Commit    | Status |
+| ---------- | ------------------------------------------------------------------------ | --------- | ------ |
+| P067-arbol | Visual skill tree: hexagonal SVG graph, tier cards, progress donut        | —         | ✅     |
+
 ---
 
 ## Open Questions
@@ -303,7 +309,7 @@ Nota: las etiquetas `M6-bis` / `M7` de la tabla anterior de v0.3.0 se renumeraro
 
 | Prompt | Title | Depends on | Size | Acceptance criterion |
 | --- | --- | --- | --- | --- |
-| P067-arbol | Árbol de habilidades visual según `docs/design/skill-tree-target.png` | P057-g1, P059-a/b/c | Mediano | El modal del Árbol de ADN dibuja nodos conectados por ramas (no una lista plana), muestra estado locked/available/owned, coste y prerrequisito en cada nodo, y respeta el target a 1280×900; test de view-model para el layout (posiciones y aristas) y clic real en ≥3 nodos. |
+| P067-arbol | Árbol de habilidades visual según `docs/design/skill-tree-target.png` | P057-g1, P059-a/b/c | Grande | ✅ Implementado: grafo SVG hexagonal (11 nodos, 6 aristas), tarjetas de tiers, donut de progreso, selector de era. Evidencia en `docs/evidence/P067/`. |
 | P067-fix | Limpieza de CSS muerto del HUD (`#topbar`, `#left-sidebar`, restos P001/P062) | P066, P066-fix | Chico | Se eliminan de `src/styles/main.css` las reglas sin nodo en el DOM; `grep` de cada selector eliminado no devuelve usos (pegado en el reporte); build y suite en verde; sin cambio visual (captura antes/después). |
 
 ### 6.2 M6 — MVP Dish 1

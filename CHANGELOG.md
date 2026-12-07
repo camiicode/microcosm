@@ -7,6 +7,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/en/1.1.0/), 
 ## [Unreleased]
 
 ### Added
+- Visual skill tree (`src/ui/modals/skill-tree.ts`, `tier-cards.ts`, `research-progress.ts`): hexagonal SVG graph of the current 11 skills with prerequisite gating, locked/available/purchased states, era selector (Era I active, later eras locked), bottom tier cards for Vessel Volumetrics / Mitosis Optimization / Flagella Motility, research-progress donut and a Back button — P067-arbol (this commit).
 - `docs/PROMPT_CONVENTIONS.md` (mandatory agent report format) and the prompt-based ROADMAP v0.3.0 — P055-a (`5954f4f`).
 - Testing audit and coverage plan (`docs/TESTING_AUDIT.md`) — P055-c (`d406238`).
 - CI workflow running tests and build on push/PR — P056.5f (`26b4307`).

@@ -1,6 +1,7 @@
 import './styles/main.css';
 import './styles/menu.css';
 import './styles/hud.css';
+import './styles/skill-tree.css';
 import type { GameState } from './core/state';
 import {
   TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD, FOOD_REGEN_BASE, MAX_SETTLEMENTS,
@@ -26,7 +27,7 @@ import { setActiveSpeed } from './ui/topbar';
 import { initModalSystem, registerModal, openModal } from './ui/modal';
 import { initDock } from './ui/dock/dock';
 import { initHud, updateHud } from './ui/hud/hud';
-import { renderDnaTree } from './ui/modals/dnaTree';
+import { renderSkillTree } from './ui/modals/skill-tree';
 import { renderSettlementDossier } from './ui/modals/settlementDossier';
 import { stepScoutFSM } from './sim/scoutFSM';
 import { screenToWorld } from './render/camera';
@@ -503,7 +504,7 @@ markTerrainDirty();
 initModalSystem(state);
 registerModal('dna', {
   title: 'Árbol de ADN',
-  render: renderDnaTree,
+  render: renderSkillTree,
 });
 registerModal('settlement', {
   title: 'Asentamiento',
