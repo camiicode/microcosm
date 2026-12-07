@@ -7,8 +7,8 @@
 | Field | Value |
 | --- | --- |
 | **Title** | Microcosm — Contributing Guide |
-| **Version** | 0.1.1 |
-| **Date** | 2026-10-03 |
+| **Version** | 0.2.0 |
+| **Date** | 2026-12-07 |
 
 This guide teaches a human contributor — primarily the author, plus any future collaborator — how to work on this repository without breaking its conventions.
 
@@ -84,42 +84,64 @@ For the full tree, layer dependency rules, file size limits, and recipes, see **
 
 ## 5. Development Workflow
 
-Every change is one prompt in docs/ROADMAP.md. Before starting a prompt, check the roadmap for its ID, scope, and acceptance criteria. When done, commit and push in one pass, and fill the mandatory report block described in docs/PROMPT_CONVENTIONS.md.
+Every change is one prompt in docs/ROADMAP.md. Before starting a prompt, check the roadmap for its ID, scope, and acceptance criteria. When done, commit on the prompt's branch and fill the mandatory report block described in docs/PROMPT_CONVENTIONS.md.
 
-When a prompt is completed, update its row in docs/ROADMAP.md to ✅ and add the commit hash. The roadmap is the living record of progress; if it does not reflect the latest commit, the next contributor (or agent) will work on stale information.
+When a prompt is completed, update its row in docs/ROADMAP.md to ✅ and add the commit hash **in the same commit**. The roadmap is the living record of progress; if it does not reflect the latest commit, the next contributor (or agent) will work on stale information.
 
-- **Branch naming:** `<type>/<short-slug>`, lowercase, hyphen-separated.
-  - Examples: `feat/camera-zoom`, `fix/save-corruption`, `docs/gdd-card-frequency`
-- **Branch off `main`.** Never commit directly to `main`.
-  - **Provisional:** this repository currently uses `master` as its default branch. Tradeoff: renaming to `main` now matches the rule but breaks existing clones; keeping `master` keeps clones working but means the rule reads "branch off the default branch." Resolve before the first external collaborator.
+### Branch model
+
+```
+master   ← release only, no direct pushes, protected
+  ↑  (release PR, human-approved)
+dev      ← integration branch, PR target for every prompt
+  ↑  (PR, human-approved)
+feat/P0NN-short-name   ← one branch per prompt
+```
+
+- **`master`** is release-only. Nobody commits or pushes to it directly; it advances only through a reviewed release PR from `dev`.
+- **`dev`** is the integration branch and the base for every prompt branch. PRs from `feat/*` target `dev`.
+- **Prompt branches:** `feat/P0NN-short-name`, lowercase, hyphen-separated — e.g. `feat/P067-docs`, `feat/P068-camera-framing`. A fix stacked on a parent uses `fix/P0NN-short-name`.
+  - Historical branches used `<type>/<short-slug>` (e.g. `feat/camera-zoom`); new work uses the prompt ID.
+- **Branch off `dev`.** Never commit directly to `master` or `dev`.
 - **One logical change per branch.** A branch that fixes a bug AND refactors an unrelated module will be split.
-- **PR requirements** — the description must state:
+- **The agent never pushes and never merges.** Agents commit on their branch; the human pushes, opens and approves the PR.
+
+### PR flow
+
+1. Agent (or contributor) commits on `feat/P0NN-*`.
+2. Human pushes the branch and opens a PR against `dev` using `.github/PULL_REQUEST_TEMPLATE.md`.
+3. Human reviews: acceptance criteria, diff scope, tests, real-input verification, docs row.
+4. Human approves and merges. No auto-merge, no bot merge.
+5. `dev` reaches `master` only through a release PR approved by the human.
+
+The PR description must state:
   1. **What** changed (files, modules, behavior)
   2. **Why** (the GDD section, issue, or bug that motivates it)
-  3. **How to test** (exact manual steps — there is no automated test suite yet)
+  3. **How to test** (exact steps and commands — see section 8)
 
 ---
 
 ## 6. Commit Conventions
 
-**Conventional Commits:** `<type>(<scope>): <subject>`
+**Conventional Commits:** `<type>(<scope>): <subject> (P0NN)`
 
 | Part | Rule |
 | --- | --- |
-| `type` | One of: `feat`, `fix`, `docs`, `chore`, `refactor`, `perf`, `test`, `style` |
-| `scope` | The module or folder: `sim`, `render`, `ui`, `core`, `world`, `data`, `docs`, or `repo` for repository-wide changes |
+| `type` | One of: `feat`, `fix`, `docs`, `chore`, `refactor`, `perf`, `test`, `style`, `balance` |
+| `scope` | The module or folder: `sim`, `render`, `ui`, `core`, `world`, `data`, `docs`, `hud`, `cards`, or `repo` for repository-wide changes |
 | `subject` | Imperative mood, lowercase, no trailing period |
+| `(P0NN)` | The prompt ID from docs/ROADMAP.md, in parentheses at the end of the subject line |
 
-Body optional; wrap lines at 72 characters. Commit messages are written in **English**.
+**One prompt = one atomic commit**: its code, its tests and its documentation together. Body optional; wrap lines at 72 characters. Commit messages are written in **English**.
 
 Five concrete examples:
 
 ```text
-feat(camera): add pan and zoom across six lod levels
-fix(save): preserve faction relations when reloading a run
-docs(gdd): clarify card frequency multipliers per difficulty mode
-refactor(sim): extract era trigger evaluation into its own module
-perf(render): batch fillrect calls by faction color
+feat(camera): add pan and zoom across six lod levels (P040-b)
+fix(save): preserve faction relations when reloading a run (P064-fix)
+docs(gdd): clarify card frequency multipliers per difficulty mode (P055-c)
+refactor(sim): extract era trigger evaluation into its own module (P061-a)
+perf(render): batch fillrect calls by faction color (P063-g)
 ```
 
 ---
@@ -146,8 +168,13 @@ The full rules live in **docs/ARCHITECTURE.md** (once written). Essentials:
 
 A PR is not done until all of the following hold:
 
+- [ ] **TDD:** new code is written test-first (red → green); the red run is quoted in the PR
+- [ ] `npx vitest run` exits 0 (paste the counts)
 - [ ] `npm run build` succeeds with **no TypeScript errors**
+- [ ] **Real-input verification** for UI work: a real mouse click / real key press on a real browser surface, at the reference 1280×900. `dispatchEvent` alone does not count — P064 and P066 both passed synthetic events while the real UI was dead
+- [ ] If the UI could not be seen or clicked, the PR says so explicitly ("not verified with real input") and does not claim otherwise
 - [ ] **No new runtime dependency** was added, or its necessity is explicitly justified in the PR description and approved
+- [ ] **Dev dependencies** are allowed only with a one-line justification in the commit body (e.g. `@types/node` for `node:fs` in a test)
 - [ ] **No file exceeds the size limits** defined in docs/ARCHITECTURE.md. Until that document exists, keep every file under **400 lines** (working rule — Provisional: tradeoff: a hard cap forces premature splitting; a soft cap lets files rot)
 - [ ] **Layer dependency rules are respected** (docs/ARCHITECTURE.md). If unsure, ask before importing
 - [ ] If the change affects a GDD mechanic, **docs/GDD.md is updated in the same PR**, or a follow-up issue/entry is opened in docs/OPEN_QUESTIONS.md
@@ -196,5 +223,6 @@ The project is released under the license declared in `LICENSE` in the repositor
 
 | Version | Date | Summary |
 | --- | --- | --- |
+| 0.2.0 | 2026-12-07 | Branch model (`master` ← `dev` ← `feat/P0NN-*`), human-approved PR flow, TDD rule with the legacy test-after exception, real-input verification, dev-dependency justification, prompt tag in commits. |
 | 0.1.1 | 2026-10-03 | Clone path corrected to "microcosm". |
 | 0.1.0 | 2026-10-03 | First version. Setup, workflow, commit conventions, code style, PR definition of done, and contribution paths for mechanics and bugs. |

@@ -7,6 +7,20 @@ The format is based on Keep a Changelog (https://keepachangelog.com/en/1.1.0/), 
 ## [Unreleased]
 
 ### Added
+- `docs/PROMPT_CONVENTIONS.md` (mandatory agent report format) and the prompt-based ROADMAP v0.3.0 — P055-a (`5954f4f`).
+- Testing audit and coverage plan (`docs/TESTING_AUDIT.md`) — P055-c (`d406238`).
+- CI workflow running tests and build on push/PR — P056.5f (`26b4307`).
+- Save/load safety tests: round-trip, corrupt payload and missing key — P056.5a (`132feac`).
+- Scout mill-founding extraction (`src/sim/scout.ts`) with the T2 suite — P056.5b (`e05f0ec`).
+- Economy basics tests (storedFood drain, `drawCard`, deck reshuffle) — P056.5c (`692040b`).
+- Determinism and exact entity-clamp tests — P056.5d (`c8910dc`).
+- Loop and economy integration tests — P056.5e (`a3752f5`).
+- New game button with confirmation and save clear — P056 (`3ca280f`).
+- Housing and aging: natural death, housing population cap, reproduction cooldown and per-creature child limit, buildable houses, capital at 10 pop, RP purchase skill tree, mitosis skills and autonomous scouts — P057-a…g3b (`6066f72`, `538f7c8`, `b49b3c8`, `34dcc32`, `ad808f0`, `80d0450`, `b1788be`, `275d395`, `1e74951`).
+- Micro-settlement logistics: home reassignment to the nearest mill, hauler role and deposit log entries — P058-a/b/c (`2245710`, `1aee415`, `86e2bab`).
+- Tiered skill tree: Vessel Volumetrics house tiers and Flagella Motility scout tiers, plus their UI polish — P059-a/b1/b2/b3/c (`cf862a7`, `4c7aa13`, `12bcea5`, `796206f`, `25474a4`).
+- Functional card effects: `CardEffect` union, `applyCardEffect` and the selection flow that applies the effect and discards the draw — P061-a/b (`2d7f6ce`, `3eba35d`).
+- Full-viewport canvas with 100% zoom-out, tactical LOD and the glassmorphism overlay — P062-a/b/c (`c9dd39d`, `b062cb3`, `3914483`).
 - Petri dish boundary mask: ICE terrain type, `isWalkableActive` + home-range tests, agar composition — P063-a1/a2/a3.
 - `TERRAIN_INDEX` maps ICE; petri dish composition (metal + agar + rings) — P063-b1/b2.
 - Visible ICE band + agar ring + glass reflection — P063-b3b4c (`de11a65`).
@@ -28,6 +42,12 @@ The format is based on Keep a Changelog (https://keepachangelog.com/en/1.1.0/), 
 - Responsive HUD token `--hud-scale` (clamp 0.9–1.4 around the 1280×900 design base), viewport-anchored panels, `clamp()` sidebar/log widths and a ≤1024 px layout that shrinks the dock and shows a «1280×720 or higher recommended» banner — P066.
 
 ### Changed
+- Agent report format aligned with `PROMPT_CONVENTIONS`; roadmap rule R11 (the roadmap row ships in the same commit) — P055-b (`961d5ff`).
+- P055 closed with the T1–T5 test prompts and CI scheduled — P055-d (`5fe679c`).
+- Population model moved to tiered houses with a per-creature child limit and RP per birth — P057-b/c/e.
+- `stepAI` accepts an optional state and no longer needs `any` casts — P058-c-fix (`347291b`).
+- Camera renders buildings as 2 px cubes and paths as 1 px below zoom 1.5 — P062-b (`b062cb3`).
+- Project process re-aligned: TDD mandatory, atomic Conventional Commits with `(P0NN)`, `master` ← `dev` ← `feat/P0NN-*`, human-approved PRs, real-input verification — P067-docs (this commit).
 - ICE mask now samples tile centers, not corners (`generator.petri.test.ts` assertions updated; D3 contract change) — P063-b3b4c.
 - `render()` skips off-screen entities (measured −77.5% at zoom 2.5 with 1500 creatures; visual parity verified by pixel diff) — P063-g.
 - Saves are stored per slot; the tile grid inside a slot is run-length encoded (13.7 MB → 172 KB at the Small preset), because five raw payloads do not fit the browser quota. The logical `SaveFile` shape is unchanged — P064.
@@ -39,6 +59,12 @@ The format is based on Keep a Changelog (https://keepachangelog.com/en/1.1.0/), 
 - The in-game HUD moved to `src/ui/hud/*` and `src/ui/dock/*`: the old `#topbar` stats, `#left-sidebar` and the sidebar «Nueva partida» block are gone, replaced by the P066 layout; «Guardar»/«Menú» survive in a small bottom-right session cluster outside the reference design — P066.
 - `addLog` now writes `mm:ss` wall-clock timestamps and accepts an optional `'info' | 'warn'` kind (negative world events are yellow); the log reads the existing P053/P065 entries with a larger scrollback — P066.
 - `render/canvas.ts` exposes a read-only `getTerrainCache()` for the minimap; no rendering behaviour changed — P066.
+
+### Fixed
+- Age is counted in simulated years, not real seconds — P057-a-fix (`6066f72`).
+- Card option renders its description again after the effect refactor — P061-a hotfix (`aa1ae6c`).
+- A new plate name persists when overwriting an existing save slot — P064-fix (`9f0a5bc`).
+- HUD panels and buttons respond to real mouse clicks again (`#ui-overlay > *` outranked `.hud-glass`) — P066-fix (`6ea7437`).
 
 ## [0.0.1] - 2026-10-03
 

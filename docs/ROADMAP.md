@@ -7,19 +7,21 @@
 | Field       | Value                                 |
 | ----------- | ------------------------------------- |
 | **Title**   | Microcosm — Development Roadmap       |
-| **Version** | 0.3.0                                 |
-| **Date**    | 2026-10-22                            |
+| **Version** | 0.4.0                                 |
+| **Date**    | 2026-12-07                            |
 | **Author**  | The Microcosm team (lead: the author) |
 
 This document describes the development path of Microcosm as a sequence of small, self-contained prompts (P001, P002, ... P0NN) rather than the coarse phases originally planned. Each prompt is a unit of work with its own verification, and usually its own commit. It is derived from docs/GDD.md, which remains the source of truth for all design decisions. Where this document and the GDD disagree, the GDD wins and this document is corrected.
 
-The mandatory agent report format is defined in **docs/PROMPT_CONVENTIONS.md**.
+The mandatory agent report format is defined in **docs/PROMPT_CONVENTIONS.md**. The rules agents must follow are in **AGENTS.md** at the repository root.
 
 ---
 
 ## 2. Guiding Principles
 
-1. **Every prompt must leave the project in a playable state.** A checkout of `master` after any prompt commit runs under `npm run dev` and can be played.
+### 2.1 Product principles
+
+1. **Every prompt must leave the project in a playable state.** A checkout of the integration branch after any prompt commit runs under `npm run dev` and can be played.
 2. **No prompt depends on a future prompt to be meaningful.** Each prompt adds value on top of what already exists; nothing is "waiting" on a later prompt.
 3. **MVP scope is frozen: Dish 1 only.** Prompts P001 through the late-MVP prompts deliver Dish 1 (Earth) end to end. Dishes 2–6 are designed in docs/GDD.md §7 but may not enter MVP scope (see section 8).
 4. **The GDD precedes the code.** No mechanic enters the build before it exists in docs/GDD.md. If the GDD is unclear, the question goes to docs/OPEN_QUESTIONS.md before implementation starts.
@@ -27,17 +29,30 @@ The mandatory agent report format is defined in **docs/PROMPT_CONVENTIONS.md**.
 6. **Performance targets are acceptance criteria, not aspirations.** The targets in docs/GDD.md §24.1 are checked at the end of every prompt that touches rendering or simulation.
 7. **Documentation ships with the change.** A prompt that alters a documented mechanic updates docs/GDD.md in the same commit or opens a follow-up.
 
+### 2.2 Process principles (v0.4.0)
+
+8. **TDD is mandatory for new code.** The test comes first (red), then the implementation (green), then refactor. Existing code without tests is accepted as *legacy* and may be tested after the fact; every new prompt must show a red → green sequence in its report.
+9. **One prompt = one atomic commit.** The commit contains the prompt's code, its tests and its documentation. Unrelated housekeeping goes in a separate commit.
+10. **Conventional Commits are mandatory**, with the prompt tag: `type(area): description (P0NN)`. See section 3.
+11. **No direct pushes to `master`.** `master` is release-only; agents never push to it. Integration happens on `dev`, and `dev` reaches `master` only through a reviewed release PR.
+12. **No auto-merges.** Nothing merges itself: not a bot, not an agent, not a CI job.
+13. **Every PR requires human approval.** The human reviews and merges; the agent opens the PR and stops there.
+14. **Do not overwrite human changes.** If a file contains edits the agent did not make, stop and report it; never `git checkout --`, reset, or reformat over them.
+15. **Do not delete code without checking dependencies.** Before removing a symbol, file or CSS rule, grep for its imports/usages and paste the result in the report.
+16. **Check regressions before finalizing.** Run the affected checks after the last edit; a passing run from before a later change proves nothing.
+
 ---
 
 ## 3. Naming Conventions
 
 - **Prompts are `P001`, `P002`, `P003`, ... `P0NN`.** Each prompt is one self-contained unit of work with its own verification checklist. A prompt states the files it touches and ends with a VERIFY section (see docs/PROMPT_CONVENTIONS.md).
 - **Fixes are `P0XX-fix`, `P0XX-fix2`.** They are corrections or re-tunes stacked on top of the parent prompt, and they inherit the parent's number.
-- **Split sub-prompts keep the parent number with a letter suffix** — `P007a`, `P007b`, `P040-a`, `P040-b`, `P040-c`, `P033-a`, `P033-b`, `P046-a`, `P046-b`, `P055-a`, `P055-b`, `P055-c`. They land sequentially and are each independently verifiable. A `-v2` suffix (`P006-v2`) marks a replacement of an earlier sub-prompt's approach.
-- **A prompt is "done" when:** its verification checklist passes, it is **committed**, and it is **pushed to `origin/master`**. All three, no exceptions.
+- **Split sub-prompts keep the parent number with a letter suffix** — `P007a`, `P007b`, `P040-a`, `P040-b`, `P040-c`, `P033-a`, `P033-b`, `P046-a`, `P046-b`, `P055-a`, `P055-b`, `P055-c`, `P063-a1`, `P067-arbol`, `P067-fix`. They land sequentially and are each independently verifiable. A `-v2` suffix (`P006-v2`) marks a replacement of an earlier sub-prompt's approach.
+- **One prompt = one branch: `feat/P0NN-short-name`** (lowercase, hyphen-separated, e.g. `feat/P067-docs`, `feat/P068-camera-framing`, `fix/P066-pointer-events`). The branch is cut from `dev` and its PR targets `dev` (AGENTS.md §2).
+- **A prompt is "done" when:** its verification checklist passes, it is **committed** on its `feat/P0NN-*` branch, and its PR is **approved and merged by the human**. Pushing and merging are the human's actions; an agent never does either.
 - **Prompts are grouped into blocks by theme** — Foundation, Simulation core, Render + UI, Interaction, and so on. Blocks are labels for orientation, not gates: a block does not have to complete before the next one starts, and a block can span non-adjacent prompt numbers.
 
-Commit messages follow the pattern `type(area): short description (PNNN)`. The `(PNNN)` tag ties the commit back to the prompt that authored it. Every report produced for a prompt must follow the mandatory format in **docs/PROMPT_CONVENTIONS.md**.
+Commit messages follow the pattern `type(area): description (P0NN)`. The `(P0NN)` tag ties the commit back to the prompt that authored it. Every report produced for a prompt must follow the mandatory format in **docs/PROMPT_CONVENTIONS.md**.
 
 ---
 
@@ -45,7 +60,7 @@ Commit messages follow the pattern `type(area): short description (PNNN)`. The `
 
 | Symbol | Meaning                                                                |
 | ------ | ---------------------------------------------------------------------- |
-| ✅     | **Done** — committed + pushed + verified                               |
+| ✅     | **Done** — committed, verified and merged                              |
 | 🚧     | **In progress** — currently being worked on                            |
 | 📋     | **Planned** — specific, scheduled, awaiting implementation (section 6) |
 | 💡     | **Idea** — documented, not scheduled (section 7)                       |
@@ -53,9 +68,9 @@ Commit messages follow the pattern `type(area): short description (PNNN)`. The `
 
 ---
 
-## 5. Completed Work (P001 to P056.5f)
+## 5. Completed Work (P001 to P066)
 
-Every prompt completed as of P054, grouped by block. The **Commit** column shows the short hash of the commit that landed the prompt when the mapping is unambiguous. **—** means the prompt landed only inside a bundled (multi-prompt) commit or has no dedicated commit; the notes under the tables name the bundling commits, and `git log --oneline` has the full sequence.
+Every prompt completed through P066, grouped by block. The **Commit** column shows the short hash of the commit that landed the prompt when the mapping is unambiguous. **—** means the prompt landed only inside a bundled (multi-prompt) commit or has no dedicated commit; the notes under the tables name the bundling commits, and `git log --oneline` has the full sequence.
 
 ### Block: Foundation
 
@@ -75,9 +90,11 @@ Every prompt completed as of P054, grouped by block. The **Commit** column shows
 | P005        | Render generated world + seeded RNG                   | `7c3c51c` | ✅     |
 | P006        | Spawn factions + wander                               | `5dec021` | ✅     |
 | P006-v2     | Fix spawn                                             | —         | ✅     |
+| P007        | Fixed-timestep loop (umbrella, closed by P007a/b)     | —         | ✅     |
 | P007a       | Fixed-timestep loop                                   | `f3ee426` | ✅     |
 | P007a-fix   | Restore wander speed                                  | —         | ✅     |
 | P007b       | Hunger, food seeking, eating, starvation              | `ab0f583` | ✅     |
+| P008        | Food loop (umbrella, closed by P008a–d)               | —         | ✅     |
 | P008a       | Distribute food-seeking                               | `092d322` | ✅     |
 | P008b       | Tile food regen                                       | `fba905a` | ✅     |
 | P008c       | Align food scale                                      | —         | ✅     |
@@ -125,6 +142,7 @@ Every prompt completed as of P054, grouped by block. The **Commit** column shows
 | P031-fix2 | Forest falls back to color                               | `4506617` | ✅     |
 | P032      | Terrain cache offscreen                                  | `25ebb62` | ✅     |
 | P032-fix  | Rebuild cache on sprite load                             | `e10a1cd` | ✅     |
+| P033      | Settlement food storage (umbrella, closed by P033-a/b)   | —         | ✅     |
 | P033-a    | storedFood and carriedFood fields                        | `44125ac` | ✅     |
 | P033-b    | Carried food deposit at settlements                      | —         | ✅     |
 | P034      | Deposits flow through settlements                        | `a2dd628` | ✅     |
@@ -135,6 +153,7 @@ Every prompt completed as of P054, grouped by block. The **Commit** column shows
 | P037      | Mill size 7x7, deposit retarget, capital hard-lock       | `6e139e9` | ✅     |
 | P038      | Scale home-range rings by settlement kind                | `df7afff` | ✅     |
 | P039      | 2-column layout with canvas-dominant view                | `83503b5` | ✅     |
+| P040      | Camera (umbrella, closed by P040-a/b/c)                  | —         | ✅     |
 | P040-a    | Camera with drag-to-pan                                  | `c7f77be` | ✅     |
 | P040-b    | Cursor-anchored wheel zoom                               | `c5aa619` | ✅     |
 | P040-c    | Enlarge to 200x200 with cached wheat overlay             | `736d7ea` | ✅     |
@@ -143,6 +162,7 @@ Every prompt completed as of P054, grouped by block. The **Commit** column shows
 | P043      | Rings below entities; larger settlement squares          | `ffd5793` | ✅     |
 | P044      | Use capital and mill sprites                             | `e2a4fbb` | ✅     |
 | P045      | Click-to-inspect dossiers as floating panels             | `17828ab` | ✅     |
+| P046      | Sidebar cleanup (umbrella, closed by P046-a/b)           | —         | ✅     |
 | P046-a    | Icon-only sidebar, seed display, remove creature dossier | `78ab88c` | ✅     |
 | P046-b    | Allow sidebar tooltip overflow                           | `3a74645` | ✅     |
 | P047      | Realistic time scale (60s/year base) and speed buttons   | `3abff92` | ✅     |
@@ -166,20 +186,26 @@ Every prompt completed as of P054, grouped by block. The **Commit** column shows
 
 | Prompt | Title                                                 | Commit    | Status |
 | ------ | ----------------------------------------------------- | --------- | ------ |
+| P055   | Organization (umbrella, closed by P055-a–d)            | —         | ✅     |
 | P055-a | ROADMAP v0.3.0 rewrite; PROMPT_CONVENTIONS.md created | `5954f4f` | ✅     |
 | P055-b | Convention update — align report format; add rule R11 | `961d5ff` | ✅     |
 | P055-c | Testing audit + roadmap catch-up                      | `d406238` | ✅     |
+| P055-d | Close P055; schedule T1–T5 test prompts and CI        | `5fe679c` | ✅     |
 
-### Block: New game + housing
+### Block: New game + housing + tests
 
 | Prompt     | Title                                                                             | Commit    | Status |
 | ---------- | --------------------------------------------------------------------------------- | --------- | ------ |
 | P056       | New game reset                                                                    | `3ca280f` | ✅     |
 | P056.5a    | Test T1: save/load round-trip (`core/save.ts`)                                    | `132feac` | ✅     |
+| P056.5b    | Test T2: scout mill founding extraction (`sim/scout.ts`)                          | `e05f0ec` | ✅     |
+| P056.5c    | Test T3: economy basics (`storedFood` drain + card deck draw)                     | `692040b` | ✅     |
+| P056.5d    | Test T4: determinism and exact clamps                                             | `c8910dc` | ✅     |
+| P056.5e    | Test T5: loop and economy integration                                             | `a3752f5` | ✅     |
 | P056.5f    | CI workflow (GitHub Actions)                                                      | `26b4307` | ✅     |
-| P057       | Housing + aging + population cap                                                  | —         | 🚧     |
+| P057       | Housing + aging + population cap (umbrella)                                       | —         | ✅     |
 | P057-a     | Natural aging and death                                                           | `6066f72` | ✅     |
-| P057-a-fix | Fix units bug                                                                     | `6066f72` | ✅     |
+| P057-a-fix | Fix units bug (age in sim years)                                                  | `6066f72` | ✅     |
 | P057-b     | Housing cap (HOME=15, +10 per house)                                              | `538f7c8` | ✅     |
 | P057-c     | Reproduction cooldown + max 3 children per creature                               | `b49b3c8` | ✅     |
 | P057-d     | Buildable houses with colored-square placeholder                                  | `34dcc32` | ✅     |
@@ -188,8 +214,51 @@ Every prompt completed as of P054, grouped by block. The **Commit** column shows
 | P057-g1    | Functional skill tree with RP purchase                                            | `b1788be` | ✅     |
 | P057-g2    | Remove manual build buttons, campfire placeholder, strict bed cap, mitosis skills | `275d395` | ✅     |
 | P057-g3b   | Autonomous scout sending                                                          | `1e74951` | ✅     |
+| P058       | Micro-Settlement Logistics (umbrella, closed by P058-a/b/c)                       | —         | ✅     |
 | P058-a     | Home reassignment to nearest mill                                                 | `2245710` | ✅     |
 | P058-b     | Hauler role (transport food from mill to capital)                                 | `1aee415` | ✅     |
+| P058-c     | Capital deposit + log entries; `stepAI` state optional                            | `86e2bab` | ✅     |
+
+### Block: Economy + skills + cards
+
+| Prompt  | Title                                                                        | Commit    | Status |
+| ------- | ---------------------------------------------------------------------------- | --------- | ------ |
+| P059    | Tiered Skill Tree (umbrella, closed by P059-a/b1/b2/b3/c)                    | —         | ✅     |
+| P059-a  | Tiered house skill (Vessel Volumetrics, 400/800/1500 RP)                     | `cf862a7` | ✅     |
+| P059-b1 | Scout FSM + Tier 1 (Chemotaxis Scanners, 300 RP)                             | `4c7aa13` | ✅     |
+| P059-b2 | Tier 2 (Pheromone Trailblazing, 600 RP, 1.5× speed/radius)                   | `12bcea5` | ✅     |
+| P059-b3 | Tier 3 (Synaptic Mapping, 1200 RP, 3 scouts, 20% mill discount)              | `796206f` | ✅     |
+| P059-c  | UI polish for tiered skills                                                  | `25474a4` | ✅     |
+| P060    | Functional Skill Tree (umbrella, closed by P057-g1/g2)                       | —         | ✅     |
+| P061    | Tech Card Redesign (umbrella, closed by P061-a/b)                            | —         | ✅     |
+| P061-a  | CardEffect union + `applyCardEffect` pure fn + tests                         | `2d7f6ce` | ✅     |
+| P061-b  | Card selection flow: apply effect, discard 3 cards, close modal, reset timer | `3eba35d` | ✅     |
+
+### Block: Petri dish + menu + cards + HUD
+
+| Prompt     | Title                                                                     | Commit    | Status |
+| ---------- | ------------------------------------------------------------------------- | --------- | ------ |
+| P062       | 100% Map + Floating UI (umbrella, closed by P062-a/b/c)                   | —         | ✅     |
+| P062-a     | Full-viewport canvas + 100% zoom-out (fit whole map)                      | `c9dd39d` | ✅     |
+| P062-b     | Tactical LOD: distant buildings as cubes, paths as 1 px                   | `b062cb3` | ✅     |
+| P062-c     | Glassmorphism overlay + pointer-events (CSS-only UI restyle)              | `3914483` | ✅     |
+| P063       | Petri Dish Boundary, Small preset (umbrella, closed by P063-a1…h)         | —         | ✅     |
+| P063-a1    | `isWalkableActive` + home-range tests                                     | `9def8bd` | ✅     |
+| P063-a2    | ICE terrain type                                                          | `03e6124` | ✅     |
+| P063-a3    | Petri dish mask + fertility fix                                           | `3200c69` | ✅     |
+| P063-b1    | `TERRAIN_INDEX` maps ICE                                                  | `20ca1d0` | ✅     |
+| P063-b2    | Petri dish composition (metal + agar + rings)                             | `e4afea8` | ✅     |
+| P063-b3b4c | Visible ICE band + agar ring + glass reflection                           | `de11a65` | ✅     |
+| P063-e     | Wheat cache dirty-flag + 24-frame fallback                                | `16572c7` | ✅     |
+| P063-f     | Tile-level cull in `buildTerrainCache`                                    | `93b0b31` | ✅     |
+| P063-g     | Viewport culling for entities and settlements                             | `4f97761` | ✅     |
+| P063-h     | Photographic desk background                                              | `01f65da` | ✅     |
+| P063-d     | Docs rollup, milestones table, CHANGELOG `[Unreleased]`                   | `e746858` | ✅     |
+| P064       | Main menu + 5 save slots (RLE payload)                                    | `f32a114` | ✅     |
+| P064-fix   | Persist new plate name on slot overwrite                                  | `9f0a5bc` | ✅     |
+| P065       | Deck of Decisions (3-card draw, invisible countdown, world events)        | `e4160db` | ✅     |
+| P066       | Sci-fi Petri Dish HUD (structure, tokens, real data)                      | `23cc9e0` | ✅     |
+| P066-fix   | Restore `pointer-events` on HUD panels (real clicks)                      | `6ea7437` | ✅     |
 
 ---
 
@@ -200,95 +269,97 @@ Every prompt completed as of P054, grouped by block. The **Commit** column shows
 Notes on the **—** rows:
 
 - **Bundled commits** (prompt IDs appear together in one commit message): P008c with P008b in `edfdc7b`; P009b + P009c in `0b01d71`; P012 + P013 in `4f49b9b`; P015–P017 in `5cc3e66`; P018 + P019 in `112ebca`; P023–P026 in `53b7d0a`; P049 with P047 in `b002888`.
-- **No dedicated commit** (work landed consolidated in neighboring commits or during the prompt renumbering): P006-v2 (refined in place inside `5dec021`), P007a-fix, the P010/P010-fix\* series, the P011/P011-fix pair, P016-b, P016-fix, P020, P022, P031, P033-b, P036-fix, P036-fix2.
+- **No dedicated commit** (work landed consolidated in neighboring commits or during the prompt renumbering): P006-v2 (refined in place inside `5dec021`), P007a-fix, the P010/P010-fix\* series, the P011/P011-fix pair, P016-b, P016-fix, P020, P022, P031, P033-b, P036-fix, P036-fix2. **P057** and **P060** are umbrellas closed by their sub-prompts; neither has a commit of its own.
 - `5dec021` ("Adding basical spawn points") is the untagged commit that landed P006's spawn work; `e10a1cd` is tagged `(P032)` but its content (rebuild cache on sprite load) is P032-fix's scope.
 - P050 also includes the follow-up `a489e23` (ADN stat display for exploration).
 - Non-prompt housekeeping commits (sprite art `554f7f4`, `.pxo` untracking `cf060ae`/`35bbe85`, ignores `89fb670`/`f3a918d`) are not prompt rows but are part of the history.
 
 ---
 
-## 6. Next Work (Ordered)
+## 6. Next Work (ordered by milestone)
 
-Planned prompts from P055 onward, in priority order. Size is an estimate (Chico / Mediano / Grande); each acceptance criterion is checked by the prompt's VERIFY section.
+Size is an estimate (Chico / Mediano / Grande). **Depends on** lists the prompts (or milestones) that must land first. Each acceptance criterion is checked by the prompt's own VERIFY section.
 
-| Prompt    | Title                                                                           | Size    | Acceptance criterion                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| --------- | ------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| P056.5b   | Test T2: scout mill founding (pure-function extraction, new `sim/scout.ts`)     | Mediano | ✅ `e05f0ec` — The founding decision is extracted as a pure function `(scout, settlements, tiles, cfg) => { founded, reason }`: rejects spots < 20 tiles from a same-faction settlement, accepts a fertile tile with food ≥ threshold at ≥ 20, and reports reasons.                                                                                                                                                                                                                                                                                                                                          |
-| P056.5b.1 | Wire 20-tile founding check into scoutFSM (behavior change + integration tests) | ⬜      |
-| P056.5c   | Test T3: economy basics (`storedFood` drain + card deck draw)                   | Chico   | ✅ `692040b` — Settlement `storedFood` drains at 20 %/s (`SETTLEMENT_DRAIN_RATE`) and deposits reach the faction pool (mill vs capital routing); `drawThree()` returns 3 unique cards with no repetition until the deck is empty; `resetDeck` reshuffles.                                                                                                                                                                                                                                                                                                                                                    |
-| P056.5d   | Test T4: determinism and exact clamps (`generator.ts`, `entity.ts`/`tick.ts`)   | Chico   | ✅ `c8910dc` — Same seed → deeply equal world (different seeds → different worlds); an entity at exact known coordinates near the boundary lands on the exact expected clamped coordinate after one step.                                                                                                                                                                                                                                                                                                                                                                                                    |
-| P056.5e   | Test T5: loop and economy integration (`core/loop.ts`, `sim/tick.ts`)           | Mediano | ✅ `a3752f5` — A `step` that throws (with its own try/catch) does not stop later ticks; `stepSim` scenarios cover starvation → death → removal (marked hp=0, caller removes), passive faction income accrual, and settlement drain integration.                                                                                                                                                                                                                                                                                                                                                              |
-| P056.5e.3 | Test that `step` errors are reported (console.error spy or `onError` callback)  | Chico   | Un `step` que lanza dispara `console.error('[step] uncaught exception:', err)` en `main.ts`. Pinear el contrato de reporte, no solo el de continuidad.                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| P057      | Housing + aging + population cap                                                | Grande  | Creatures die of old age; reproduction is blocked above a per-settlement cap; housing structures raise the cap.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| P058      | Micro-Settlement Logistics (Ant-style)                                          | Mediano | Mills become autonomous. Villagers reassign their home to the nearest mill. Haulers carry food from mills back to the capital.                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| P059      | Tiered Skill Tree (Houses & Scouts)                                             | Mediano | Add levels to Houses (Vessel Volumetrics) and Scouts (Flagella Motility). 3 tiers each.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| P059-c    | UI polish for tiered skills                                                     | —       | ✅                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| P060      | Functional Skill Tree                                                           | —       | ✅                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| P061      | Tech Card Redesign (backend only)                                               | Mediano | ✅ `3eba35d` — Cards stop being cosmetic: `CardOption.effect` is a discriminated `CardEffect` union (`food`/`rp`/`noop`); `applyCardEffect(effect, faction, player?)` returns deltas without mutation; `resolveCardChoice` applies the chosen option and discards the 3 shown cards; click handler applies deltas to `state.factions[0]` and `state.player`, marks cards drawn, closes the modal, and resets the cooldown timer. **P061-a** = data engine + pure effects + tests (`2d7f6ce` + hotfix `aa1ae6c`). **P061-b** = selection flow + discard + cooldown reset + tests (`3eba35d`). No UI redesign. |
+### 6.0 Milestones (release gates)
 
-| P061-a | CardEffect data model + applyCardEffect pure fn + tests | Chico | ✅ `2d7f6ce` + hotfix `aa1ae6c` — `CardOption.effect` is a discriminated `CardEffect` union (`food`/`rp`/`noop`); `applyCardEffect(effect, faction, player?)` returns deltas without mutation; 36 options migrated to the new shape; 7 unit tests. Hotfix `aa1ae6c` renders `opt.description` in the modal (1-line) to restore build. |
-| P061-b | Card selection flow: apply effect, discard 3 cards, close modal, reset cooldown | Chico | ✅ `3eba35d` — `resolveCardChoice` in `src/cards/selection.ts` looks up the card/option, calls `applyCardEffect`, returns deltas + discarded ids; click handler in `main.ts` applies `faction.food += foodDelta` and `player.research += rpDelta`, calls `markDrawn`, closes the modal, and resets `lastCardDrawRealTime`; `drawThree()` no longer mutates the global drawn set; 7 unit tests. Target faction is `state.factions[0]` (P061-c follow-up for active/selected faction). |
-| P061-c | Card effects target faction: make it explicit (active/pick/both) | Chico | Currently applies to `state.factions[0]` (first faction). A guard closes the modal if no factions exist. Decide UX: picker? both? highest-pop? |
-| P061-d | Card choice result feedback (toast with deltas) | Chico | After a choice, show "+20 comida" / "+30 ADN" / "sin efecto" briefly. Currently silent. |
-| P061-e | Restore `drawThree()` drawn-mutation semantics OR document escape behavior | Chico | P061-b changed `drawThree()` to NOT mutate the global `drawn` until a choice is made. Escaping the modal keeps cards drawable. Document or revert. |
+| Milestone | Objetivo | Prompts / rango | Estado |
+| --- | --- | --- | --- |
+| M0 — Base jugable | `npm run dev` corre; mundo, facciones, comida y reproducción | P001–P029 | ✅ |
+| M1 — Render + UI | Sprites, cámara, dossiers, DNA tree placeholder | P030–P048 | ✅ |
+| M2 — Interacción | Cartas, scouts, autosave, new game | P049–P056 | ✅ |
+| M3 — Economía + skills | Housing, logística, skill tree, cartas funcionales | P057–P061 | ✅ |
+| M4 — Borde del plato | ICE + agar + vidrio visibles, culling de entidades | P062–P063 | ✅ |
+| M5 — Menú + slots | Main menu, 5 slots de guardado | P064 | ✅ |
+| M5-bis — GDD compliance (cartas) | §16 Cards of Decision: 3 cartas / 60 s / retardo invisible | P065 | ✅ |
+| M5-ter — HUD sci-fi | HUD del plato con datos reales, responsive 1280–2560, clics reales | P066 + P066-fix | ✅ |
+| **M6-bis — UI compliance** | Árbol de habilidades visual + limpieza de CSS muerto | P067-arbol, P067-fix | 📋 |
+| **M6 — MVP Dish 1** | Dish 1 jugable de célula a colonia lunar, con final y legado mínimo | P068–P075 | 📋 |
+| **M7 — Polish** | Sprites, minimapa, log rico, sonido, accesibilidad | P076–P080 | 📋 |
+| **Deuda de tests** | Los 8 prompts de `docs/TESTING_AUDIT.md` | TD1–TD8 | 📋 (parcial) |
 
-| P062-a | Full-viewport canvas + 100% zoom-out (fit whole map) | Chico | ✅ `c9dd39d` — `#world` and `#canvas-wrap` become full-viewport (`position: fixed; inset: 0`). `minZoom` flips from `Math.max` to `Math.min` so the whole grid fits with letterbox. New `camera.test.ts` covers minZoom + clampCamera at fit zoom. No handler changes. |
-| P062-b | Tactical LOD: distant zoom renders buildings as solid cubes, paths as 1px | Chico | ✅ `b062cb3` — `render/canvas.ts` gains a pure `computeLodLevel(zoom)` (threshold 1.5). `detail` at zoom ≥ 1.5 (sprites); `tactical` below (2px cubes + 1px faction-colored paths). No hit-testing changes. New `lod.test.ts` covers the threshold. |
-| P062-c | Glassmorphism overlay + pointer-events (CSS-only UI restyle) | Mediano | ✅ `3914483` — New `#ui-overlay` (fixed, z-index 10, `pointer-events: none`). Topbar + sidebar move inside it and regain `pointer-events: auto`. All panels adopt dark cyan glass: `rgba` bg, `backdrop-filter: blur(8px)`, 1px cyan border + subtle neon glow. No logic/DOM-structure changes beyond node relocation. |
-| P062 | 100% Map + Floating UI (umbrella) | — | Superseded by P062-a + P062-b + P062-c. |
+Nota: las etiquetas `M6-bis` / `M7` de la tabla anterior de v0.3.0 se renumeraron para que M6 sea el hito MVP y no un cajón de compliance. El histórico no cambia; sólo cambian las etiquetas a partir de esta versión.
 
-| P063 | Petri Dish Boundary Implementation (Small preset) | Grande | ✅ Petri dish boundary (Small preset): ICE band, agar ring, glass reflection, viewport culling. See sub-rows a1/a2/a3/b1/b2/b3b4c/e/f/g/h. |
-| P063-a1 | isWalkableActive + home-range tests | Chico | ✅ `9def8bd` |
-| P063-a2 | ICE terrain type | Chico | ✅ `03e6124` |
-| P063-a3 | Petri dish mask + fertility fix | Chico | ✅ `3200c69` |
-| P063-b1 | TERRAIN_INDEX maps ICE | Chico | ✅ `20ca1d0` |
-| P063-b2 | Petri dish composition (metal + agar + rings) | Mediano | ✅ `e4afea8` |
-| P063-b3b4c | Visible ICE band + agar ring + glass reflection (merged b3+b4+c) | Mediano | ✅ `de11a65` — Banda ICE 1485–1500, vidrio 1496–1502, banda libre 11 px. `ICE_BAND_FRACTION=0.008` (piso 2 tiles). `petriEdge.test.ts` nuevo; 2 aserciones de `generator.petri.test.ts` a muestreo por centro (D3). 37 files / 243 passed. Evidencia: `docs/evidence/P063-b3b4c/`. |
-| P063-g | Culling de entidades/settlements fuera del viewport | Mediano | ✅ `4f97761` — `getViewportWorldAABB` + `entityVisible` (puros) aplicados a entidades, anillos de home-range, scouts, campfire, settlements y las pasadas tácticas. −77.5 % de tiempo de `render()` a zoom 2.5 con 1500 criaturas (0.425 → 0.095 ms), 1338/1500 salteadas; paridad visual 0 px de diff a zoom 2.5 / 1.0 / minZoom. `viewportCull.test.ts` (16) + `renderPerf.test.ts` (opt-in, `PERF=1`). Evidencia: `docs/evidence/P063-g/`. |
-| P063-d | Docs rollup final (marcar P063 a1–h completo) | Chico | ✅ — Rollup de docs: paraguas P063 cerrado, M4 marcado ✅, CHANGELOG `[Unreleased]` poblado. Este commit. |
-| P063-e | wheatCache dirty-flag + 24-frame fallback | Chico | ✅ `16572c7` |
-| P063-f | Tile-level cull in buildTerrainCache | Chico | ✅ `93b0b31` |
-| P063-h | Photographic desk background | Chico | ✅ `01f65da` |
-| P064 | Main Menu + Slots | Mediano | ✅ — Menú principal como ruta separada (Nueva partida / Continuar / Cargar partida / Créditos) con `public/background/menu.png` a `cover`; el canvas y el bucle sólo se montan tras elegir un slot. 5 slots (`microcosm:slot:0..4` + `microcosm:activeSlot`) con metadatos (nombre, año, población, `updatedAt`), confirmación explícita de sobrescritura y migración del `microcosm_v1` heredado a slot 0 «Placa 1». Payload de slot comprimido por RLE (13.7 MB → 172 KB en el preset Small) para que quepan los 5. Tests nuevos: `save-slots.test.ts` (17) y `menu-flow.test.ts` (14, jsdom). Este commit. |
+### 6.1 M6-bis — UI compliance
 
-| P065 | Deck of Decisions (3-card draw, invisible countdown, world events) | Grande | ✅ — El repartidor impone 3 cartas cada 15 min reales y el jugador tiene 60 s para quedarse con una (auto-pick a los 60 s con flash, shake de 200 ms y badge AUTO). La carta elegida dispara un evento de mundo tras un retardo invisible uniforme en [0, 15] min; la cadencia de 15 min se reinicia en la elección, así que varias cartas pueden estar pendientes. Mazo de 30 eventos (10 positivos / 20 negativos) barajado por semilla del mundo, sin rebarajado, y la carta elegida sale del mazo para el resto de la partida. Pausa congela simulación, cadencia, ventana de 60 s y eventos pendientes, con overlay de pausa. Nuevos: `src/cards/events.ts` (30 cartas + `applyWorldEffect`), `src/cards/scheduler.ts`, `src/ui/modals/card-draw.ts`, `src/ui/modals/pause-overlay.ts`; API de mazo en `src/cards/deck.ts` (la API P051/P061 queda sin cablear). Estado del mazo y eventos pendientes persistidos en `SaveRuntime.cards`. GDD §16 reescrita (v0.1.5). Tests: `deck` (7), `scheduler` (7), `card-draw` (4). Este commit. |
-| P066 | Sci-fi Petri Dish HUD (structure, tokens, real data) | Grande | ✅ — HUD reconstruido sobre `docs/design/UI_SPEC.md` con datos reales: pill superior centrada (único display de DNA + población), toolbar de velocidad (Pause/Play/1×/2×/3× + Settings deshabilitado «Próximamente»), dock izquierdo de 6 botones (DNA tree, Crónicas, Codex, Mercado negro, Laboratorio, Registro), log inferior izquierdo con timestamps `mm:ss` y avisos en amarillo, sidebar derecho con «Island Overview» (minimapa vivo 200×200, % por bioma, contadores) y «Biome Distribution» (donut SVG). Tokens `--hud-scale` con clamp 0.9–1.4 sobre la base 1280×900, paneles anclados a los bordes, `--sidebar-w`/`--log-w` con clamp y layout ≤1024 px con banner de resolución. Nuevos: `src/styles/hud.css`, `src/ui/hud/{view-model,minimap,hud}.ts`, `src/ui/dock/dock.ts`. Tests: `view-model.test.ts` (8) + `minimap.test.ts` (4). Evidencia: `docs/evidence/P066/` (1280×900, 1920×1080, 2560×1440 y comparativa con el target). Pausa P065 verificada (overlay + reanudación). Este commit. |
+| Prompt | Title | Depends on | Size | Acceptance criterion |
+| --- | --- | --- | --- | --- |
+| P067-arbol | Árbol de habilidades visual según `docs/design/skill-tree-target.png` | P057-g1, P059-a/b/c | Mediano | El modal del Árbol de ADN dibuja nodos conectados por ramas (no una lista plana), muestra estado locked/available/owned, coste y prerrequisito en cada nodo, y respeta el target a 1280×900; test de view-model para el layout (posiciones y aristas) y clic real en ≥3 nodos. |
+| P067-fix | Limpieza de CSS muerto del HUD (`#topbar`, `#left-sidebar`, restos P001/P062) | P066, P066-fix | Chico | Se eliminan de `src/styles/main.css` las reglas sin nodo en el DOM; `grep` de cada selector eliminado no devuelve usos (pegado en el reporte); build y suite en verde; sin cambio visual (captura antes/después). |
 
-## 6.0 Milestones (release gates)
+### 6.2 M6 — MVP Dish 1
 
-| Milestone              | Criterio de salida                                             | Prompts incluidos | Estado |
-| ---------------------- | -------------------------------------------------------------- | ----------------- | ------ |
-| M0 — Base jugable      | `npm run dev` corre, mundo + facciones + comida + reproducción | P001–P029         | ✅     |
-| M1 — Render + UI       | Sprites, cámara, dossiers, DNA tree placeholder                | P030–P048         | ✅     |
-| M2 — Interacción       | Cartas, scouts, autosave, new game                             | P049–P056         | ✅     |
-| M3 — Economía + skills | Housing, logística, skill tree, cartas funcionales             | P057–P061         | 🚧     |
-| M4 — Borde del plato   | ICE + agar + vidrio visibles, culling de entidades             | P062–P063         | ✅     |
-| M5 — Menú + slots      | Main menu, slots de guardado                                   | P064              | ✅     |
-| M6-bis — GDD compliance| §16 Cards of Decision: 3 cartas / 60 s / retardo invisible       | P065              | ✅     |
-| M7 — HUD sci-fi        | HUD del plato con datos reales, responsive 1280–2560             | P066              | ✅     |
-| M6 — MVP Dish 1        | Dish 1 jugable de célula a colonia lunar                       | P001–P0NN         | 📋     |
+| Prompt | Title | Depends on | Size | Acceptance criterion |
+| --- | --- | --- | --- | --- |
+| P068 | Encuadre de cámara/zoom al arrancar (plato completo, sin vacío) | P040-b, P062-a | Chico | Al entrar a una partida el plato entero queda encuadrado y centrado a cualquier resolución de 1280×720 a 2560×1440, sin bandas vacías ni recorte; test de `fitCamera` (zoom y centro esperados) + comprobación con carga real. |
+| P069 | Condiciones de victoria/derrota (colonia lunar / mundo inhabitable) | P057, P063 | Grande | Existe un estado de partida terminal: victoria al alcanzar la era lunar con colonia estable, derrota si la biosfera colapsa; overlay con causa, año y opción de volver al menú; tests de la función pura de evaluación y verificación con partida real. |
+| P070 | Diario de era + paleta por era | P029, P066 | Mediano | Cada cambio de era escribe una entrada en el diario y aplica una paleta documentada en el GDD; tests de selección de paleta por índice de era y comprobación visual de las 2 primeras eras. |
+| P071 | Informe de progreso offline | P054, P064 | Mediano | Al cargar un slot con tiempo real transcurrido se muestra un resumen (años simulados, población, eventos) y la simulación avanzada es determinista para el mismo delta; test de la función pura de resumen + carga real de un slot antiguo. |
+| P072 | Legado mínimo (meta-progresión entre partidas) | P069 | Grande | Al terminar una partida se otorgan créditos de legado según el GDD §20 y se guardan en una clave de perfil separada del slot; tests de otorgamiento y de aislamiento del perfil; verificación con dos partidas consecutivas. |
+| P073 | Playtest end-to-end de Dish 1 + pasada de balance | P068–P072 | Mediano | Una partida completa de célula a colonia lunar es jugable sin bloqueos; los números quedan anotados en la tabla de balance del GDD §25; informe con duración, años por era y puntos de fricción. |
+| P074 | Sprite `house.png` + arte de estructuras pendiente | P030, P044 | Chico | Las casas usan sprite propio (no cuadrado de color) y el fallback a color sigue funcionando si el sprite no carga; sin cambios de simulación. |
+| P075 | Cierre de MVP: rollup de docs y versión | P073 | Chico | ROADMAP, GDD, CHANGELOG y README reflejan el MVP; `[Unreleased]` se promueve a una versión decidida por el humano; build + suite en verde. |
 
-### Sub-prompts for P058: Micro-Settlement Logistics (Ant-style)
+### 6.3 M7 — Polish
 
-- **P058-a:** Home reassignment to nearest mill. ✅ (committed)
-- **P058-b:** Hauler role (transport food from mill to capital). ✅ (committed)
-- **P058-c:** Capital deposit + visual feedback. ✅ (committed, `347291b`)
-- **P059-a:** House tiers (400/800/1500 RP, +5/+10/+20 pop). ✅ (committed, `cf862a7`)
+| Prompt | Title | Depends on | Size | Acceptance criterion |
+| --- | --- | --- | --- | --- |
+| P076 | Sprites post-MCP (terreno y criaturas restantes) | P074 | Mediano | Todo elemento dibujado tiene sprite o fallback documentado; sin regresiones de rendimiento frente a los targets del GDD §24.1. |
+| P077 | Marcadores en el minimapa (capital, molinos, exploradores) | P066 | Chico | El minimapa dibuja marcadores distinguibles por tipo y facción; test de la función pura de marcadores + comprobación visual. |
+| P078 | Log más rico (filtros, tipos, historial) | P066, P065 | Mediano | El log filtra por tipo (info/warn/evento) y conserva historial tras recargar; tests del filtro y verificación con eventos reales. |
+| P079 | Sonido (eventos, cartas, UI) | P065, P066 | Mediano | Los eventos principales tienen sonido, con volumen y mute persistentes; sin autoplay bloqueante. |
+| P080 | Pasada de accesibilidad | M6 completo | Mediano | Contraste AA en paneles del HUD, foco visible en todos los controles, navegación por teclado en modales; auditoría anotada en el reporte. |
 
-### Sub-prompts for P059: Tiered Skill Tree (Houses & Scouts)
+### 6.4 Deuda de tests (después de M6)
 
-- **P059-a:** House tiers (400/800/1500 RP, +5/+10/+20 pop). ✅ (committed, `cf862a7`)
-- **P059-b:** Scout tiers (300/600/1200 RP, 1/2/3 scouts, speed/vision). ✅ (committed, `12bcea5`)
-  - **P059-b1:** Scout FSM + Tier 1 (Chemotaxis Scanners, 300 RP). ✅ (committed, `4c7aa13`)
-  - **P059-b2:** Tier 2 (Pheromone Trailblazing, 600 RP, 1.5× speed/radius, pheromone trail). ✅ (committed, `12bcea5`)
-  - **P059-b3:** Tier 3 (Synaptic Mapping, 1200 RP, 3 scouts, 20% mill discount, optimal route). ✅ (committed, `796206f`)
-- **P059-c:** UI update for tiered skills. ✅ (committed, `4c7aa13`, `12bcea5`, `796206f`)
+Derivada de `docs/TESTING_AUDIT.md` §5. TD1–TD5 ya están cubiertos por P056.5a–e; se listan para conservar la numeración del audit. Los IDs `TDn` son una propuesta de esta versión y pueden renumerarse al abrir cada prompt.
+
+| Prompt | Title | Depends on | Size | Acceptance criterion |
+| --- | --- | --- | --- | --- |
+| TD1 | Save/load safety ✅ | — | Chico | Cubierto por P056.5a (`132feac`). |
+| TD2 | Scout mill founding extraction ✅ | — | Mediano | Cubierto por P056.5b (`e05f0ec`). |
+| TD3 | Economy basics ✅ | — | Chico | Cubierto por P056.5c (`692040b`). |
+| TD4 | Determinism and exact clamps ✅ | — | Chico | Cubierto por P056.5d (`c8910dc`). |
+| TD5 | Loop and economy integration ✅ | — | Mediano | Cubierto por P056.5e (`a3752f5`). |
+| TD6 | Wire the 20-tile founding check into `scoutFSM` | TD2 | Chico | `scoutFSM` usa la decisión extraída (no una copia inline); test de integración que falla si el umbral vuelve a divergir. |
+| TD7 | Pin the `step` error reporting contract | TD5 | Chico | Un `step` que lanza dispara `console.error('[step] uncaught exception:', err)`; test con spy. |
+| TD8 | Pure render/camera math + data tables | — | Mediano | `camera.ts` (`zoomAt`, `screenToWorld`), `data/skills.ts` y `data/tools.ts` tienen tests de forma, unicidad de ids y valores exactos. |
 
 ---
 
 ## 7. Ideas / Not Scheduled
 
 Ideas discussed but not scheduled. They are documented here so they do not get lost; they are not assigned a prompt number until someone picks them up.
+
+### 7.1 Pending from P066 (HUD)
+
+- **Camera/zoom framing at boot** — today the boot view does not frame the whole plate; the player starts on a partial view. Candidate for P068 (see §6.2) if the human promotes it.
+- **`house.png` sprite is missing** — houses render as colored squares; candidate for P074.
+- **Bespoke dock icons** — the six dock buttons use emoji; a custom icon set is an art decision (M7).
+- **Minimap markers** — capital/mill/scout positions are not drawn on the minimap; candidate for P077.
+- **Richer event log** — the log has timestamps and a warn kind, but no filters or persisted history; candidate for P078.
+- **Dead CSS cleanup** — `#topbar` and `#left-sidebar` rules survive in `src/styles/main.css` with no matching DOM nodes. Scheduled as **P067-fix** (§6.1).
+
+### 7.2 Product ideas
 
 - **Black Market Contraband (Meta-progression / Prestige)**
   - **Value of the Plate:** Each active Petri dish computes a market value (maturity index) based on faction tech progress, eras reached, and total birth history.
@@ -307,6 +378,9 @@ Ideas discussed but not scheduled. They are documented here so they do not get l
 - **Seasonality + era palette** — Instead of a day/night cycle, seasons within each era (spring/summer/autumn/winter) with food/breeding/migration effects, combined with an era-driven palette (prehistoric clear sky, industrial smog, atomic sunset). _Status: post-MVP._
 - **Scientist prestige / Legacy** — Meta-progression between runs, as described in the GDD. _Status: post-MVP._
 - **Multiple dishes in parallel** — Per GDD §7, 6 dishes total. Dish 2 (Moon) is post-MVP. _Status: frozen until Dish 1 ships (section 8)._
+
+### 7.3 Known debts and latent bugs
+
 - Latent bug: `drainStoredFood` can push `storedFood` negative with large `dt` (linear formula, no clamp). Documented in T3 test.
 - Mojibake: `CARDS` definitions in `src/cards/definitions.ts` have UTF-8 encoding bugs (`Ã³`, `Ã­`). Cosmetic, post-MVP.
 - drawCard/drawThree/resetDeck ARE used in main.ts (card modal, ~line 924). The "no consumers" note from P056.5c was incorrect.
@@ -333,7 +407,7 @@ The same freeze applies to scope items explicitly excluded from the whole roadma
 
 Any change to this rule requires an **explicit decision documented in docs/OPEN_QUESTIONS.md**, plus an update to docs/GDD.md §7.3 and to this section in the same commit. Scope creep discovered during a prompt is logged, not absorbed.
 
-> **Grid caveat:** The current MVP grid is 200×200 (P040-c enlarged it from 100×100). The design ambition in docs/GDD.md §10.1 is 500–1000. Scaling past 200×200 toward that target is a future prompt, not a near-term task. The 1500-creature cap at Z3 (docs/GDD.md §24.1) still applies; the larger grid makes viewport culling more important.
+> **Grid caveat:** The current MVP grid is 500×500 at the Small preset (P040-c enlarged it from 100×100; the P063 dish mask owns the plate radius). The design ambition in docs/GDD.md §10.1 is 500–1000. Scaling past the current preset toward that target is a future prompt, not a near-term task. The 1500-creature cap at Z3 (docs/GDD.md §24.1) still applies; the larger grid makes viewport culling more important.
 
 ---
 
@@ -344,16 +418,21 @@ flowchart LR
     A["Foundation<br/>P001-P004"] --> B["Sim core<br/>P005-P029"]
     B --> C["Render + UI<br/>P030-P048"]
     C --> D["Interaction<br/>P049-P054"]
-    D --> E["Organization<br/>P055-a/b/c"]
-    E --> F["New game + housing<br/>P056-P057"]
-    F --> G["Economy + skills<br/>P058-P060"]
-    G --> H["Polish + menu<br/>P061-P064"]
+    D --> E["Organization<br/>P055"]
+    E --> F["New game + housing<br/>P056-P058"]
+    F --> G["Economy + skills<br/>P059-P061"]
+    G --> H["Petri dish + menu + HUD<br/>P062-P066"]
+    H --> I["M6-bis UI compliance<br/>P067-arbol / P067-fix"]
+    I --> J["M6 MVP Dish 1<br/>P068-P075"]
+    J --> K["M7 Polish<br/>P076-P080"]
+    J -.-> L["Deuda de tests<br/>TD6-TD8"]
 ```
 
 Notes:
 
-- Foundation → Sim core → Render + UI → Interaction (P001–P054) is the completed spine; everything from P055 onward is planned (📋).
-- Arrows show the primary dependency flow. Blocks after Organization are ordered by priority; some prompts inside a block are independent of each other.
+- Foundation → Sim core → Render + UI → Interaction (P001–P054) is the completed spine; P055–P066 are also complete.
+- Arrows show the primary dependency flow. The dashed arrow means the test-debt prompts can start as soon as M6 lands, in parallel with M7.
+- M6-bis (UI compliance) is deliberately *before* M6: the skill tree and the dead CSS are small and unblock a legible MVP review.
 
 ---
 
@@ -361,6 +440,7 @@ Notes:
 
 | Version | Date       | Summary                                                                                                                                                                                                                                                                            |
 | ------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.4.0   | 2026-12-07 | Process alignment with the project rules: TDD mandatory, atomic commits, Conventional Commits, `master` ← `dev` ← `feat/P0NN-*`, human-approved PRs. Completed work extended to P066 (incl. P064-fix, P066-fix, P056.5a–f, P059–P063). Next work reordered by milestone (M6-bis, M6, M7, test debt) with dependencies and acceptance criteria. P066 pending items moved to Ideas. Mermaid graph redrawn. |
 | 0.3.0   | 2026-10-22 | Prompts P001–P054 marked completed. Renumbered and realigned P055–P064 to match the actual naming used in the project. Ideas section added. Mermaid graph redrawn.                                                                                                                 |
 | 0.2.0   | 2026-10-08 | Restructure from phase-based to prompt-based. Completed work (P001–P040-c) documented in section 5, grouped by block. Next work (P041–P056) and ideas sections added. Mermaid graph replaced with block diagram. Frozen scope rule preserved (section 8). Version bumped to 0.2.0. |
 | 0.1.1   | 2026-10-03 | Phase 0 status corrected to reflect pending ARCHITECTURE.md.                                                                                                                                                                                                                       |
