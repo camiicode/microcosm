@@ -136,6 +136,86 @@ export function isTileVisibleInDish(
   return dx * dx + dy * dy <= r2;
 }
 
+/** World-space AABB of what the camera can currently see. */
+export interface WorldAABB {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+}
+
+/**
+ * Viewport rectangle in WORLD pixels, derived from the camera transform that
+ * renderWorld applies (`translate(-x*zoom)` then `scale(zoom)`): a world point
+ * w lands on screen at (w - camera.x) * zoom, so the visible world range is
+ * [camera.x, camera.x + viewW / zoom] (P063-g).
+ *
+ * Pure: no DOM reads. `canvas` is only a fallback for a camera whose viewport
+ * has not been set yet (first frame / off-screen canvas), and a degenerate
+ * viewport collapses the box to a point instead of throwing.
+ */
+export function getViewportWorldAABB(
+  camera: { x: number; y: number; zoom: number; viewW: number; viewH: number },
+  canvas: { width: number; height: number },
+): WorldAABB {
+  const viewW = camera.viewW > 0 ? camera.viewW : canvas.width;
+  const viewH = camera.viewH > 0 ? camera.viewH : canvas.height;
+  // Guard against a zero/negative zoom: dividing by it would give Infinity and
+  // every entity would be "visible", defeating the cull. 1 is the identity.
+  const zoom = camera.zoom > 0 ? camera.zoom : 1;
+  return {
+    minX: camera.x,
+    minY: camera.y,
+    maxX: camera.x + viewW / zoom,
+    maxY: camera.y + viewH / zoom,
+  };
+}
+
+/**
+ * True when a square of half-extent `half` centred on (px, py) - both in WORLD
+ * pixels - touches the viewport AABB. Touching counts as visible (`>=`/`<=`),
+ * so a sprite that is exactly half off-screen is still drawn and nothing pops
+ * at the edges (D3).
+ */
+export function entityVisible(
+  px: number,
+  py: number,
+  half: number,
+  aabb: WorldAABB,
+): boolean {
+  return (
+    px + half >= aabb.minX &&
+    px - half <= aabb.maxX &&
+    py + half >= aabb.minY &&
+    py - half <= aabb.maxY
+  );
+}
+
+/** Largest world-space half-extent each dynamic draw loop can paint, so the
+ *  cull never clips a partially visible mark (P063-g D3).
+ *  - creature: 8x8 sprite drawn at (px-3, py-3) plus the 4x3 carried-food
+ *    marker 7 px above the centre -> 8 covers both.
+ *  - scout: filled circle of radius 3.
+ *  - settlement: by kind, matching the fillRect/drawImage extents below
+ *    (capital ±8, mill ±10, house 0..+10, outpost ±4 plus a 3 px halo). */
+export const ENTITY_HALF_PX = 8;
+export const SCOUT_HALF_PX = 3;
+export const SETTLEMENT_HALF_PX = {
+  capital: 8,
+  mill: 10,
+  house: 10,
+  outpost: 6,
+} as const;
+
+/** Feature flag for the dynamic-loop viewport cull. Exported so the opt-in
+ *  renderPerf benchmark can time the culled and unculled paths in one process
+ *  (D1). Game code never flips it. */
+export let viewportCulling = true;
+
+export function setViewportCulling(on: boolean): void {
+  viewportCulling = on;
+}
+
 let terrainCache: HTMLCanvasElement | null = null;
 let terrainCacheCtx: CanvasRenderingContext2D | null = null;
 let terrainDirty = true;
@@ -304,6 +384,11 @@ export function renderWorld(
   ctx.translate(-camera.x * camera.zoom, -camera.y * camera.zoom);
   ctx.scale(camera.zoom, camera.zoom);
 
+  // Viewport AABB in world pixels (P063-g). Computed once per frame from the
+  // camera transform and applied to every dynamic draw loop below; the LOD
+  // branch is untouched and still runs after the cull sizes are chosen.
+  const viewportAABB = getViewportWorldAABB(camera, target.canvas);
+
   // Petri dish geometry, in world coordinates (so it moves with the camera).
   const dishCx = (state.world.W * TILE_SIZE) / 2;
   const dishCy = (state.world.H * TILE_SIZE) / 2;
@@ -442,7 +527,7 @@ export function renderWorld(
 
   const lod = computeLodLevel(camera.zoom);
   if (lod === "tactical") {
-    renderWorldTactical(state, ctx, camera, activeScouts);
+    renderWorldTactical(state, ctx, camera, activeScouts, viewportAABB);
     ctx.restore();
     return;
   }
@@ -467,6 +552,9 @@ export function renderWorld(
       radiusTiles = HOME_RANGE * 0.25; // ~3.75 for mills
     }
     const r = radiusTiles * 6;
+    // Culled by the ring radius, not the settlement sprite: a ring whose
+    // centre is off-screen can still have a visible arc.
+    if (viewportCulling && !entityVisible(cx, cy, r, viewportAABB)) continue;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.stroke();
@@ -474,10 +562,14 @@ export function renderWorld(
 
   // Entities.
   for (const e of state.entities) {
-    const faction = factionsById(e.faction, state.factions);
-    if (!faction) continue;
     const px = e.x * 6;
     const py = e.y * 6;
+    // Visibility first: it is the cheapest test in the loop, and it skips the
+    // per-entity faction lookup below for everything off-screen (P063-g).
+    if (viewportCulling && !entityVisible(px, py, ENTITY_HALF_PX, viewportAABB))
+      continue;
+    const faction = factionsById(e.faction, state.factions);
+    if (!faction) continue;
     if (spriteReady(sprites.villager)) {
       ctx.drawImage(sprites.villager, px - 3, py - 3, 8, 8);
     } else {
@@ -509,6 +601,8 @@ export function renderWorld(
   for (const scout of activeScouts) {
     const px = scout.x * TILE_SIZE;
     const py = scout.y * TILE_SIZE;
+    if (viewportCulling && !entityVisible(px, py, SCOUT_HALF_PX, viewportAABB))
+      continue;
     ctx.beginPath();
     ctx.arc(px, py, 3, 0, Math.PI * 2);
     ctx.fill();
@@ -525,6 +619,9 @@ export function renderWorld(
     if (hasSettlement) continue;
     const px = f.homeX * TILE_SIZE - 6;
     const py = f.homeY * TILE_SIZE - 6;
+    // 12x12 pad plus its 2 px border -> half-extent 7, rounded up to 8.
+    if (viewportCulling && !entityVisible(px + 6, py + 6, 8, viewportAABB))
+      continue;
     ctx.fillStyle = "#d97a2b";
     ctx.fillRect(px, py, 12, 12);
     ctx.strokeStyle = "#000";
@@ -537,6 +634,9 @@ export function renderWorld(
   // the colored square. Dark halo is only on the fallback square.
   const TILE = TILE_SIZE;
   for (const s of state.settlements) {
+    const half = SETTLEMENT_HALF_PX[s.kind];
+    if (viewportCulling && !entityVisible(s.x * TILE, s.y * TILE, half, viewportAABB))
+      continue;
     const faction = factionsById(s.faction, state.factions);
     if (!faction) continue;
     if (s.kind === "capital") {
@@ -616,26 +716,30 @@ function renderWorldTactical(
   ctx: CanvasRenderingContext2D,
   camera: Camera,
   activeScouts: readonly Scout[],
+  viewportAABB: WorldAABB,
 ): void {
   const inv = 4 / camera.zoom;
 
   // Settlements: 2×2 screen-px squares.
   for (const s of state.settlements) {
-    const faction = factionsById(s.faction, state.factions);
-    if (!faction) continue;
     const px = s.x * TILE_SIZE;
     const py = s.y * TILE_SIZE;
     const half = inv;
+    if (viewportCulling && !entityVisible(px, py, half, viewportAABB)) continue;
+    const faction = factionsById(s.faction, state.factions);
+    if (!faction) continue;
     ctx.fillStyle = faction.color;
     ctx.fillRect(px - half, py - half, 2 * inv, 2 * inv);
   }
 
   // Entities: 1×1 screen-px dots.
   for (const e of state.entities) {
-    const faction = factionsById(e.faction, state.factions);
-    if (!faction) continue;
     const px = e.x * TILE_SIZE;
     const py = e.y * TILE_SIZE;
+    if (viewportCulling && !entityVisible(px, py, inv / 2, viewportAABB))
+      continue;
+    const faction = factionsById(e.faction, state.factions);
+    if (!faction) continue;
     ctx.fillStyle = faction.color;
     ctx.fillRect(px - inv / 2, py - inv / 2, inv, inv);
   }
@@ -645,6 +749,8 @@ function renderWorldTactical(
   for (const scout of activeScouts) {
     const px = scout.x * TILE_SIZE;
     const py = scout.y * TILE_SIZE;
+    if (viewportCulling && !entityVisible(px, py, inv / 2, viewportAABB))
+      continue;
     ctx.fillRect(px - inv / 2, py - inv / 2, inv, inv);
   }
 }
