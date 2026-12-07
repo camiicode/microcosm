@@ -19,6 +19,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/en/1.1.0/), 
 - Plate name prompt (1–32 characters) for new games and a «Cargar『Nombre』?» confirmation in load mode — P064.
 - Legacy `microcosm_v1` save migrates to slot 0 as «Placa 1» and becomes the active slot — P064.
 - In-game pause bar: «Guardar» (writes the active slot) and «Salir al menú» (autosave + unmount) — P064.
+- Deck of Decisions: the dealer draws 3 of 30 world-event cards every 15 real minutes, the player keeps one within a 60 s bar (random auto-pick with flash, 200 ms shake and an AUTO badge on timeout), and the kept card fires as a world event after an invisible uniform delay in [0, 15] minutes — P065.
+- 30 world-event cards (10 positive / 20 negative) that change terrain, tile food, creatures, factions or settlements through `WorldEffect`; a chosen card leaves the run deck for good — P065.
+- Full-screen pause overlay with a large pause glyph and a Scientist-voice line; pausing freezes the simulation, the draw cadence, the choice window and every pending event — P065.
+- `src/cards/scheduler.ts` (pure draw/event clock) and `src/ui/modals/card-draw.ts` (3-card overlay) with their tests — P065.
 
 ### Changed
 - ICE mask now samples tile centers, not corners (`generator.petri.test.ts` assertions updated; D3 contract change) — P063-b3b4c.
@@ -26,6 +30,9 @@ The format is based on Keep a Changelog (https://keepachangelog.com/en/1.1.0/), 
 - Saves are stored per slot; the tile grid inside a slot is run-length encoded (13.7 MB → 172 KB at the Small preset), because five raw payloads do not fit the browser quota. The logical `SaveFile` shape is unchanged — P064.
 - The sidebar «Nueva partida» now saves and returns to the main menu instead of clearing the save — P064.
 - Added `jsdom` as a dev dependency for the menu flow tests; `vitest` still runs in the Node environment for every other suite — P064.
+- GDD §16 rewritten (document version 0.1.5): 3-card draw, 60 s choice, invisible 0–15 min delay, 15-min cadence, 30-card one-shot deck, world events instead of per-card options — P065.
+- The P051/P061 card model (3 options per card, `drawThree`/`markDrawn`/`resolveCardChoice`) is no longer wired into the game; its files and tests stay — P065.
+- The deck state (shuffled remainder) and the pending events are persisted in `SaveRuntime.cards`; the tile RLE and the save payload shape are unchanged — P065.
 
 ## [0.0.1] - 2026-10-03
 

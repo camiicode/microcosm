@@ -10,8 +10,8 @@
 | **Working tagline** | Every universe starts in a dish. |
 | **Genre** | God-game / emergent simulation with a roguelite campaign structure and idle-friendly pacing |
 | **Platform** | Browser (HTML5), published on itch.io as an embedded game |
-| **Document version** | 0.1.4 |
-| **Document date** | 2026-10-03 |
+| **Document version** | 0.1.5 |
+| **Document date** | 2026-12-07 |
 | **Author** | The Microcosm team (lead: the author) |
 | **Status** | First canonical draft. Sections marked "TBD — open question" remain unresolved. |
 | **Audience for this document** | The author, human contributors, and AI agents who will touch the codebase. Read this before writing any code. |
@@ -20,6 +20,7 @@
 
 | Version | Date | Summary |
 | --- | --- | --- |
+| 0.1.5 | 2026-12-07 | §16 rewritten: 3-card draw, 60 s choice, invisible 0–15 min event delay, 15-min cadence, 30-card one-shot deck (10 positive / 20 negative), world events instead of per-card options. |
 | 0.1.4 | 2026-10-03 | TBD added for anonymous creature history save policy. |
 | 0.1.3 | 2026-10-03 | Third audit pass: changelog order fixed, Medieval/Renaissance tech columns aligned with triggers. |
 | 0.1.2 | 2026-10-03 | Second audit pass: Medieval/Renaissance era dates corrected, trigger summaries aligned with era table, card distribution note version fixed, OPEN_QUESTIONS language rule clarified. |
@@ -569,443 +570,108 @@ Rain and player tools can instantly add food (e.g., +5 per tile within radius). 
 
 ## 16. Cards of Decision
 
-Cards are the primary **non-idle** interaction. They are the player's authored narrative moments.
+Cards are the primary **non-idle** interaction. They are the plate's authored
+narrative moments, but the player does not author them: **the dealer imposes
+three cards and the player keeps the one that hurts least.** Every card is a
+world event — terrain, food, creatures, factions or settlements change — not a
+faction-point bonus. This section is the source of truth for the mechanic and
+was rewritten in document version 0.1.5 (implementation: P065).
 
-### 16.1 Card Structure
-
-Each card has:
+### 16.1 Card structure
 
 | Field | Description |
 | --- | --- |
-| **Title** | Flavor title |
-| **Body text** | 2–4 sentences, in the Scientist's voice |
-| **3 options** | Each with: immediate consequence (visible), long-term consequence (hidden, revealed over time), cost (RP, resource, or population) |
-| **Tags** | era, type, rarity |
-| **Type** | natural, social, political, scientific, divine, player |
-| **Rarity** | common, uncommon, rare, legendary |
+| **id** | Stable identifier (`p01`–`p10`, `n01`–`n20`). Contract: never renamed. |
+| **title** | Short flavour title. |
+| **body** | One or two sentences in the Scientist's voice (GDD §5.2). |
+| **polarity** | `positive` (the world improves) or `negative` (the world is damaged). |
+| **effect** | One concrete `WorldEffect` (or a `composite` of them) resolved on the world. |
 
-### 16.2 Draw Rules
+A card has **no options**. The old 3-options-per-card model (immediate /
+long-term / cost) is retired; the choice is between cards, not inside them.
+
+### 16.2 The draw
 
 | Rule | Value |
 | --- | --- |
-| Periodic draw | Every N simulation years (N decreases with era — see table below) |
-| Event draws | On key events: faction extinction, first contact, era change |
-| Hard cap | Never more often than once every **30 real seconds** |
-| Offline behavior | Cards that become due during offline are **held** and presented in a queue on return (never auto-resolved) |
+| Draw size | **3 cards**, offered side by side. |
+| Cadence | Every **15 real minutes**, counted from the moment of the previous choice. |
+| Draw button | **None.** The dealer draws; the player cannot ask for cards. |
+| First draw | Immediately at the start of a run (t = 0). |
+| Offline | The clock does not advance while the game is closed; the draw resumes on return. |
 
-**Card frequency by era — canonical values (Normal mode):**
+### 16.3 The choice
 
-| Era | N (sim years) |
+| Rule | Value |
 | --- | --- |
-| Prehistory | 60 |
-| Neolithic | 50 |
-| Antiquity | 40 |
-| Classical | 35 |
-| Medieval | 30 |
-| Renaissance | 25 |
-| Industrial | 20 |
-| Modern | 15 |
-| Atomic | 12 |
-| Space | 10 |
+| Window | **60 real seconds** to read the three cards and keep one. |
+| Indicator | A draining bar, not a numeric clock. |
+| Timeout | One card is **auto-picked at random**, with a flash, a 200 ms shake and an **AUTO** badge on the chosen card. |
+| Single-card draw | When only one card is left in the deck, it is a confirmation, not a choice: the card shows its event and a single «Entendido» button. |
 
-These values are canonical for Normal mode. Other difficulty modes apply a multiplier to these values — see section 21.
+### 16.4 The invisible consequence
 
-### 16.3 Deck Management
+| Rule | Value |
+| --- | --- |
+| Delay | The chosen card is assigned a uniform random delay in **[0, 15] minutes** of real time. |
+| Visibility | The countdown is **never shown**. The player learns of the event when it fires. |
+| Firing | At its fire time the card's `WorldEffect` is applied to the plate and summarised in the event log. |
+| Overlap | The 15-minute cadence restarts at the moment of choice, so a second draw can arrive before the first event has fired. **Multiple pending events are allowed.** |
 
-- **Draw mechanism:** A weighted draw from the **era-filtered, type-filtered** deck. Cards tagged for eras the world has passed remain eligible at reduced weight (they can still be relevant).
-- **Repeat policy:** A card that has been resolved in the current run is **removed from the deck for that run** (one-shot per run), preventing repetition fatigue. Certain **persistent-state cards** (e.g., ongoing dilemmas) may re-fire if their trigger conditions recur — **TBD — open question:** which cards are one-shot vs. re-triggerable, and whether that is a card-level `repeatable` flag. Tradeoff: repeatable cards feel alive but risk nagging; one-shot cards feel authored but static.
-- **Discard:** The player may **discard** a drawn card at a small RP cost (discard fee) rather than resolving it. **TBD — open question:** exact discard cost; too cheap and the player curates away all challenge, too expensive and cards feel forced.
-- **Hand size:** Only **one card is presented at a time** (an overlay, section 22). Additional due cards queue behind it. This avoids overwhelming the player and enforces the 30-second real-time cap naturally.
+### 16.5 Deck management
 
-### 16.4 Card Examples
+- **30 cards**, shuffled once per run with the world seed.
+- A card that is kept is **removed from the deck for the rest of the run** (one-shot). The two cards it was offered with stay in.
+- The deck is **never reshuffled**. When it is exhausted, the dealer stops drawing; there is no artificial refill.
+- Composition: **10 positive / 20 negative**, so the recurring question is not "which reward?" but "which damage can I afford?".
+- The shuffled remainder, the pending events and the next draw time are **persisted with the run** and survive a reload.
 
-Below are **32 fully-written cards**. Each has 3 options with immediate and long-term consequences and costs. At least 5 are positive (marked **positive**).
+### 16.6 Paused state
 
----
+The pause overlay is a full-screen pause glyph with one contemplative line in
+the Scientist's voice. While paused **everything stops together**: the
+simulation, the 15-minute draw cadence, the 60 s choice window and every
+invisible event timer. Nothing is consumed, nothing drifts, nothing fires late.
 
-#### Card 1 — Prehistory — "The First Spark" (type: natural, rarity: common) — POSITIVE
+### 16.7 The 30 cards
 
-**Body:** "Lightning has struck the eastern thicket, and the fire did not go out. They are gathered at a distance, afraid and fascinated. A few have picked up burning branches."
+Terrain effects use the seven terrain types the engine actually has; the
+document's older vocabulary (Wasteland, Swamp, Plain, Desert, River, Coast) maps
+onto them: Wasteland / Swamp / Desert / Coast → **SAND**, Plain → **GRASS**,
+River → **WATER**.
 
-| Option | Immediate consequence | Long-term consequence | Cost |
+| id | Polarity | Title | Effect |
 | --- | --- | --- | --- |
-| **Let them take the fire** | 3 nearest creatures gain +10 confidence; food from cooked meat +20% | Enables Prehistory era trigger (fire); faster hunger recovery | 0 RP |
-| **Snuff it out** | Fire removed; no immediate change | No fire-based era progress; slower Prehistory trigger | 5 RP |
-| **Guide the fire to them** | Fire controlled at settlement edge; +1 morale to faction | Faster adoption but slight fear penalty this generation | 15 RP |
-
----
-
-#### Card 2 — Prehistory — "A Wounded Animal" (type: natural, rarity: common) — POSITIVE
-
-**Body:** "A great elk lies broken in the ravine, its leg snapped in the fall. It will be dead by evening. The pack has noticed."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Let them feed** | +80 food to nearest faction; +4 creatures gain strength | Boosts early population growth | 0 RP |
-| **Drive them off, let it die** | No food gain; the elk's carcass enriches 5 tiles over time | Slight mineral/soil boost; no immediate food | 0 RP |
-| **Hunt it together** | Faction cooperation event; +10 relations between two factions if both present | Establishes a shared-hunt tradition (bonus to later trade) | 10 RP |
-
----
-
-#### Card 3 — Prehistory — "Strange Mushrooms" (type: natural, rarity: common)
-
-**Body:** "They are eating the pale mushrooms that grow in the shade. Some of them are not getting up."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Stop them** | Remove the mushrooms from 9 tiles; −3 creatures affected cured | None | 5 RP |
-| **Let nature take its course** | 2–5 creatures die over the next ticks | Survivor faction gains mild poison resistance (future plague bonus) | 0 RP |
-| **Investigate the mushrooms** | −2 creatures die; +15 knowledge to the investigating faction | Unlocks a future medicine research node earlier | 20 RP |
-
----
-
-#### Card 4 — Prehistory — "The Rift" (type: natural, rarity: uncommon)
-
-**Body:** "The ground along the river has split. Water pours into the crack. The old crossing is gone."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Let the river change course** | Floods 20 tiles; kills 1–4 creatures; creates fertile floodplain | Long-term agricultural bonus in the floodplain | 0 RP |
-| **Divert the flood** | Saves 20 tiles; costs RP | −15 food across the region this season | 25 RP |
-| **Harvest the exposed earth** | +30 materials to nearest faction | Soil left exposed; higher erosion risk later | 10 RP |
-
----
-
-#### Card 5 — Neolithic — "The Gift of Grain" (type: social, rarity: uncommon) — POSITIVE
-
-**Body:** "One of them has saved seed from the harvest and planted it where the ground was cleared. Rows. They have made rows."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Encourage the practice** | +40 food to faction; agriculture era trigger accelerated | Enables Neolithic era trigger (agriculture) | 15 RP |
-| **Ignore it** | No change | Agriculture develops on its own, but slower | 0 RP |
-| **Centralize the granary** | +60 food stored; faction gains +1 government stability | Slight social stratification (future class tension card unlocked) | 30 RP |
-
----
-
-#### Card 6 — Neolithic — "The First Wall" (type: social, rarity: common)
-
-**Body:** "Stones are being stacked at the village edge. Not for a house — for a boundary. Someone out there has made them afraid."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Help them build** | Settlement defensiveness +25; +10 materials spent | Border tensions with neighbor rise slightly | 10 RP |
-| **Discourage it** | Morale −5 this generation | Walls delayed; diplomacy more likely | 0 RP |
-| **Raise a threat to justify it** | Fabricated threat event; morale +15 | Relations with named neighbor −20 (may seed a war) | 40 RP |
-
----
-
-#### Card 7 — Neolithic — "Drought" (type: natural, rarity: uncommon)
-
-**Body:** "No rain in forty days. The river is a suggestion. The grain is turning to dust in the field."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Do nothing** | −60 food region-wide; 3–8 creatures may starve | Weakest settlements collapse; survivors migrate | 0 RP |
-| **Seed clouds** | Ends drought in 10 tiles; costs RP | None (repeatable cost if drought recurs) | 45 RP |
-| **Open the granary** | Prevents starvation; −40 stored food | Faction morale +10; leader remembered positively | 0 RP (resource cost) |
-
----
-
-#### Card 8 — Antiquity — "The Merchant's Offer" (type: political, rarity: common)
-
-**Body:** "A stranger arrives with dyed cloth and a desire for salt. He says his people have a word for the exchange that does not mean theft."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Permit the trade route** | +30 gold to both factions; relations +15 | Establishes a lasting trade relation (recurring gold) | 0 RP |
-| **Confiscate his goods** | +40 gold immediate; relations −30 | Trade route never forms; possible future embargo | 0 RP |
-| **Teach them to sail to his people** | +20 knowledge; enables sailing era progress | First-contact card guaranteed later | 25 RP |
-
----
-
-#### Card 9 — Antiquity — "The Scribe's Rebellion" (type: political, rarity: rare)
-
-**Body:** "The scribe has written down what the chief actually said, not what the chief meant to be remembered. The tablets are being read aloud."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Protect the scribe** | Faction corruption −15; knowledge +20 | Writing era progress +; may trigger a reform movement | 20 RP |
-| **Side with the chief** | Stability +10 short-term | Knowledge −10; future unrest probability +25% | 0 RP |
-| **Destroy the tablets** | Immediate stability +15 | Knowledge −25; faction becomes oral-tradition (slower tech) | 0 RP |
-
----
-
-#### Card 10 — Antiquity — "A Child Prodigy" (type: scientific, rarity: rare) — POSITIVE
-
-**Body:** "The child counts stars better than the elders count goats. She asks why the moon does not fall."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Educate her** | +30 knowledge to faction; individual becomes a named notable | She accelerates Antiquity → Classical science trigger | 35 RP |
-| **Put her to work** | +20 materials this season | Knowledge opportunity lost; she is forgotten | 0 RP |
-| **Send her to a rival faction** | Your faction −10 knowledge; rival +30 | Rival becomes a science leader (harder to compete) | 15 RP |
-
----
-
-#### Card 11 — Classical — "The Siege" (type: political, rarity: uncommon)
-
-**Body:** "The walled town holds the only ford for a hundred miles. Its garrison looks thin. The army waits for your word."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Order the assault** | 5–15 casualties on both sides; town captured if successful | Aggressor relations −25 with all neighbors; military tradition + | 50 RP |
-| **Negotiate passage** | Relations +10; no casualties | Town remains neutral buffer (future diplomacy asset) | 20 RP |
-| **Withdraw** | Morale −10; no losses | Army tradition −; some desertion possible | 0 RP |
-
----
-
-#### Card 12 — Classical — "The Philosopher's Dilemma" (type: social, rarity: uncommon)
-
-**Body:** "A thinker claims the gods are not responsible for the harvest — the farmers are. The priesthood would like her stopped."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Protect her** | Knowledge +20; religious faction morale −10 | Seeds the Renaissance science trigger centuries early | 30 RP |
-| **Remain silent** | No change | The idea persists underground (+5 knowledge over time) | 0 RP |
-| **Side with the priesthood** | Religious morale +15; knowledge −10 | Philosophy suppressed; Classical era progress slows | 0 RP |
-
----
-
-#### Card 13 — Classical — "Plague in the Ports" (type: natural, rarity: rare)
-
-**Body:** "Ships bring grain and something else. The docks are quiet in a way docks are never quiet."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Quarantine the ports** | Trade −40% for 50 years; disease contained to 10 tiles | Faction survives intact; slow economic recovery | 60 RP |
-| **Let trade continue** | No trade loss; disease spreads to 40 tiles | 10–30% population loss; survivors gain resistance | 0 RP |
-| **Attempt a cure** | Costs RP; 50% chance to halt spread, 50% chance it worsens | Success unlocks medicine research node; failure is catastrophic | 75 RP |
-
----
-
-#### Card 14 — Medieval — "The Heretic" (type: social, rarity: uncommon)
-
-**Body:** "A preacher says the river god is a metaphor. The temple has prepared a fire, and the crowd has come to watch."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Save the preacher** | Religious faction morale −15; knowledge +15 | Reform movement begins (slow, positive knowledge drift) | 25 RP |
-| **Let it happen** | Religious morale +10 | Fear-based stability; future unrest +20% | 0 RP |
-| **Turn the crowd** | Stability +5; preacher exiled | Exile may found a rival faction elsewhere (splinter event) | 15 RP |
-
----
-
-#### Card 15 — Medieval — "The Black Harvest" (type: natural, rarity: uncommon)
-
-**Body:** "The grain came in black this year. What is left will not last the winter, and they know it."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Ration strictly** | Slow starvation (−20% pop over 100 years); no collapse | Faction survives with discipline tradition | 0 RP |
-| **Import grain** | −40 gold; population saved | Trade dependence; neighbor gains leverage | 40 RP |
-| **Let it run its course** | −30% population; weakest settlements die | Survivors hardier; medical knowledge +10 from observation | 0 RP |
-
----
-
-#### Card 16 — Medieval — "The Inventor's Guild" (type: scientific, rarity: uncommon) — POSITIVE
-
-**Body:** "They have formed a guild not of merchants but of makers. They argue about gears the way priests argue about gods."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Fund the guild** | +40 knowledge; +1 invention this era | Accelerates Medieval → Renaissance science trigger | 50 RP |
-| **Ignore them** | No change | They develop slowly on their own | 0 RP |
-| **Co-opt them for war** | +15 military tech | Guild becomes militarized; peaceful inventions delayed | 30 RP |
-
----
-
-#### Card 17 — Renaissance — "The Heretical Telescope" (type: scientific, rarity: rare) — POSITIVE
-
-**Body:** "The lens-grinder has turned a tube on the night sky and reports that the heavens are not perfect spheres. He would like me to tell him he is wrong."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Confirm his findings** | +50 knowledge; religious morale −10 | Strong acceleration of Renaissance science trigger | 40 RP |
-| **Suppress it** | Religious stability +10 | Science trigger delayed 100+ years | 0 RP |
-| **Publish under a pseudonym** | +30 knowledge; no morale loss | Gentler path; slower than full publication | 20 RP |
-
----
-
-#### Card 18 — Renaissance — "The Patron's Commission" (type: social, rarity: uncommon) — POSITIVE
-
-**Body:** "A wealthy citizen wishes to fund a great work — a dome, a statue, a theater. She asks only that her name outlast the mortar."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Approve the commission** | +30 culture/knowledge; +20 gold spent | City becomes a cultural capital (recurring knowledge bonus) | 30 RP |
-| **Redirect funds to ships** | +2 naval tech; culture unchanged | Exploration bonuses; cultural renaissance delayed | 25 RP |
-| **Decline politely** | No change | Patron may fund a rival city instead | 0 RP |
-
----
-
-#### Card 19 — Renaissance — "The Cartographer's Gamble" (type: player, rarity: uncommon)
-
-**Body:** "The map ends at the edge of the known sea. The cartographer insists there is more, and she is willing to sail to prove it."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Fund the voyage** | −30 gold; 50% find new lands (resource bonus), 50% lose the ship | Discovery accelerates sailing/commerce; failure is a morale event | 35 RP |
-| **Refuse funding** | No change | Map remains incomplete; slower exploration | 0 RP |
-| **Send a state expedition** | +20 knowledge guaranteed; higher cost | Consistent discovery; state control of knowledge | 55 RP |
-
----
-
-#### Card 20 — Industrial — "The Factory's Hunger" (type: political, rarity: uncommon)
-
-**Body:** "The new works eat coal and children alike. The foreman says the hours are necessary. The children say nothing; they are asleep on their feet."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Regulate the hours** | Production −15%; morale +10 | Stable workforce; slower Industrial growth but fewer unrest events | 40 RP |
-| **Permit full exploitation** | Production +25%; morale −15 | Fast growth; high chance of a later labor uprising card | 0 RP |
-| **Automate instead** | −50 gold; production neutral | Technology +10; unemployment unrest event queued | 60 RP |
-
----
-
-#### Card 21 — Industrial — "The Smog" (type: natural, rarity: common)
-
-**Body:** "The city has a second sky now, low and gray. The birds have stopped coming through it."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Do nothing** | Production +5%; 10 tiles become Wasteland over 100 years | Runaway pollution risk (defeat condition contributor) | 0 RP |
-| **Enforce scrubbers** | Production −10%; pollution halted | Long-term health bonus; slower industrial lead | 45 RP |
-| **Relocate the industry** | −30 gold; pollution moves to rural tiles | Farmland lost; urban health restored | 35 RP |
-
----
-
-#### Card 22 — Industrial — "The Railroad" (type: scientific, rarity: uncommon) — POSITIVE
-
-**Body:** "Iron road across the valley. In one morning they can go where a week used to take them. Distance is a shorter word now."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Build the main line** | +40 gold over time; +15 trade | Unifies faction territory; accelerates Modern trigger | 50 RP |
-| **Build only locally** | +15 gold; cheaper | Smaller benefit; no unification | 20 RP |
-| **Sabotage a rival's line** | Rival trade −20; relations −25 | Possible war justification; your own line unaffected | 40 RP |
-
----
-
-#### Card 23 — Modern — "The Radio Signal" (type: political, rarity: common)
-
-**Body:** "Their voices now travel faster than their armies. Everyone can hear everyone. No one can agree on what was said."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Allow open broadcast** | Knowledge +15; propaganda risk +10% | Faster idea spread (both good and bad); democracy drift | 0 RP |
-| **State control of broadcast** | Stability +10; knowledge +5 | Controlled narrative; slower cultural evolution | 30 RP |
-| **Jam rival broadcasts** | Rival morale −10; relations −15 | Information cold war possible | 25 RP |
-
----
-
-#### Card 24 — Modern — "The Vaccine" (type: scientific, rarity: rare) — POSITIVE
-
-**Body:** "A diluted disease, harmless in the arm, teaches the body to remember the plague. I have written down the recipe in my own hand."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Release it freely** | Disease events −75% for 200 years; +30 knowledge | Population boom; RP generation rises with population | 50 RP |
-| **Sell it to the highest bidder** | +60 gold; disease persists in poor settlements | Inequality unrest event queued; knowledge still +15 | 30 RP |
-| **Test longer** | No immediate effect; +10 knowledge | Safer but slower; a preventable outbreak may occur first | 20 RP |
-
----
-
-#### Card 25 — Modern — "The Election" (type: political, rarity: uncommon)
-
-**Body:** "For the first time they are choosing who will speak for them. The ballots are clay. The arguments are not."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Ensure a fair vote** | Stability +5; relations between factions +10 | Democratic tradition (reduces future unrest) | 15 RP |
-| **Rig the outcome** | Your favored faction +20 stability; others −15 | Coup/resentment event queued within 100 years | 35 RP |
-| **Let them settle it** | 50/50; minor unrest either way | Authentic but volatile; whichever side loses may splinter | 0 RP |
-
----
-
-#### Card 26 — Atomic — "The Split" (type: scientific, rarity: legendary)
-
-**Body:** "The nucleus has opened like a seed. What I have set loose is either their deliverance or their epitaph. I do not yet know which word to use."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Pursue peaceful use** | +60 knowledge; energy bonus | Faster Space trigger; no weapon | 80 RP |
-| **Develop the weapon** | +40 military tech; all factions' fear +20 | Arms-race card chain unlocked; existential risk + | 80 RP |
-| **Bury the research** | −20 knowledge; fear −10 | Atomic era delayed; may be rediscovered later | 0 RP |
-
----
-
-#### Card 27 — Atomic — "The Computer" (type: scientific, rarity: rare) — POSITIVE
-
-**Body:** "A machine that thinks in switches. It solves in a second what took the scholars a season. They look at it the way I look at them."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Open the technology** | +50 knowledge; all factions +10 tech | Massive era acceleration; digital culture | 70 RP |
-| **Keep it secret** | +30 knowledge to one faction only | Tech gap widens; potential future conflict | 45 RP |
-| **Restrict its use** | +20 knowledge; +5 stability | Slower but safer growth | 30 RP |
-
----
-
-#### Card 28 — Atomic — "The Fallout" (type: natural, rarity: rare)
-
-**Body:** "The wind changed after the test. The herds downwind will not be the same, and neither will their shepherds."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Evacuate the region** | −10% population displaced; contamination contained | Long-term health preserved; resettlement cost | 60 RP |
-| **Cover it up** | No immediate panic; contamination spreads slowly | Hidden sickness event chain; trust −20 later | 0 RP |
-| **Full disclosure** | Morale −15; +20 knowledge from study | Transparency tradition; slower but honest recovery | 30 RP |
-
----
-
-#### Card 29 — Space — "The Sputnik Beep" (type: scientific, rarity: rare) — POSITIVE
-
-**Body:** "A small metal sphere is circling their world and beeping. No one can sleep. Everyone is looking up."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Celebrate openly** | +30 morale all factions; +20 knowledge | Space era progress +; unity event | 25 RP |
-| **Claim it as a weapon** | +15 military tech; morale +10 in one faction | Arms race in orbit; fear +15 | 40 RP |
-| **Coordinate a joint program** | +40 knowledge across factions; relations +20 | Reduces wars; accelerates collective Space progress | 60 RP |
-
----
-
-#### Card 30 — Space — "The Colony Ship" (type: player, rarity: legendary) — POSITIVE
-
-**Body:** "The ship is fuelled. One of them will step off the ground of their world tonight. I have watched them from spore to starship."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Launch the colony** | Win condition met for Dish 1; Dish 2 unlocks | Legacy awarded; run concludes with victory | 100 RP |
-| **Delay for a second ship** | +10 years delay; better survival odds | Harder but safer win; more Legacy if successful | 60 RP + 10 years |
-| **Let them decide** | 50/50 launch or abort based on faction readiness | If they abort, Space progress continues; run does not end yet | 0 RP |
-
----
-
-#### Card 31 — Any era — "First Contact" (type: social, rarity: rare) — POSITIVE
-
-**Body:** "Two of my creations have found each other across the mountain. They are offering gifts. They are also counting each other's numbers."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Encourage the exchange** | Both factions +20 relations; trade route forms | Lasting diplomacy; knowledge shared both ways | 15 RP |
-| **Let suspicion run** | Relations +5, then drift negative over 100 years | Slow cold war possible | 0 RP |
-| **Manipulate a grievance** | One faction +10, other −20; relations −30 | Seeds a justifiable war for the aggressor | 35 RP |
-
----
-
-#### Card 32 — Any era — "The Dying Sea" (type: natural, rarity: legendary)
-
-**Body:** "The tide pools have gone still. Whatever lived in the salt water is leaving or leaving nothing behind. This will not fix itself."
-
-| Option | Immediate consequence | Long-term consequence | Cost |
-| --- | --- | --- | --- |
-| **Attempt restoration** | −80 RP; 50% restore ocean food to 60% | Success prevents an uninhabitable-dish defeat; failure wastes RP | 80 RP |
-| **Accept the loss** | Ocean food → 0; fishing economies collapse | Marine extinctions; Wasteland spread along coasts | 0 RP |
-| **Seed new life** | −40 RP; new species introduced | Novel ecosystem (bonus or penalty is random per run) | 40 RP |
-
-**Card distribution by era:** 32 cards are documented in this version. The target for launch is 30–50, distributed roughly evenly across eras with a slight emphasis on Industrial, Modern, and Atomic (where decision density is highest). The remaining cards will be authored in Phase 4 (see docs/ROADMAP.md).
+| `p01` | positive | La lluvia oportuna | 25 tiles of GRASS/FOREST gain +40 food around a settlement. |
+| `p02` | positive | El filón | 3 SAND/GRASS tiles become MOUNTAIN near a settlement. |
+| `p03` | positive | La cosecha doble | The poorest faction gains 30 food. |
+| `p04` | positive | El árbol viejo | 4 GRASS/FOREST tiles gain +60 food. |
+| `p05` | positive | El invierno suave | Every living faction gains 25 food. |
+| `p06` | positive | El río limpio | 12 SAND tiles gain +30 food. |
+| `p07` | positive | El descubrimiento | The largest faction gains 30 tech. |
+| `p08` | positive | La tregua | The most hostile pair of factions moves to relation +40. |
+| `p09` | positive | El manantial | 8 SAND tiles become GRASS near a settlement. |
+| `p10` | positive | La migración de aves | 12 GRASS/FOREST/SAND tiles gain +10 food. |
+| `n01` | negative | El meteorito | 15 GRASS/FOREST tiles become SAND; 20 % of a settlement's creatures die. |
+| `n02` | negative | La nube radiactiva | 20 tiles become SAND; 20 GRASS tiles lose their food and fertility. |
+| `n03` | negative | La jauría | 50 % of a settlement's creatures die. |
+| `n04` | negative | La plaga | 35 % of one faction's creatures die. |
+| `n05` | negative | La sequía | 30 GRASS tiles lose 40 food near a settlement. |
+| `n06` | negative | La inundación | 25 SAND/GRASS tiles become WATER; 30 % of a settlement dies. |
+| `n07` | negative | El terremoto | 10 MOUNTAIN tiles become SAND; the largest settlement is abandoned. |
+| `n08` | negative | El incendio | 18 FOREST tiles become SAND. |
+| `n09` | negative | La hambruna | The largest faction's food reserves are halved. |
+| `n10` | negative | El colapso | 30 % of a settlement dies; the largest faction loses 30 tech. |
+| `n11` | negative | La escasez de minerales | The largest faction's tech falls 20 %. |
+| `n12` | negative | El invierno duro | 30 GRASS tiles lose 30 food. |
+| `n13` | negative | La guerra | The closest pair of factions drops to relation −80. |
+| `n14` | negative | La migración forzada | The smallest settlement is abandoned. |
+| `n15` | negative | La contaminación | 12 GRASS/SAND tiles lose their food and fertility near a settlement. |
+| `n16` | negative | El eclipse | Up to 400 GRASS/FOREST tiles lose 20 food. |
+| `n17` | negative | El depredador | 25 % of one faction's creatures die. |
+| `n18` | negative | La sequía del conocimiento | Every faction's tech is halved. |
+| `n19` | negative | La tormenta | 10 GRASS tiles become SAND; 20 SAND tiles lose 40 food. |
+| `n20` | negative | El silencio | 20 % of one faction's creatures die. |
 
 ---
 
@@ -1532,6 +1198,10 @@ The following numeric values are acknowledged to change during tuning. They are 
 ---
 
 ## 31. Changelog
+
+**Version 0.1.5 — 2026-12-07**
+
+§16 (Cards of Decision) rewritten to the approved design revision: the dealer draws 3 cards every 15 real minutes, the player has 60 s to keep one (auto-pick on timeout), the kept card fires as a world event after an invisible uniform delay in [0, 15] minutes, the deck is 30 one-shot cards shuffled per run (10 positive / 20 negative), and pausing freezes the draw, the choice window and every pending event. The old 3-options-per-card model is retired. Document version 0.1.4 remains otherwise intact.
 
 **Version 0.1.4 — 2026-10-03**
 

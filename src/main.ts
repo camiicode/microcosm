@@ -23,17 +23,24 @@ import { makeFaction } from './sim/faction';
 import { spawnEntity } from './sim/entity';
 import { updateTopbar, setActiveSpeed } from './ui/topbar';
 import { initLeftSidebar } from './ui/leftSidebar';
-import { initModalSystem, registerModal, openModal, isModalOpen, closeModal } from './ui/modal';
+import { initModalSystem, registerModal, openModal } from './ui/modal';
 import { renderDnaTree } from './ui/modals/dnaTree';
 import { renderSettlementDossier } from './ui/modals/settlementDossier';
 import { stepScoutFSM } from './sim/scoutFSM';
 import { screenToWorld } from './render/camera';
 import { stepSim, stepFoodRegen, stepAI, logFactionStats } from './sim/tick';
 import { allocateSettlementId, stepSettlements, stepAIScouting } from './sim/settlement';
-import { drawThree, resetDeck, markDrawn, getDrawnIds } from './cards/deck';
-import { renderCardChoice } from './ui/modals/card';
-import { resolveCardChoice } from './cards/selection';
-import { CARD_DRAW_INTERVAL_SECONDS } from './core/config';
+import {
+  createDeckState, drawThreeFrom, pickCard, restoreDeckState, type DeckState,
+} from './cards/deck';
+import { WORLD_EVENT_BY_ID, applyWorldEffect, type WorldEventCard } from './cards/events';
+import {
+  DRAW_INTERVAL_MS, assignInvisibleDelay, createSchedulerState, tickScheduler,
+  type SchedulerState,
+} from './cards/scheduler';
+import { isCardDrawOpen, openCardDraw, tickCardDraw } from './ui/modals/card-draw';
+import { hidePauseOverlay, showPauseOverlay } from './ui/modals/pause-overlay';
+import type { SaveCards } from './core/state';
 import {
   buildSaveFile, loadSlot, writeSlot, getSlotName, migrateLegacySave, setActiveSlot,
 } from './core/save';
@@ -300,6 +307,32 @@ if (loadedSave) {
   console.log('[save] loaded save: year', Math.floor(simYear), 'pop', loadedSave.state.entities.length);
 }
 
+// --- Deck of Decisions (P065) --------------------------------
+// The 30 world events are shuffled once per run with the world seed.
+// A chosen card leaves the deck for the rest of the run; the pending
+// world events and the draw countdown are persisted with the save.
+let deckState: DeckState = createDeckState(state.world.seed);
+let cardScheduler: SchedulerState = createSchedulerState();
+let cardRng = mulberry32(state.world.seed ^ 0x9e3779b9);
+
+function restoreCardsFromSave(saved: SaveCards | undefined): void {
+  if (!saved || !Array.isArray(saved.remaining) || typeof saved.seed !== 'number') return;
+  deckState = restoreDeckState(saved.seed, saved.remaining);
+  const now = Date.now();
+  const pending: SchedulerState['pending'] = [];
+  for (const event of saved.pending ?? []) {
+    if (!WORLD_EVENT_BY_ID.has(event.cardId)) continue;
+    pending.push({ cardId: event.cardId, inMs: Math.max(0, event.fireAtMs - now) });
+  }
+  cardScheduler = {
+    drawInMs: Math.max(0, (saved.nextDrawAtMs ?? now) - now),
+    pending,
+  };
+  cardRng = mulberry32(deckState.seed ^ 0x9e3779b9);
+}
+
+if (loadedSave) restoreCardsFromSave(loadedSave.runtime?.cards);
+
 const simCfg: SimConfig = {
   hungerRate: HUNGER_RATE,
   starvationDamage: STARVATION_DAMAGE,
@@ -494,11 +527,6 @@ registerModal('settlement', {
   mode: 'panel',
   tickMs: 500,
 });
-registerModal('card', {
-  title: 'Decisión',
-  render: renderCardChoice,
-  mode: 'overlay',
-});
 
 // Defer the initial sizing to the first animation frame so the CSS
 // from P062-c (`#world { position: fixed; inset: 0 }`) is applied
@@ -652,6 +680,74 @@ window.addEventListener('keydown', (ev: KeyboardEvent) => {
     clampCamera(camera);
   }
 });
+
+// --- Deck of Decisions: real-time driver (P065) -------------
+// The dealer's clock runs on wall-clock deltas, not on simulation
+// steps, so the 15-minute cadence and the 60 s choice window are the
+// same at 1× and at 3×. A paused game ticks nothing at all: the draw
+// timer, the invisible event timers and the choice bar all freeze.
+
+let lastRealtimeMs = performance.now();
+
+function isPaused(): boolean {
+  return currentSpeed() === 0;
+}
+
+/** Fire one chosen card's world event on the plate. */
+function fireCard(cardId: string): void {
+  const card = WORLD_EVENT_BY_ID.get(cardId);
+  if (!card) return;
+  const summary = applyWorldEffect(state, card.effect, cardRng);
+  markTerrainDirty();
+  addLog(`🌍 ${card.title}: ${summary}`, state);
+  showToast(`${card.polarity === 'positive' ? '🌱' : '🩸'} ${card.title}`);
+}
+
+/** Dealer's turn: show the top three cards of the run deck. */
+function drawDecision(): void {
+  const cards: WorldEventCard[] = [];
+  for (const id of drawThreeFrom(deckState)) {
+    const card = WORLD_EVENT_BY_ID.get(id);
+    if (card) cards.push(card);
+  }
+  if (cards.length === 0) {
+    cardScheduler = { ...cardScheduler, drawInMs: DRAW_INTERVAL_MS };
+    return;
+  }
+  openCardDraw({
+    cards,
+    rng: cardRng,
+    isPaused,
+    onPick: (cardId, auto) => {
+      deckState = pickCard(deckState, cardId);
+      cardScheduler = {
+        // The 15-minute cadence restarts at the moment of choice, so
+        // the next draw can arrive before this event has fired.
+        drawInMs: DRAW_INTERVAL_MS,
+        pending: [
+          ...cardScheduler.pending,
+          { cardId, inMs: assignInvisibleDelay(cardRng) },
+        ],
+      };
+      const card = WORLD_EVENT_BY_ID.get(cardId);
+      if (card) {
+        addLog(`🃏 ${auto ? 'Elección automática' : 'Elección'}: ${card.title}`, state);
+      }
+    },
+  });
+}
+
+function tickCardsRealtime(dtMs: number): void {
+  if (isPaused()) return;
+  const tick = tickScheduler(cardScheduler, dtMs, false);
+  cardScheduler = tick.state;
+  for (const event of tick.eventsToFire) fireCard(event.cardId);
+  if (isCardDrawOpen()) {
+    tickCardDraw(dtMs);
+  } else if (tick.drawDue) {
+    drawDecision();
+  }
+}
 
 // --- Render loop --------------------------------------------
 
@@ -955,44 +1051,6 @@ startLoop({
       );
     }
 
-    const nowMs = performance.now();
-    const elapsed = (nowMs - lastCardDrawRealTime) / 1000;
-    if (elapsed >= CARD_DRAW_INTERVAL_SECONDS && !isModalOpen()) {
-      lastCardDrawRealTime = nowMs;
-      let cards = drawThree();
-      if (cards.length === 0) {
-        resetDeck();
-        cards = drawThree();
-      }
-      if (cards.length > 0) {
-        openModal('card', {
-          cards,
-          onChoose: (cardId: string, optionIndex: number) => {
-            const targetFaction = state.factions[0];
-            if (!targetFaction) {
-              closeModal();
-              lastCardDrawRealTime = performance.now();
-              return;
-            }
-            const result = resolveCardChoice(
-              cards,
-              cardId,
-              optionIndex,
-              targetFaction,
-              state.player,
-              getDrawnIds(),
-            );
-            targetFaction.food += result.foodDelta;
-            state.player.research += result.rpDelta;
-            if (result.discardedIds.length > 0) {
-              markDrawn(result.discardedIds);
-            }
-            closeModal();
-            lastCardDrawRealTime = performance.now();
-          },
-        });
-      }
-    }
     } catch (err) {
       console.error('[step] uncaught exception:', err);
     }
@@ -1000,6 +1058,14 @@ startLoop({
   render: () => {
     updateTopbar(state, simYear);
     renderWorld(state, target, camera, activeScouts);
+
+    const nowMs = performance.now();
+    const realDt = Math.min(250, Math.max(0, nowMs - lastRealtimeMs));
+    lastRealtimeMs = nowMs;
+    tickCardsRealtime(realDt);
+
+    if (isPaused()) showPauseOverlay();
+    else hidePauseOverlay();
   },
   getSpeedMultiplier: () => currentSpeed(),
 });
@@ -1010,22 +1076,6 @@ if (DEBUG) {
   );
   if (debugBtn) debugBtn.hidden = false;
 }
-
-(() => {
-  const handler = (ev: MouseEvent) => {
-    const target = ev.target as HTMLElement;
-    const btn = target.closest('.card-option-btn') as HTMLButtonElement | null;
-    if (!btn) return;
-    const cardId = btn.dataset.cardId;
-    const optIdx = btn.dataset.optionIndex;
-    if (!cardId || optIdx === undefined) return;
-    const effectEl = btn.querySelector('.card-option-effect');
-    const effect = effectEl ? effectEl.textContent : '';
-    addLog('🃏 Decisión: ' + cardId + ' → ' + effect, state);
-    closeModal();
-  };
-  document.addEventListener('click', handler);
-})();
 
 document.querySelectorAll<HTMLButtonElement>('#topbar .speed-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -1040,6 +1090,20 @@ document.querySelectorAll<HTMLButtonElement>('#topbar .speed-btn').forEach((btn)
 // Persist every SAVE_INTERVAL_MS and whenever the tab goes away
 // so a reload resumes where the player left off.
 
+/** Deck + pending events as absolute timestamps (P065). */
+function cardsRuntime(): SaveCards {
+  const now = Date.now();
+  return {
+    seed: deckState.seed,
+    remaining: [...deckState.remaining],
+    nextDrawAtMs: now + cardScheduler.drawInMs,
+    pending: cardScheduler.pending.map((event) => ({
+      cardId: event.cardId,
+      fireAtMs: now + event.inMs,
+    })),
+  };
+}
+
 /** Persist the run into the active slot, metadata included. */
 function saveNow(): boolean {
   const ok = writeSlot(slot, buildSaveFile(state, {
@@ -1047,6 +1111,7 @@ function saveNow(): boolean {
     simYear,
     speedIndex,
     cardDrawElapsedMs: performance.now() - lastCardDrawRealTime,
+    cards: cardsRuntime(),
   }), {
     name: slotName,
     year: Math.floor(simYear),

@@ -251,6 +251,8 @@ Planned prompts from P055 onward, in priority order. Size is an estimate (Chico 
 | P063-h | Photographic desk background | Chico | ✅ `01f65da` |
 | P064 | Main Menu + Slots | Mediano | ✅ — Menú principal como ruta separada (Nueva partida / Continuar / Cargar partida / Créditos) con `public/background/menu.png` a `cover`; el canvas y el bucle sólo se montan tras elegir un slot. 5 slots (`microcosm:slot:0..4` + `microcosm:activeSlot`) con metadatos (nombre, año, población, `updatedAt`), confirmación explícita de sobrescritura y migración del `microcosm_v1` heredado a slot 0 «Placa 1». Payload de slot comprimido por RLE (13.7 MB → 172 KB en el preset Small) para que quepan los 5. Tests nuevos: `save-slots.test.ts` (17) y `menu-flow.test.ts` (14, jsdom). Este commit. |
 
+| P065 | Deck of Decisions (3-card draw, invisible countdown, world events) | Grande | ✅ — El repartidor impone 3 cartas cada 15 min reales y el jugador tiene 60 s para quedarse con una (auto-pick a los 60 s con flash, shake de 200 ms y badge AUTO). La carta elegida dispara un evento de mundo tras un retardo invisible uniforme en [0, 15] min; la cadencia de 15 min se reinicia en la elección, así que varias cartas pueden estar pendientes. Mazo de 30 eventos (10 positivos / 20 negativos) barajado por semilla del mundo, sin rebarajado, y la carta elegida sale del mazo para el resto de la partida. Pausa congela simulación, cadencia, ventana de 60 s y eventos pendientes, con overlay de pausa. Nuevos: `src/cards/events.ts` (30 cartas + `applyWorldEffect`), `src/cards/scheduler.ts`, `src/ui/modals/card-draw.ts`, `src/ui/modals/pause-overlay.ts`; API de mazo en `src/cards/deck.ts` (la API P051/P061 queda sin cablear). Estado del mazo y eventos pendientes persistidos en `SaveRuntime.cards`. GDD §16 reescrita (v0.1.5). Tests: `deck` (7), `scheduler` (7), `card-draw` (4). Este commit. |
+
 ## 6.0 Milestones (release gates)
 
 | Milestone              | Criterio de salida                                             | Prompts incluidos | Estado |
@@ -261,6 +263,7 @@ Planned prompts from P055 onward, in priority order. Size is an estimate (Chico 
 | M3 — Economía + skills | Housing, logística, skill tree, cartas funcionales             | P057–P061         | 🚧     |
 | M4 — Borde del plato   | ICE + agar + vidrio visibles, culling de entidades             | P062–P063         | ✅     |
 | M5 — Menú + slots      | Main menu, slots de guardado                                   | P064              | ✅     |
+| M6-bis — GDD compliance| §16 Cards of Decision: 3 cartas / 60 s / retardo invisible       | P065              | ✅     |
 | M6 — MVP Dish 1        | Dish 1 jugable de célula a colonia lunar                       | P001–P0NN         | 📋     |
 
 ### Sub-prompts for P058: Micro-Settlement Logistics (Ant-style)

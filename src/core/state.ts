@@ -182,6 +182,17 @@ export interface ResearchSkill {
   passive?: 'speed' | 'social' | 'tech';
 }
 
+/** Deck of Decisions as persisted (P065): the shuffled card ids
+ *  still available, the next draw and the pending world events.
+ *  Timestamps are wall-clock milliseconds so a reload resumes the
+ *  same cadence; the in-memory scheduler holds countdowns. */
+export interface SaveCards {
+  seed: number;
+  remaining: string[];
+  nextDrawAtMs: number;
+  pending: { cardId: string; fireAtMs: number }[];
+}
+
 /** Runtime values that live outside GameState (module-level in
  *  main.ts) but must survive a save/load cycle. */
 export interface SaveRuntime {
@@ -192,6 +203,8 @@ export interface SaveRuntime {
    *  the save was written, so a reload resumes the 5-minute
    *  timer instead of restarting it. */
   cardDrawElapsedMs: number;
+  /** Present only in saves written from P065 on. */
+  cards?: SaveCards;
 }
 
 /** An entity as serialized. The live `target` reference points
