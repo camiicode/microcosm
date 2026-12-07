@@ -46,8 +46,24 @@
   font-family: var(--hud-font);
 }
 
+/* Children start transparent to the mouse (banner, future decorations).
+   This selector carries ID specificity (1-0-0), so the panels below must
+   re-enable hit-testing with an ID-level selector too: a plain
+   `.hud-glass { pointer-events: auto }` (0-1-0) LOSES against it and the
+   whole HUD becomes unclickable even though it is painted (P066-fix). */
 #ui-overlay > * {
   pointer-events: none;
+}
+
+/* Interactive panels: every HUD surface the player can click. */
+#ui-overlay > .hud-glass,
+#ui-overlay > #hud-topbar,
+#ui-overlay > #hud-speeds,
+#ui-overlay > #hud-session,
+#ui-overlay > #hud-dock,
+#ui-overlay > #hud-log,
+#ui-overlay > #hud-sidebar {
+  pointer-events: auto;
 }
 
 /* ---- glass panel: chamfered border + blurred dark fill ---------- */
