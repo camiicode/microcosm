@@ -237,21 +237,31 @@ Planned prompts from P055 onward, in priority order. Size is an estimate (Chico 
 | P062-c | Glassmorphism overlay + pointer-events (CSS-only UI restyle) | Mediano | ✅ `3914483` — New `#ui-overlay` (fixed, z-index 10, `pointer-events: none`). Topbar + sidebar move inside it and regain `pointer-events: auto`. All panels adopt dark cyan glass: `rgba` bg, `backdrop-filter: blur(8px)`, 1px cyan border + subtle neon glow. No logic/DOM-structure changes beyond node relocation. |
 | P062 | 100% Map + Floating UI (umbrella) | — | Superseded by P062-a + P062-b + P062-c. |
 
-| P063 | Petri Dish Boundary Implementation (Small preset) | Grande | 🚧 En progreso — a1/a2/a3/b1/b2/e/f/h completados. b3/b4/g/c/d pendientes. |
+| P063 | Petri Dish Boundary Implementation (Small preset) | Grande | 🚧 En progreso — a1/a2/a3/b1/b2/e/f/h/b3b4c ✅. g pendiente; d cierra el paraguas. |
 | P063-a1 | isWalkableActive + home-range tests | Chico | ✅ `9def8bd` |
 | P063-a2 | ICE terrain type | Chico | ✅ `03e6124` |
 | P063-a3 | Petri dish mask + fertility fix | Chico | ✅ `3200c69` |
 | P063-b1 | TERRAIN_INDEX maps ICE | Chico | ✅ `20ca1d0` |
 | P063-b2 | Petri dish composition (metal + agar + rings) | Mediano | ✅ `e4afea8` |
-| P063-b3 | ICE visible en el borde (mask por centro de tile) | Chico | ⬜ — Actualmente ICE queda 100% fuera del clip. Basar la máscara en el centro del tile para que ICE se vea como anillo exterior. |
-| P063-b4 | Agar visible (dibujo encima del terrainCache) | Chico | ⬜ — El gradiente de agar está 100% tapado por el terrainCache opaco. Dibujar el agar en el anillo exterior (entre terrain y borde). |
+| P063-b3b4c | Visible ICE band + agar ring + glass reflection (merged b3+b4+c) | Mediano | ✅ `de11a65` — Banda ICE 1485–1500, vidrio 1496–1502, banda libre 11 px. `ICE_BAND_FRACTION=0.008` (piso 2 tiles). `petriEdge.test.ts` nuevo; 2 aserciones de `generator.petri.test.ts` a muestreo por centro (D3). 37 files / 243 passed. Evidencia: `docs/evidence/P063-b3b4c/`. |
 | P063-g | Culling de entidades/settlements fuera del viewport | Mediano | ⬜ — Filtrar draw calls por bounding box del viewport (world coords). -90% iteraciones a zoom alto. |
-| P063-c | Fine-tuning visual (reflejos de vidrio, opacidades) | Chico | ⬜ — Reflejo diagonal sutil en el anillo de vidrio; ajustar opacidad si el doble anillo se ve muy tenue. |
 | P063-d | Docs rollup final (marcar P063 a1–h completo) | Chico | ⬜ — Última pasada de docs. Cerrar la fila paraguas P063. |
 | P063-e | wheatCache dirty-flag + 24-frame fallback | Chico | ✅ `16572c7` |
 | P063-f | Tile-level cull in buildTerrainCache | Chico | ✅ `93b0b31` |
 | P063-h | Photographic desk background | Chico | ✅ `01f65da` |
 | P064 | Main Menu + Slots | Mediano | |
+
+## 6.0 Milestones (release gates)
+
+| Milestone              | Criterio de salida                                             | Prompts incluidos | Estado |
+| ---------------------- | -------------------------------------------------------------- | ----------------- | ------ |
+| M0 — Base jugable      | `npm run dev` corre, mundo + facciones + comida + reproducción | P001–P029         | ✅     |
+| M1 — Render + UI       | Sprites, cámara, dossiers, DNA tree placeholder                | P030–P048         | ✅     |
+| M2 — Interacción       | Cartas, scouts, autosave, new game                             | P049–P056         | ✅     |
+| M3 — Economía + skills | Housing, logística, skill tree, cartas funcionales             | P057–P061         | 🚧     |
+| M4 — Borde del plato   | ICE + agar + vidrio visibles, culling de entidades             | P062–P063         | 🚧     |
+| M5 — Menú + slots      | Main menu, slots de guardado                                   | P064              | 📋     |
+| M6 — MVP Dish 1        | Dish 1 jugable de célula a colonia lunar                       | P001–P0NN         | 📋     |
 
 ### Sub-prompts for P058: Micro-Settlement Logistics (Ant-style)
 
