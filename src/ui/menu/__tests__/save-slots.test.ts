@@ -131,6 +131,33 @@ describe('save slots', () => {
     expect(getSlotName(2)).toBe('Colonia');
   });
 
+  it('replaces the metadata name when a slot is overwritten (P064-fix)', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+      writeSlot(0, makeSaveFile(), { name: 'A', year: 10, population: 3 });
+      const firstUpdatedAt = readSlot(0)?.meta.updatedAt as string;
+
+      vi.setSystemTime(new Date('2026-01-01T00:00:05.000Z'));
+      const second = makeSaveFile();
+      second.world = { ...second.world, ageYears: 22 };
+      writeSlot(0, second, { name: 'B', year: 22, population: 17 });
+
+      const meta = listSlots()[0];
+      expect(meta?.name).toBe('B');
+      expect(meta?.year).toBe(22);
+      expect(meta?.population).toBe(17);
+      // The timestamp always moves forward on a rewrite.
+      expect(Date.parse(meta?.updatedAt as string))
+        .toBeGreaterThan(Date.parse(firstUpdatedAt));
+      expect(meta?.updatedAt).toBe('2026-01-01T00:00:05.000Z');
+      // The payload is the newer one too.
+      expect(readSlot(0)?.save?.world.ageYears).toBe(22);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('stores a named slot with no payload (not played yet)', () => {
     writeSlot(0, null, { name: 'Placa 1', year: 0, population: 0 });
 

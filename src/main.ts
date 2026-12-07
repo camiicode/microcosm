@@ -38,6 +38,7 @@ import {
   buildSaveFile, loadSlot, writeSlot, getSlotName, migrateLegacySave, setActiveSlot,
 } from './core/save';
 import { showMainMenu, type MainMenuHandlers } from './ui/menu/main-menu';
+import { resolvePlateName } from './ui/menu/plate-name';
 
 console.log('Microcosm boot OK');
 
@@ -61,9 +62,10 @@ if (mode === 'load' && !loadedSave) {
   return;
 }
 
-/** Plate name stored in the slot metadata (menu prompt for a new
- *  game, existing metadata for a loaded one). */
-const slotName = getSlotName(slot) ?? plateName ?? `Placa ${slot + 1}`;
+/** Plate name stored in the slot metadata (P064-fix): a new game
+ *  takes the name typed in the menu prompt, so overwriting a slot
+ *  renames it; a loaded run keeps the stored name. */
+const slotName = resolvePlateName(mode, plateName, getSlotName(slot), slot);
 
 // --- Locate the canvas --------------------------------------
 

@@ -26,6 +26,21 @@ export function normalizePlateName(raw: string): string | null {
   return name;
 }
 
+/** The name a slot carries when a game starts (P064-fix). A new game
+ *  always takes the name just typed in the prompt, even when it
+ *  overwrites an occupied slot; a loaded run keeps the name already
+ *  stored in the slot. */
+export function resolvePlateName(
+  mode: 'new' | 'load',
+  typedName: string | undefined,
+  storedName: string | null,
+  slot: number,
+): string {
+  const typed = normalizePlateName(typedName ?? '');
+  if (mode === 'new') return typed ?? `Placa ${slot + 1}`;
+  return storedName ?? typed ?? `Placa ${slot + 1}`;
+}
+
 export function isPlateNamePromptOpen(): boolean {
   return modal !== null;
 }

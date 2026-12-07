@@ -7,9 +7,10 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { showMainMenu, hideMainMenu, isMainMenuOpen, type MainMenuHandlers } from '../main-menu';
 import { closeSlotPicker, isSlotPickerOpen } from '../slot-picker';
-import { closePlateNamePrompt } from '../plate-name';
+import { closePlateNamePrompt, resolvePlateName } from '../plate-name';
 import {
   getActiveSlot,
+  getSlotName,
   listSlots,
   setActiveSlot,
   writeSlot,
@@ -208,6 +209,45 @@ describe('new game with every slot occupied', () => {
     expect(onStartGame).not.toHaveBeenCalled();
     // The slot was not touched.
     expect(listSlots()[1]?.name).toBe('Placa 2');
+  });
+
+  it('overwrites the stored plate name with the name just typed (P064-fix)', () => {
+    // The menu reports the chosen slot and name; startGame() writes the
+    // slot. Mirror that one step here (same name resolution) so a
+    // second overwrite must replace the name again instead of keeping
+    // the name the slot already had.
+    const startTyped = (slot: number, mode: 'new' | 'load', typed?: string): void => {
+      const name = resolvePlateName(mode, typed, getSlotName(slot), slot);
+      setActiveSlot(slot);
+      writeSlot(slot, null, { name, year: 4, population: 9 });
+    };
+    handlers = { onStartGame: startTyped as unknown as MainMenuHandlers['onStartGame'] };
+
+    seedSlot(0, 'Alfa', 3, 8);
+
+    // First overwrite: "Beta" replaces "Alfa".
+    showMainMenu(handlers);
+    menuButton('new').click();
+    slotRow(0).click();
+    expect(confirmText()).toBe("Sobrescribir 'Alfa' (Año 3, 8 población)?");
+    confirmButton().click();
+    nameInput().value = 'Beta';
+    nameConfirm().click();
+    expect(listSlots()[0]?.name).toBe('Beta');
+
+    // Second overwrite: "Gamma" replaces "Beta" (the old bug kept "Beta").
+    showMainMenu(handlers);
+    menuButton('new').click();
+    slotRow(0).click();
+    expect(confirmText()).toBe("Sobrescribir 'Beta' (Año 4, 9 población)?");
+    confirmButton().click();
+    nameInput().value = 'Gamma';
+    nameConfirm().click();
+    expect(listSlots()[0]?.name).toBe('Gamma');
+
+    // Reopening the menu shows the latest name, not a stale one.
+    showMainMenu(handlers);
+    expect(document.querySelector('.menu-hint')?.textContent).toBe("Última partida: 'Gamma'");
   });
 
   it('confirming the overwrite goes on to the name prompt', () => {
