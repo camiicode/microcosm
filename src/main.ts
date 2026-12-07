@@ -1,4 +1,5 @@
 import './styles/main.css';
+import './styles/menu.css';
 import type { GameState } from './core/state';
 import {
   TILE_SIZE, SIM_TICK_MS, AI_HUNGER_THRESHOLD, FOOD_REGEN_BASE, MAX_SETTLEMENTS,
@@ -33,13 +34,36 @@ import { drawThree, resetDeck, markDrawn, getDrawnIds } from './cards/deck';
 import { renderCardChoice } from './ui/modals/card';
 import { resolveCardChoice } from './cards/selection';
 import { CARD_DRAW_INTERVAL_SECONDS } from './core/config';
-import { saveGame, loadGame, clearSave } from './core/save';
+import {
+  buildSaveFile, loadSlot, writeSlot, getSlotName, migrateLegacySave, setActiveSlot,
+} from './core/save';
+import { showMainMenu, type MainMenuHandlers } from './ui/menu/main-menu';
 
 console.log('Microcosm boot OK');
 
-// Try to load a save first. This must run before any world
+// --- In-game route (P064) -----------------------------------
+// Everything below runs only once the player has chosen a slot in
+// the main menu, so no world is generated and no render loop starts
+// until then. The menu itself lives outside this function.
+
+function startGame(slot: number, mode: 'new' | 'load', plateName?: string): void {
+
+setActiveSlot(slot);
+
+// Try to load the chosen slot first. This must run before any world
 // generation, so a valid save skips pickPlayableSeed() entirely.
-const loadedSave = loadGame();
+const loadedSave = mode === 'load' ? loadSlot(slot) : null;
+
+if (mode === 'load' && !loadedSave) {
+  console.warn('[save] slot', slot, 'could not be loaded');
+  window.alert('No se pudo cargar esa partida.');
+  showMainMenu(menuHandlers);
+  return;
+}
+
+/** Plate name stored in the slot metadata (menu prompt for a new
+ *  game, existing metadata for a loaded one). */
+const slotName = getSlotName(slot) ?? plateName ?? `Placa ${slot + 1}`;
 
 // --- Locate the canvas --------------------------------------
 
@@ -441,18 +465,18 @@ markTerrainDirty();
 
 initLeftSidebar();
 
-let isResetting = false;
-
+// The sidebar's "Nueva partida" returns to the main menu, which is
+// where a new slot is chosen (P064). A reload is the clean unmount:
+// the game loop, intervals and listeners all go away, and boot shows
+// the menu again.
 const newGameBtn = document.getElementById('btn-new-game');
 if (newGameBtn) {
   newGameBtn.addEventListener('click', () => {
     const confirmed = window.confirm(
-      '¿Empezar una nueva partida? Se borrará la partida guardada actual. ' +
-      'Esta acción no se puede deshacer.',
+      '¿Volver al menú? La partida actual se guardará en su espacio.',
     );
     if (!confirmed) return;
-    isResetting = true;
-    clearSave();
+    saveNow();
     window.location.reload();
   });
 }
@@ -1014,26 +1038,57 @@ document.querySelectorAll<HTMLButtonElement>('#topbar .speed-btn').forEach((btn)
 // Persist every SAVE_INTERVAL_MS and whenever the tab goes away
 // so a reload resumes where the player left off.
 
-function saveNow(): void {
-  if (isResetting) return;
-  saveGame(state, {
+/** Persist the run into the active slot, metadata included. */
+function saveNow(): boolean {
+  const ok = writeSlot(slot, buildSaveFile(state, {
     eraIndex,
     simYear,
     speedIndex,
     cardDrawElapsedMs: performance.now() - lastCardDrawRealTime,
+  }), {
+    name: slotName,
+    year: Math.floor(simYear),
+    population: state.entities.length,
   });
+  if (!ok) console.warn('[save] could not write slot', slot);
+  return ok;
 }
+
+// Write once as soon as the game starts, so a freshly named slot has
+// its metadata (and a loaded run refreshes its year/population).
+saveNow();
 
 setInterval(saveNow, SAVE_INTERVAL_MS);
 
 window.addEventListener('beforeunload', () => {
-  if (isResetting) return;
   saveNow();
 });
 
 document.addEventListener('visibilitychange', () => {
-  if (isResetting) return;
   if (document.hidden) {
     saveNow();
   }
 });
+
+// --- Pause bar: Guardar / Salir al menú -----------------------
+// D1: "Guardar" exists only inside the game, never in the menu.
+
+document.getElementById('btn-save-now')?.addEventListener('click', () => {
+  showToast(saveNow() ? 'Partida guardada' : 'No se pudo guardar');
+});
+
+document.getElementById('btn-exit-menu')?.addEventListener('click', () => {
+  saveNow();
+  window.location.reload();
+});
+}
+
+// --- Boot: legacy migration + main menu (P064) ----------------
+
+migrateLegacySave();
+
+const menuHandlers: MainMenuHandlers = {
+  onStartGame: (slot, mode, name) => startGame(slot, mode, name),
+};
+
+showMainMenu(menuHandlers);

@@ -1,0 +1,361 @@
+/* ---- P064: main menu + save slots ---- */
+
+body.menu-open #world,
+body.menu-open #ui-overlay,
+body.menu-open #modal-root {
+  display: none;
+}
+
+#main-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background-color: #041018;
+  background-image: url("/background/menu.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  overflow: auto;
+}
+
+.menu-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    rgba(4, 16, 24, 0.15) 0%,
+    rgba(4, 16, 24, 0.55) 55%,
+    rgba(4, 12, 18, 0.85) 100%
+  );
+}
+
+.menu-panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 2rem 2.25rem;
+  width: min(420px, 100%);
+  border-radius: 14px;
+  background: rgba(10, 20, 25, 0.55);
+  border: 1px solid rgba(0, 220, 255, 0.35);
+  box-shadow:
+    0 0 18px rgba(0, 220, 255, 0.18),
+    inset 0 0 18px rgba(0, 220, 255, 0.05);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #cfefff;
+  font-family: ui-monospace, "JetBrains Mono", "Fira Code", monospace;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+.menu-eyebrow {
+  font-size: 0.6rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(0, 220, 255, 0.7);
+}
+
+.menu-title {
+  font-size: 2.4rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #e6fbff;
+  text-shadow: 0 0 18px rgba(0, 229, 255, 0.45);
+}
+
+.menu-subtitle {
+  font-size: 0.78rem;
+  color: #9fc4d0;
+  margin-bottom: 0.75rem;
+}
+
+.menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.menu-btn {
+  width: 100%;
+  padding: 0.65rem 1rem;
+  font-family: inherit;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #cfefff;
+  background: rgba(10, 20, 25, 0.7);
+  border: 1px solid rgba(0, 220, 255, 0.35);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, box-shadow 0.12s;
+}
+
+.menu-btn:hover:not(:disabled) {
+  background: rgba(0, 229, 255, 0.12);
+  border-color: #00e5ff;
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.35);
+}
+
+.menu-btn-primary {
+  border-color: rgba(110, 231, 183, 0.6);
+  color: #d8fff2;
+}
+
+.menu-btn-primary:hover:not(:disabled) {
+  border-color: #6ee7b7;
+  box-shadow: 0 0 10px rgba(110, 231, 183, 0.35);
+}
+
+.menu-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.menu-btn-ghost {
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+.menu-hint {
+  font-size: 0.65rem;
+  color: #7f9fae;
+  margin-top: 0.25rem;
+  min-height: 1em;
+}
+
+/* ---- modals (slot picker, name prompt, credits) ---- */
+
+.menu-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(4, 10, 16, 0.72);
+}
+
+.menu-modal-box {
+  width: min(400px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 1.2rem 1.25rem;
+  border-radius: 12px;
+  background: rgba(10, 20, 25, 0.92);
+  border: 1px solid rgba(0, 220, 255, 0.35);
+  box-shadow:
+    0 0 20px rgba(0, 220, 255, 0.18),
+    inset 0 0 14px rgba(0, 220, 255, 0.05);
+  color: #cfefff;
+  font-family: ui-monospace, "JetBrains Mono", "Fira Code", monospace;
+}
+
+.menu-modal-wide {
+  width: min(560px, 100%);
+}
+
+.menu-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.menu-modal-title {
+  font-size: 0.8rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #00e5ff;
+}
+
+.menu-modal-note {
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: #9fc4d0;
+}
+
+.menu-modal-close {
+  background: transparent;
+  border: 1px solid rgba(0, 220, 255, 0.3);
+  color: #cfefff;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  font-size: 1rem;
+  line-height: 1;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.menu-modal-close:hover {
+  background: rgba(0, 229, 255, 0.14);
+}
+
+.menu-input {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  font-family: inherit;
+  font-size: 0.85rem;
+  color: #e6fbff;
+  background: rgba(4, 14, 20, 0.85);
+  border: 1px solid rgba(0, 220, 255, 0.35);
+  border-radius: 8px;
+  outline: none;
+}
+
+.menu-input:focus {
+  border-color: #00e5ff;
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.3);
+}
+
+.menu-error {
+  font-size: 0.68rem;
+  color: #ff8fa8;
+  min-height: 1em;
+}
+
+.menu-modal-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.menu-modal-actions .menu-btn {
+  width: auto;
+  min-width: 110px;
+}
+
+/* ---- slot list ---- */
+
+.slot-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.slot-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.slot-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  text-align: left;
+  font-family: inherit;
+  color: #cfefff;
+  background: rgba(10, 20, 25, 0.7);
+  border: 1px solid rgba(0, 220, 255, 0.25);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.slot-row:hover:not(:disabled) {
+  background: rgba(0, 229, 255, 0.12);
+  border-color: #00e5ff;
+}
+
+.slot-row:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.slot-row[data-occupied="true"] {
+  border-color: rgba(0, 220, 255, 0.45);
+}
+
+.slot-index {
+  font-size: 0.7rem;
+  color: rgba(0, 229, 255, 0.8);
+  min-width: 1.4em;
+}
+
+.slot-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.slot-name {
+  font-size: 0.8rem;
+  color: #e6fbff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.slot-meta {
+  font-size: 0.62rem;
+  color: #8fb2c0;
+}
+
+.slot-badge {
+  font-size: 0.55rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  color: #9fc4d0;
+}
+
+.slot-badge[data-state="occupied"] {
+  border-color: rgba(110, 231, 183, 0.5);
+  color: #6ee7b7;
+}
+
+.slot-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding: 0.5rem 0.25rem;
+}
+
+.slot-confirm-text {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: #e6fbff;
+}
+
+/* In-game pause bar actions (P064 D1: Guardar lives here, not in the
+   main menu). Reuses the .speed-btn glass style. */
+.pause-action {
+  letter-spacing: 0.04em;
+}
+
+/* Narrow screens: the slot list goes full width. */
+@media (max-width: 520px) {
+  .menu-panel {
+    padding: 1.5rem 1.25rem;
+  }
+  .menu-title {
+    font-size: 1.9rem;
+  }
+  .menu-modal {
+    padding: 10px;
+  }
+  .menu-modal-actions .menu-btn {
+    min-width: 0;
+    flex: 1;
+  }
+}

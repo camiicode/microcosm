@@ -249,7 +249,7 @@ Planned prompts from P055 onward, in priority order. Size is an estimate (Chico 
 | P063-e | wheatCache dirty-flag + 24-frame fallback | Chico | ✅ `16572c7` |
 | P063-f | Tile-level cull in buildTerrainCache | Chico | ✅ `93b0b31` |
 | P063-h | Photographic desk background | Chico | ✅ `01f65da` |
-| P064 | Main Menu + Slots | Mediano | |
+| P064 | Main Menu + Slots | Mediano | ✅ — Menú principal como ruta separada (Nueva partida / Continuar / Cargar partida / Créditos) con `public/background/menu.png` a `cover`; el canvas y el bucle sólo se montan tras elegir un slot. 5 slots (`microcosm:slot:0..4` + `microcosm:activeSlot`) con metadatos (nombre, año, población, `updatedAt`), confirmación explícita de sobrescritura y migración del `microcosm_v1` heredado a slot 0 «Placa 1». Payload de slot comprimido por RLE (13.7 MB → 172 KB en el preset Small) para que quepan los 5. Tests nuevos: `save-slots.test.ts` (17) y `menu-flow.test.ts` (14, jsdom). Este commit. |
 
 ## 6.0 Milestones (release gates)
 
@@ -260,7 +260,7 @@ Planned prompts from P055 onward, in priority order. Size is an estimate (Chico 
 | M2 — Interacción       | Cartas, scouts, autosave, new game                             | P049–P056         | ✅     |
 | M3 — Economía + skills | Housing, logística, skill tree, cartas funcionales             | P057–P061         | 🚧     |
 | M4 — Borde del plato   | ICE + agar + vidrio visibles, culling de entidades             | P062–P063         | ✅     |
-| M5 — Menú + slots      | Main menu, slots de guardado                                   | P064              | 📋     |
+| M5 — Menú + slots      | Main menu, slots de guardado                                   | P064              | ✅     |
 | M6 — MVP Dish 1        | Dish 1 jugable de célula a colonia lunar                       | P001–P0NN         | 📋     |
 
 ### Sub-prompts for P058: Micro-Settlement Logistics (Ant-style)
