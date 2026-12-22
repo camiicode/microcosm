@@ -1,453 +1,978 @@
 # Microcosm — Development Roadmap
 
----
-
-## 1. Cover / Metadata
-
-| Field       | Value                                 |
-| ----------- | ------------------------------------- |
-| **Title**   | Microcosm — Development Roadmap       |
-| **Version** | 0.4.0                                 |
-| **Date**    | 2026-12-07                            |
-| **Author**  | The Microcosm team (lead: the author) |
-
-This document describes the development path of Microcosm as a sequence of small, self-contained prompts (P001, P002, ... P0NN) rather than the coarse phases originally planned. Each prompt is a unit of work with its own verification, and usually its own commit. It is derived from docs/GDD.md, which remains the source of truth for all design decisions. Where this document and the GDD disagree, the GDD wins and this document is corrected.
-
-The mandatory agent report format is defined in **docs/PROMPT_CONVENTIONS.md**. The rules agents must follow are in **AGENTS.md** at the repository root.
+| Campo                   | Valor                            |
+| ----------------------- | -------------------------------- |
+| **Proyecto**            | Microcosm                        |
+| **Versión del roadmap** | 0.5.0                            |
+| **Fecha**               | 2026-12-22                       |
+| **Estado**              | Planificación de Milestone-0.5.0 |
+| **Fuente de diseño**    | `docs/GDD.md`                    |
+| **Responsable**         | Project Lead                     |
 
 ---
 
-## 2. Guiding Principles
+# 1. Propósito del roadmap
 
-### 2.1 Product principles
+Este documento establece la planificación oficial de desarrollo de Microcosm.
 
-1. **Every prompt must leave the project in a playable state.** A checkout of the integration branch after any prompt commit runs under `npm run dev` and can be played.
-2. **No prompt depends on a future prompt to be meaningful.** Each prompt adds value on top of what already exists; nothing is "waiting" on a later prompt.
-3. **MVP scope is frozen: Dish 1 only.** Prompts P001 through the late-MVP prompts deliver Dish 1 (Earth) end to end. Dishes 2–6 are designed in docs/GDD.md §7 but may not enter MVP scope (see section 8).
-4. **The GDD precedes the code.** No mechanic enters the build before it exists in docs/GDD.md. If the GDD is unclear, the question goes to docs/OPEN_QUESTIONS.md before implementation starts.
-5. **Zero runtime dependencies by default.** A runtime dependency requires explicit justification, recorded in the commit message or PR description (docs/CONTRIBUTING.md §8).
-6. **Performance targets are acceptance criteria, not aspirations.** The targets in docs/GDD.md §24.1 are checked at the end of every prompt that touches rendering or simulation.
-7. **Documentation ships with the change.** A prompt that alters a documented mechanic updates docs/GDD.md in the same commit or opens a follow-up.
+El proyecto utilizará un sistema de milestones jerárquicos basado en versiones, inspirado en los procesos de desarrollo de software.
 
-### 2.2 Process principles (v0.4.0)
+La planificación se organiza en tres niveles:
 
-8. **TDD is mandatory for new code.** The test comes first (red), then the implementation (green), then refactor. Existing code without tests is accepted as *legacy* and may be tested after the fact; every new prompt must show a red → green sequence in its report.
-9. **One prompt = one atomic commit.** The commit contains the prompt's code, its tests and its documentation. Unrelated housekeeping goes in a separate commit.
-10. **Conventional Commits are mandatory**, with the prompt tag: `type(area): description (P0NN)`. See section 3.
-11. **No direct pushes to `master`.** `master` is release-only; agents never push to it. Integration happens on `dev`, and `dev` reaches `master` only through a reviewed release PR.
-12. **No auto-merges.** Nothing merges itself: not a bot, not an agent, not a CI job.
-13. **Every PR requires human approval.** The human reviews and merges; the agent opens the PR and stops there.
-14. **Do not overwrite human changes.** If a file contains edits the agent did not make, stop and report it; never `git checkout --`, reset, or reformat over them.
-15. **Do not delete code without checking dependencies.** Before removing a symbol, file or CSS rule, grep for its imports/usages and paste the result in the report.
-16. **Check regressions before finalizing.** Run the affected checks after the last edit; a passing run from before a later change proves nothing.
+- **Milestone principal:** representa un objetivo importante y una versión objetivo del proyecto.
+- **Sub-milestones:** representan entregas incrementales, ordenadas y verificables que permiten alcanzar el objetivo principal.
+- **Tareas internas:** actividades de implementación, pruebas, documentación y correcciones necesarias para completar cada sub-milestone.
 
----
+Ejemplo:
 
-## 3. Naming Conventions
-
-- **Prompts are `P001`, `P002`, `P003`, ... `P0NN`.** Each prompt is one self-contained unit of work with its own verification checklist. A prompt states the files it touches and ends with a VERIFY section (see docs/PROMPT_CONVENTIONS.md).
-- **Fixes are `P0XX-fix`, `P0XX-fix2`.** They are corrections or re-tunes stacked on top of the parent prompt, and they inherit the parent's number.
-- **Split sub-prompts keep the parent number with a letter suffix** — `P007a`, `P007b`, `P040-a`, `P040-b`, `P040-c`, `P033-a`, `P033-b`, `P046-a`, `P046-b`, `P055-a`, `P055-b`, `P055-c`, `P063-a1`, `P067-arbol`, `P067-fix`. They land sequentially and are each independently verifiable. A `-v2` suffix (`P006-v2`) marks a replacement of an earlier sub-prompt's approach.
-- **One prompt = one branch: `feat/P0NN-short-name`** (lowercase, hyphen-separated, e.g. `feat/P067-docs`, `feat/P068-camera-framing`, `fix/P066-pointer-events`). The branch is cut from `dev` and its PR targets `dev` (AGENTS.md §2).
-- **A prompt is "done" when:** its verification checklist passes, it is **committed** on its `feat/P0NN-*` branch, and its PR is **approved and merged by the human**. Pushing and merging are the human's actions; an agent never does either.
-- **Prompts are grouped into blocks by theme** — Foundation, Simulation core, Render + UI, Interaction, and so on. Blocks are labels for orientation, not gates: a block does not have to complete before the next one starts, and a block can span non-adjacent prompt numbers.
-
-Commit messages follow the pattern `type(area): description (P0NN)`. The `(P0NN)` tag ties the commit back to the prompt that authored it. Every report produced for a prompt must follow the mandatory format in **docs/PROMPT_CONVENTIONS.md**.
-
----
-
-## 4. Status Legend
-
-| Symbol | Meaning                                                                |
-| ------ | ---------------------------------------------------------------------- |
-| ✅     | **Done** — committed, verified and merged                              |
-| 🚧     | **In progress** — currently being worked on                            |
-| 📋     | **Planned** — specific, scheduled, awaiting implementation (section 6) |
-| 💡     | **Idea** — documented, not scheduled (section 7)                       |
-| 🧊     | **Frozen** — explicitly out of MVP scope (section 8)                   |
-
----
-
-## 5. Completed Work (P001 to P066)
-
-Every prompt completed through P066, grouped by block. The **Commit** column shows the short hash of the commit that landed the prompt when the mapping is unambiguous. **—** means the prompt landed only inside a bundled (multi-prompt) commit or has no dedicated commit; the notes under the tables name the bundling commits, and `git log --oneline` has the full sequence.
-
-### Block: Foundation
-
-| Prompt   | Title                                               | Commit    | Status |
-| -------- | --------------------------------------------------- | --------- | ------ |
-| P001     | package.json + tsconfig + vite.config + .gitignore  | `1ae197a` | ✅     |
-| P001-fix | Housekeeping (gitignore, changelog, legacy archive) | `814f2f5` | ✅     |
-| P002     | index.html shell + main.ts stub                     | `2d877fe` | ✅     |
-| P003     | Layout stylesheet + Vite wire                       | `0e82cae` | ✅     |
-| P004     | core/config.ts balance constants                    | `d4e8830` | ✅     |
-| P004-fix | Reconcile config with prototype                     | `b6cada4` | ✅     |
-
-### Block: Simulation core
-
-| Prompt      | Title                                                 | Commit    | Status |
-| ----------- | ----------------------------------------------------- | --------- | ------ |
-| P005        | Render generated world + seeded RNG                   | `7c3c51c` | ✅     |
-| P006        | Spawn factions + wander                               | `5dec021` | ✅     |
-| P006-v2     | Fix spawn                                             | —         | ✅     |
-| P007        | Fixed-timestep loop (umbrella, closed by P007a/b)     | —         | ✅     |
-| P007a       | Fixed-timestep loop                                   | `f3ee426` | ✅     |
-| P007a-fix   | Restore wander speed                                  | —         | ✅     |
-| P007b       | Hunger, food seeking, eating, starvation              | `ab0f583` | ✅     |
-| P008        | Food loop (umbrella, closed by P008a–d)               | —         | ✅     |
-| P008a       | Distribute food-seeking                               | `092d322` | ✅     |
-| P008b       | Tile food regen                                       | `fba905a` | ✅     |
-| P008c       | Align food scale                                      | —         | ✅     |
-| P008d       | Balance food economy                                  | `09d3943` | ✅     |
-| P009        | Topbar with live sim stats                            | `b6401a0` | ✅     |
-| P009b       | Label topbar stats                                    | —         | ✅     |
-| P009c       | Speed controls                                        | —         | ✅     |
-| P010        | Reproduction                                          | —         | ✅     |
-| P010-fix    | Tune thresholds and randomize world seed              | —         | ✅     |
-| P010-fix2   | HP regen, eligibility debug, reject tiny islands      | —         | ✅     |
-| P010-fix3   | Soften island mask                                    | —         | ✅     |
-| P010-fix4   | Eat regardless of state                               | —         | ✅     |
-| P011        | Vitest setup + first test suites                      | —         | ✅     |
-| P011-fix    | Correct reproduction counter instrumentation          | —         | ✅     |
-| P012        | Correct age deadlock; extract repro eligibility       | —         | ✅     |
-| P013        | Port reproduction from legacy                         | —         | ✅     |
-| P014        | Port AI state machine and movement                    | `d2aa64d` | ✅     |
-| P015        | Settlements emergence                                 | —         | ✅     |
-| P016        | Desertification                                       | —         | ✅     |
-| P016-b      | Balance degradation                                   | —         | ✅     |
-| P016-fix    | Adjust                                                | —         | ✅     |
-| P017        | Pause on extinction; fix settlement leakage           | —         | ✅     |
-| P018        | Green-terrain gen, spawn fixes, settlement cap        | —         | ✅     |
-| P019        | Enforce population cap; consolidate settlements       | —         | ✅     |
-| P020        | Fertile patches                                       | —         | ✅     |
-| P021        | Home range per creature; tighter fertility            | `9f1810e` | ✅     |
-| P022        | Strict home clamp; faction-level home                 | —         | ✅     |
-| P023        | Home range (continuation of P022)                     | —         | ✅     |
-| P024        | Clamp newborn position to home ring                   | —         | ✅     |
-| P025        | Homeward bias; static settlements                     | —         | ✅     |
-| P026        | Settlement persistence, higher eat throughput         | —         | ✅     |
-| P026-fix    | Wider food vision; dynamic repro cost                 | —         | ✅     |
-| P026-fix-v2 | Re-tune of P026-fix                                   | `5bd4b1e` | ✅     |
-| P027        | Per-faction console stats; SEEK_FOOD scans home range | `d82c560` | ✅     |
-| P028        | Raise faction food throughput                         | `15e2f52` | ✅     |
-| P029        | Era tracking and era-based time rate                  | `88b130a` | ✅     |
-
-### Block: Render + UI
-
-| Prompt    | Title                                                    | Commit    | Status |
-| --------- | -------------------------------------------------------- | --------- | ------ |
-| P030      | Sprite integration (terrain, food, creature)             | `9a8ae7f` | ✅     |
-| P031      | Wheat overlay opacity                                    | —         | ✅     |
-| P031-fix  | Wheat alpha scales with tile capacity                    | `ae37978` | ✅     |
-| P031-fix2 | Forest falls back to color                               | `4506617` | ✅     |
-| P032      | Terrain cache offscreen                                  | `25ebb62` | ✅     |
-| P032-fix  | Rebuild cache on sprite load                             | `e10a1cd` | ✅     |
-| P033      | Settlement food storage (umbrella, closed by P033-a/b)   | —         | ✅     |
-| P033-a    | storedFood and carriedFood fields                        | `44125ac` | ✅     |
-| P033-b    | Carried food deposit at settlements                      | —         | ✅     |
-| P034      | Deposits flow through settlements                        | `a2dd628` | ✅     |
-| P035      | Faster drain; 2-creature seed                            | `f035a69` | ✅     |
-| P036      | Mill founding logic + rendering                          | `4108f32` | ✅     |
-| P036-fix  | Drain 0.2, mill cost 8                                   | —         | ✅     |
-| P036-fix2 | Lower mill distance threshold                            | —         | ✅     |
-| P037      | Mill size 7x7, deposit retarget, capital hard-lock       | `6e139e9` | ✅     |
-| P038      | Scale home-range rings by settlement kind                | `df7afff` | ✅     |
-| P039      | 2-column layout with canvas-dominant view                | `83503b5` | ✅     |
-| P040      | Camera (umbrella, closed by P040-a/b/c)                  | —         | ✅     |
-| P040-a    | Camera with drag-to-pan                                  | `c7f77be` | ✅     |
-| P040-b    | Cursor-anchored wheel zoom                               | `c5aa619` | ✅     |
-| P040-c    | Enlarge to 200x200 with cached wheat overlay             | `736d7ea` | ✅     |
-| P041      | ROADMAP v0.2.0 rewrite                                   | `cc63850` | ✅     |
-| P042      | Modal system + DNA tree placeholder                      | `fc53436` | ✅     |
-| P043      | Rings below entities; larger settlement squares          | `ffd5793` | ✅     |
-| P044      | Use capital and mill sprites                             | `e2a4fbb` | ✅     |
-| P045      | Click-to-inspect dossiers as floating panels             | `17828ab` | ✅     |
-| P046      | Sidebar cleanup (umbrella, closed by P046-a/b)           | —         | ✅     |
-| P046-a    | Icon-only sidebar, seed display, remove creature dossier | `78ab88c` | ✅     |
-| P046-b    | Allow sidebar tooltip overflow                           | `3a74645` | ✅     |
-| P047      | Realistic time scale (60s/year base) and speed buttons   | `3abff92` | ✅     |
-| P048      | 30 placeholder skills in DNA tree                        | `24a1de9` | ✅     |
-
-### Block: Interaction
-
-| Prompt    | Title                                                               | Commit    | Status |
-| --------- | ------------------------------------------------------------------- | --------- | ------ |
-| P049      | Live-updating settlement panel with age, neighbors, faction pop     | —         | ✅     |
-| P050      | Advance world.age; scout exploration founds mills                   | `187f7f9` | ✅     |
-| P051      | Card decision modal with 12 cards                                   | `256a8fd` | ✅     |
-| P052      | Scout orbits settlement and founds mills                            | `569d798` | ✅     |
-| P052-fix  | Scout wanders in ring, one per faction, slower                      | `38c0a52` | ✅     |
-| P052-fix2 | Scout mill founding diagnostics and relaxed thresholds              | `4e48eb5` | ✅     |
-| P052-fix3 | Wrap step in try/catch to prevent silent loop death                 | `e9f3686` | ✅     |
-| P053      | Restore log panel, rate-limit scout logs, raise scout mill distance | `b54142d` | ✅     |
-| P054      | Autosave, beforeunload save, and boot load                          | `9001b53` | ✅     |
-
-### Block: Organization
-
-| Prompt | Title                                                 | Commit    | Status |
-| ------ | ----------------------------------------------------- | --------- | ------ |
-| P055   | Organization (umbrella, closed by P055-a–d)            | —         | ✅     |
-| P055-a | ROADMAP v0.3.0 rewrite; PROMPT_CONVENTIONS.md created | `5954f4f` | ✅     |
-| P055-b | Convention update — align report format; add rule R11 | `961d5ff` | ✅     |
-| P055-c | Testing audit + roadmap catch-up                      | `d406238` | ✅     |
-| P055-d | Close P055; schedule T1–T5 test prompts and CI        | `5fe679c` | ✅     |
-
-### Block: New game + housing + tests
-
-| Prompt     | Title                                                                             | Commit    | Status |
-| ---------- | --------------------------------------------------------------------------------- | --------- | ------ |
-| P056       | New game reset                                                                    | `3ca280f` | ✅     |
-| P056.5a    | Test T1: save/load round-trip (`core/save.ts`)                                    | `132feac` | ✅     |
-| P056.5b    | Test T2: scout mill founding extraction (`sim/scout.ts`)                          | `e05f0ec` | ✅     |
-| P056.5c    | Test T3: economy basics (`storedFood` drain + card deck draw)                     | `692040b` | ✅     |
-| P056.5d    | Test T4: determinism and exact clamps                                             | `c8910dc` | ✅     |
-| P056.5e    | Test T5: loop and economy integration                                             | `a3752f5` | ✅     |
-| P056.5f    | CI workflow (GitHub Actions)                                                      | `26b4307` | ✅     |
-| P057       | Housing + aging + population cap (umbrella)                                       | —         | ✅     |
-| P057-a     | Natural aging and death                                                           | `6066f72` | ✅     |
-| P057-a-fix | Fix units bug (age in sim years)                                                  | `6066f72` | ✅     |
-| P057-b     | Housing cap (HOME=15, +10 per house)                                              | `538f7c8` | ✅     |
-| P057-c     | Reproduction cooldown + max 3 children per creature                               | `b49b3c8` | ✅     |
-| P057-d     | Buildable houses with colored-square placeholder                                  | `34dcc32` | ✅     |
-| P057-e     | Biological reproduction limits, RP per child, hide global food                    | `ad808f0` | ✅     |
-| P057-f     | Capital founds at 10 pop, disable auto mills                                      | `80d0450` | ✅     |
-| P057-g1    | Functional skill tree with RP purchase                                            | `b1788be` | ✅     |
-| P057-g2    | Remove manual build buttons, campfire placeholder, strict bed cap, mitosis skills | `275d395` | ✅     |
-| P057-g3b   | Autonomous scout sending                                                          | `1e74951` | ✅     |
-| P058       | Micro-Settlement Logistics (umbrella, closed by P058-a/b/c)                       | —         | ✅     |
-| P058-a     | Home reassignment to nearest mill                                                 | `2245710` | ✅     |
-| P058-b     | Hauler role (transport food from mill to capital)                                 | `1aee415` | ✅     |
-| P058-c     | Capital deposit + log entries; `stepAI` state optional                            | `86e2bab` | ✅     |
-
-### Block: Economy + skills + cards
-
-| Prompt  | Title                                                                        | Commit    | Status |
-| ------- | ---------------------------------------------------------------------------- | --------- | ------ |
-| P059    | Tiered Skill Tree (umbrella, closed by P059-a/b1/b2/b3/c)                    | —         | ✅     |
-| P059-a  | Tiered house skill (Vessel Volumetrics, 400/800/1500 RP)                     | `cf862a7` | ✅     |
-| P059-b1 | Scout FSM + Tier 1 (Chemotaxis Scanners, 300 RP)                             | `4c7aa13` | ✅     |
-| P059-b2 | Tier 2 (Pheromone Trailblazing, 600 RP, 1.5× speed/radius)                   | `12bcea5` | ✅     |
-| P059-b3 | Tier 3 (Synaptic Mapping, 1200 RP, 3 scouts, 20% mill discount)              | `796206f` | ✅     |
-| P059-c  | UI polish for tiered skills                                                  | `25474a4` | ✅     |
-| P060    | Functional Skill Tree (umbrella, closed by P057-g1/g2)                       | —         | ✅     |
-| P061    | Tech Card Redesign (umbrella, closed by P061-a/b)                            | —         | ✅     |
-| P061-a  | CardEffect union + `applyCardEffect` pure fn + tests                         | `2d7f6ce` | ✅     |
-| P061-b  | Card selection flow: apply effect, discard 3 cards, close modal, reset timer | `3eba35d` | ✅     |
-
-### Block: Petri dish + menu + cards + HUD
-
-| Prompt     | Title                                                                     | Commit    | Status |
-| ---------- | ------------------------------------------------------------------------- | --------- | ------ |
-| P062       | 100% Map + Floating UI (umbrella, closed by P062-a/b/c)                   | —         | ✅     |
-| P062-a     | Full-viewport canvas + 100% zoom-out (fit whole map)                      | `c9dd39d` | ✅     |
-| P062-b     | Tactical LOD: distant buildings as cubes, paths as 1 px                   | `b062cb3` | ✅     |
-| P062-c     | Glassmorphism overlay + pointer-events (CSS-only UI restyle)              | `3914483` | ✅     |
-| P063       | Petri Dish Boundary, Small preset (umbrella, closed by P063-a1…h)         | —         | ✅     |
-| P063-a1    | `isWalkableActive` + home-range tests                                     | `9def8bd` | ✅     |
-| P063-a2    | ICE terrain type                                                          | `03e6124` | ✅     |
-| P063-a3    | Petri dish mask + fertility fix                                           | `3200c69` | ✅     |
-| P063-b1    | `TERRAIN_INDEX` maps ICE                                                  | `20ca1d0` | ✅     |
-| P063-b2    | Petri dish composition (metal + agar + rings)                             | `e4afea8` | ✅     |
-| P063-b3b4c | Visible ICE band + agar ring + glass reflection                           | `de11a65` | ✅     |
-| P063-e     | Wheat cache dirty-flag + 24-frame fallback                                | `16572c7` | ✅     |
-| P063-f     | Tile-level cull in `buildTerrainCache`                                    | `93b0b31` | ✅     |
-| P063-g     | Viewport culling for entities and settlements                             | `4f97761` | ✅     |
-| P063-h     | Photographic desk background                                              | `01f65da` | ✅     |
-| P063-d     | Docs rollup, milestones table, CHANGELOG `[Unreleased]`                   | `e746858` | ✅     |
-| P064       | Main menu + 5 save slots (RLE payload)                                    | `f32a114` | ✅     |
-| P064-fix   | Persist new plate name on slot overwrite                                  | `9f0a5bc` | ✅     |
-| P065       | Deck of Decisions (3-card draw, invisible countdown, world events)        | `e4160db` | ✅     |
-| P066       | Sci-fi Petri Dish HUD (structure, tokens, real data)                      | `23cc9e0` | ✅     |
-| P066-fix   | Restore `pointer-events` on HUD panels (real clicks)                      | `6ea7437` | ✅     |
-
-### Block: UI compliance (M6-bis)
-
-| Prompt     | Title                                                                    | Commit    | Status |
-| ---------- | ------------------------------------------------------------------------ | --------- | ------ |
-| P067-arbol | Visual skill tree: hexagonal SVG graph, tier cards, progress donut        | —         | ✅     |
-
----
-
-## Open Questions
-
-- **ADN is strictly tied to births (+30 RP per child). Food collection does not grant ADN.**
-
-Notes on the **—** rows:
-
-- **Bundled commits** (prompt IDs appear together in one commit message): P008c with P008b in `edfdc7b`; P009b + P009c in `0b01d71`; P012 + P013 in `4f49b9b`; P015–P017 in `5cc3e66`; P018 + P019 in `112ebca`; P023–P026 in `53b7d0a`; P049 with P047 in `b002888`.
-- **No dedicated commit** (work landed consolidated in neighboring commits or during the prompt renumbering): P006-v2 (refined in place inside `5dec021`), P007a-fix, the P010/P010-fix\* series, the P011/P011-fix pair, P016-b, P016-fix, P020, P022, P031, P033-b, P036-fix, P036-fix2. **P057** and **P060** are umbrellas closed by their sub-prompts; neither has a commit of its own.
-- `5dec021` ("Adding basical spawn points") is the untagged commit that landed P006's spawn work; `e10a1cd` is tagged `(P032)` but its content (rebuild cache on sprite load) is P032-fix's scope.
-- P050 also includes the follow-up `a489e23` (ADN stat display for exploration).
-- Non-prompt housekeeping commits (sprite art `554f7f4`, `.pxo` untracking `cf060ae`/`35bbe85`, ignores `89fb670`/`f3a918d`) are not prompt rows but are part of the history.
-
----
-
-## 6. Next Work (ordered by milestone)
-
-Size is an estimate (Chico / Mediano / Grande). **Depends on** lists the prompts (or milestones) that must land first. Each acceptance criterion is checked by the prompt's own VERIFY section.
-
-### 6.0 Milestones (release gates)
-
-| Milestone | Objetivo | Prompts / rango | Estado |
-| --- | --- | --- | --- |
-| M0 — Base jugable | `npm run dev` corre; mundo, facciones, comida y reproducción | P001–P029 | ✅ |
-| M1 — Render + UI | Sprites, cámara, dossiers, DNA tree placeholder | P030–P048 | ✅ |
-| M2 — Interacción | Cartas, scouts, autosave, new game | P049–P056 | ✅ |
-| M3 — Economía + skills | Housing, logística, skill tree, cartas funcionales | P057–P061 | ✅ |
-| M4 — Borde del plato | ICE + agar + vidrio visibles, culling de entidades | P062–P063 | ✅ |
-| M5 — Menú + slots | Main menu, 5 slots de guardado | P064 | ✅ |
-| M5-bis — GDD compliance (cartas) | §16 Cards of Decision: 3 cartas / 60 s / retardo invisible | P065 | ✅ |
-| M5-ter — HUD sci-fi | HUD del plato con datos reales, responsive 1280–2560, clics reales | P066 + P066-fix | ✅ |
-| **M6-bis — UI compliance** | Árbol de habilidades visual + limpieza de CSS muerto | P067-arbol, P067-fix | 📋 |
-| **M6 — MVP Dish 1** | Dish 1 jugable de célula a colonia lunar, con final y legado mínimo | P068–P075 | 📋 |
-| **M7 — Polish** | Sprites, minimapa, log rico, sonido, accesibilidad | P076–P080 | 📋 |
-| **Deuda de tests** | Los 8 prompts de `docs/TESTING_AUDIT.md` | TD1–TD8 | 📋 (parcial) |
-
-Nota: las etiquetas `M6-bis` / `M7` de la tabla anterior de v0.3.0 se renumeraron para que M6 sea el hito MVP y no un cajón de compliance. El histórico no cambia; sólo cambian las etiquetas a partir de esta versión.
-
-### 6.1 M6-bis — UI compliance
-
-| Prompt | Title | Depends on | Size | Acceptance criterion |
-| --- | --- | --- | --- | --- |
-| P067-arbol | Árbol de habilidades visual según `docs/design/skill-tree-target.png` | P057-g1, P059-a/b/c | Grande | ✅ Implementado: grafo SVG hexagonal (11 nodos, 6 aristas), tarjetas de tiers, donut de progreso, selector de era. Evidencia en `docs/evidence/P067/`. |
-| P067-fix | Limpieza de CSS muerto del HUD (`#topbar`, `#left-sidebar`, restos P001/P062) | P066, P066-fix | Chico | Se eliminan de `src/styles/main.css` las reglas sin nodo en el DOM; `grep` de cada selector eliminado no devuelve usos (pegado en el reporte); build y suite en verde; sin cambio visual (captura antes/después). |
-
-### 6.2 M6 — MVP Dish 1
-
-| Prompt | Title | Depends on | Size | Acceptance criterion |
-| --- | --- | --- | --- | --- |
-| P068 | Encuadre de cámara/zoom al arrancar (plato completo, sin vacío) | P040-b, P062-a | Chico | Al entrar a una partida el plato entero queda encuadrado y centrado a cualquier resolución de 1280×720 a 2560×1440, sin bandas vacías ni recorte; test de `fitCamera` (zoom y centro esperados) + comprobación con carga real. |
-| P069 | Condiciones de victoria/derrota (colonia lunar / mundo inhabitable) | P057, P063 | Grande | Existe un estado de partida terminal: victoria al alcanzar la era lunar con colonia estable, derrota si la biosfera colapsa; overlay con causa, año y opción de volver al menú; tests de la función pura de evaluación y verificación con partida real. |
-| P070 | Diario de era + paleta por era | P029, P066 | Mediano | Cada cambio de era escribe una entrada en el diario y aplica una paleta documentada en el GDD; tests de selección de paleta por índice de era y comprobación visual de las 2 primeras eras. |
-| P071 | Informe de progreso offline | P054, P064 | Mediano | Al cargar un slot con tiempo real transcurrido se muestra un resumen (años simulados, población, eventos) y la simulación avanzada es determinista para el mismo delta; test de la función pura de resumen + carga real de un slot antiguo. |
-| P072 | Legado mínimo (meta-progresión entre partidas) | P069 | Grande | Al terminar una partida se otorgan créditos de legado según el GDD §20 y se guardan en una clave de perfil separada del slot; tests de otorgamiento y de aislamiento del perfil; verificación con dos partidas consecutivas. |
-| P073 | Playtest end-to-end de Dish 1 + pasada de balance | P068–P072 | Mediano | Una partida completa de célula a colonia lunar es jugable sin bloqueos; los números quedan anotados en la tabla de balance del GDD §25; informe con duración, años por era y puntos de fricción. |
-| P074 | Sprite `house.png` + arte de estructuras pendiente | P030, P044 | Chico | Las casas usan sprite propio (no cuadrado de color) y el fallback a color sigue funcionando si el sprite no carga; sin cambios de simulación. |
-| P075 | Cierre de MVP: rollup de docs y versión | P073 | Chico | ROADMAP, GDD, CHANGELOG y README reflejan el MVP; `[Unreleased]` se promueve a una versión decidida por el humano; build + suite en verde. |
-
-### 6.3 M7 — Polish
-
-| Prompt | Title | Depends on | Size | Acceptance criterion |
-| --- | --- | --- | --- | --- |
-| P076 | Sprites post-MCP (terreno y criaturas restantes) | P074 | Mediano | Todo elemento dibujado tiene sprite o fallback documentado; sin regresiones de rendimiento frente a los targets del GDD §24.1. |
-| P077 | Marcadores en el minimapa (capital, molinos, exploradores) | P066 | Chico | El minimapa dibuja marcadores distinguibles por tipo y facción; test de la función pura de marcadores + comprobación visual. |
-| P078 | Log más rico (filtros, tipos, historial) | P066, P065 | Mediano | El log filtra por tipo (info/warn/evento) y conserva historial tras recargar; tests del filtro y verificación con eventos reales. |
-| P079 | Sonido (eventos, cartas, UI) | P065, P066 | Mediano | Los eventos principales tienen sonido, con volumen y mute persistentes; sin autoplay bloqueante. |
-| P080 | Pasada de accesibilidad | M6 completo | Mediano | Contraste AA en paneles del HUD, foco visible en todos los controles, navegación por teclado en modales; auditoría anotada en el reporte. |
-
-### 6.4 Deuda de tests (después de M6)
-
-Derivada de `docs/TESTING_AUDIT.md` §5. TD1–TD5 ya están cubiertos por P056.5a–e; se listan para conservar la numeración del audit. Los IDs `TDn` son una propuesta de esta versión y pueden renumerarse al abrir cada prompt.
-
-| Prompt | Title | Depends on | Size | Acceptance criterion |
-| --- | --- | --- | --- | --- |
-| TD1 | Save/load safety ✅ | — | Chico | Cubierto por P056.5a (`132feac`). |
-| TD2 | Scout mill founding extraction ✅ | — | Mediano | Cubierto por P056.5b (`e05f0ec`). |
-| TD3 | Economy basics ✅ | — | Chico | Cubierto por P056.5c (`692040b`). |
-| TD4 | Determinism and exact clamps ✅ | — | Chico | Cubierto por P056.5d (`c8910dc`). |
-| TD5 | Loop and economy integration ✅ | — | Mediano | Cubierto por P056.5e (`a3752f5`). |
-| TD6 | Wire the 20-tile founding check into `scoutFSM` | TD2 | Chico | `scoutFSM` usa la decisión extraída (no una copia inline); test de integración que falla si el umbral vuelve a divergir. |
-| TD7 | Pin the `step` error reporting contract | TD5 | Chico | Un `step` que lanza dispara `console.error('[step] uncaught exception:', err)`; test con spy. |
-| TD8 | Pure render/camera math + data tables | — | Mediano | `camera.ts` (`zoomAt`, `screenToWorld`), `data/skills.ts` y `data/tools.ts` tienen tests de forma, unicidad de ids y valores exactos. |
-
----
-
-## 7. Ideas / Not Scheduled
-
-Ideas discussed but not scheduled. They are documented here so they do not get lost; they are not assigned a prompt number until someone picks them up.
-
-### 7.1 Pending from P066 (HUD)
-
-- **Camera/zoom framing at boot** — today the boot view does not frame the whole plate; the player starts on a partial view. Candidate for P068 (see §6.2) if the human promotes it.
-- **`house.png` sprite is missing** — houses render as colored squares; candidate for P074.
-- **Bespoke dock icons** — the six dock buttons use emoji; a custom icon set is an art decision (M7).
-- **Minimap markers** — capital/mill/scout positions are not drawn on the minimap; candidate for P077.
-- **Richer event log** — the log has timestamps and a warn kind, but no filters or persisted history; candidate for P078.
-- **Dead CSS cleanup** — `#topbar` and `#left-sidebar` rules survive in `src/styles/main.css` with no matching DOM nodes. Scheduled as **P067-fix** (§6.1).
-
-### 7.2 Product ideas
-
-- **Black Market Contraband (Meta-progression / Prestige)**
-  - **Value of the Plate:** Each active Petri dish computes a market value (maturity index) based on faction tech progress, eras reached, and total birth history.
-  - **Package & Liquidate Sample:** A button in the pause menu allows the player to voluntarily destroy the current plate. The current run is lost, but the scientist earns a permanent global currency called "Contraband Credits".
-  - **Desktop Store (Permanent Progress):** Spend Contraband Credits on the main menu to unlock:
-    - New Petri dish types (maps with specific agar properties or bacterial infection rates).
-    - Stronger chemical reagents in the lab toolbar.
-    - Increased genetic points budget for faction initial build.
-  - **Technical note:** The profile (Contraband Credits and unlocked tools) must be saved in a separate localStorage key (e.g., `microcosm:profile`) independent of the active dish save (`microcosm:save`). Prepare the global data structures for this now, even if the UI is post-MVP.
-
-- **Isometric tilt** — Apply `ctx.transform()` to give the map a slight 15–20° tilt. _Status: tested in a session; looked wrong with the current sprites because they are drawn front-facing. Post-MVP._
-- **Real isometric renderer** — Migrate to a Canvas 2D isometric renderer or a Three.js isometric camera. _Status: requires new sprites drawn at 2:1 diamond proportions and a new render pipeline. Post-MVP, and only if the game warrants the investment._
-- **Multiple resources** — Gold, iron, stone, animals. _Status: the architecture supports it, but the food loop needs to be mastered first._
-- **Ant-colony logistics** — Villagers with explicit roles (gatherer / hauler / messenger) following defined routes. _Status: overlaps with "commerce" from the GDD. Post-MVP._
-- **Slow mode (Sapiens-style)** — Sim years 100× slower, full day/night cycle visible, per-creature stats with personal history. _Status: reuses the same engine; only the time scale and the level of detail exposed to the player change. Post-MVP._
-- **Seasonality + era palette** — Instead of a day/night cycle, seasons within each era (spring/summer/autumn/winter) with food/breeding/migration effects, combined with an era-driven palette (prehistoric clear sky, industrial smog, atomic sunset). _Status: post-MVP._
-- **Scientist prestige / Legacy** — Meta-progression between runs, as described in the GDD. _Status: post-MVP._
-- **Multiple dishes in parallel** — Per GDD §7, 6 dishes total. Dish 2 (Moon) is post-MVP. _Status: frozen until Dish 1 ships (section 8)._
-
-### 7.3 Known debts and latent bugs
-
-- Latent bug: `drainStoredFood` can push `storedFood` negative with large `dt` (linear formula, no clamp). Documented in T3 test.
-- Mojibake: `CARDS` definitions in `src/cards/definitions.ts` have UTF-8 encoding bugs (`Ã³`, `Ã­`). Cosmetic, post-MVP.
-- drawCard/drawThree/resetDeck ARE used in main.ts (card modal, ~line 924). The "no consumers" note from P056.5c was incorrect.
-- **Petri Dish presets**: `GRID_W=500, islandScale=1.25, PETRI_DISH_RADIUS_FRACTION=0.5` is the "Small" preset. P064+ will make these configurable per dish (Small / Medium / Large). Do NOT change the Small preset until P064 lands.
-- **`fertility.test.ts:38`** has a second stale predicate (`t.t === 'WATER'`) that should be canonicalized to `isWalkableActive`.
-- **`P063-a1` unknown-type test** uses `'ICE'`, now a real type. Change to `'LAVA'` to preserve the guard.
-- **`TERRAIN_INDEX`** in `canvas.ts` could be replaced by `TERRAIN_TYPES.indexOf(t)` (single source of truth). The if-chain works but drifts.
-- **ICE has no sprite**: renders as flat `#cfe8f2`. A glass-edge sprite is a future art decision.
-- **`stepAI` is O(n²)** for nearest-entity searches. Spatial hash needed when entity count exceeds ~500 (post-MVP).
-
----
-
-## 8. Frozen Scope Rule
-
-**Dish 1 (Earth) only, fully playable from a single cell to lunar colonization, is the MVP.** Dishes 2–6 (Moon, Mars, Europa, Titan, Milky Way) are documented in docs/GDD.md §7.2 for design coherence and are **not allowed to enter MVP scope**. Dish 2 content begins in the late-MVP prompts at the earliest.
-
-The same freeze applies to scope items explicitly excluded from the whole roadmap:
-
-- **Multiplayer.** The game is single-player, single-tab.
-- **Cloud saves, accounts, any backend.** Persistence is `localStorage` only (docs/GDD.md §24).
-- **Mobile-native builds.** The target is a browser game embedded on itch.io; responsive-tweaks-in-browser may be revisited, but native apps are out.
-- **Any LLM or neural network feature.** Design pillar P1 forbids it — all "AI" is classic state-machine simulation (docs/GDD.md §4, P1).
-- **Any runtime dependency that is not strictly necessary.** Zero runtime dependencies is the default; exceptions require explicit approval (docs/CONTRIBUTING.md §8).
-
-Any change to this rule requires an **explicit decision documented in docs/OPEN_QUESTIONS.md**, plus an update to docs/GDD.md §7.3 and to this section in the same commit. Scope creep discovered during a prompt is logged, not absorbed.
-
-> **Grid caveat:** The current MVP grid is 500×500 at the Small preset (P040-c enlarged it from 100×100; the P063 dish mask owns the plate radius). The design ambition in docs/GDD.md §10.1 is 500–1000. Scaling past the current preset toward that target is a future prompt, not a near-term task. The 1500-creature cap at Z3 (docs/GDD.md §24.1) still applies; the larger grid makes viewport culling more important.
-
----
-
-## 9. Dependency Graph
-
-```mermaid
-flowchart LR
-    A["Foundation<br/>P001-P004"] --> B["Sim core<br/>P005-P029"]
-    B --> C["Render + UI<br/>P030-P048"]
-    C --> D["Interaction<br/>P049-P054"]
-    D --> E["Organization<br/>P055"]
-    E --> F["New game + housing<br/>P056-P058"]
-    F --> G["Economy + skills<br/>P059-P061"]
-    G --> H["Petri dish + menu + HUD<br/>P062-P066"]
-    H --> I["M6-bis UI compliance<br/>P067-arbol / P067-fix"]
-    I --> J["M6 MVP Dish 1<br/>P068-P075"]
-    J --> K["M7 Polish<br/>P076-P080"]
-    J -.-> L["Deuda de tests<br/>TD6-TD8"]
+```text
+Milestone-0.5.0
+├── Milestone-0.5.1
+├── Milestone-0.5.2
+├── Milestone-0.5.3
+├── Milestone-0.5.4
+└── ...
 ```
 
-Notes:
+Los sub-milestones no son versiones independientes del producto. Son etapas de desarrollo pertenecientes al milestone principal.
 
-- Foundation → Sim core → Render + UI → Interaction (P001–P054) is the completed spine; P055–P066 are also complete.
-- Arrows show the primary dependency flow. The dashed arrow means the test-debt prompts can start as soon as M6 lands, in parallel with M7.
-- M6-bis (UI compliance) is deliberately *before* M6: the skill tree and the dead CSS are small and unblock a legible MVP review.
+**Un milestone principal permanece abierto hasta que todos sus sub-milestones hayan sido completados, integrados, verificados y aprobados.**
+
+## 1.1 Fuente de verdad
+
+`docs/GDD.md` es la fuente de verdad para las decisiones de diseño del videojuego.
+
+Este ROADMAP determina el orden de implementación, los objetivos técnicos y los criterios de aceptación.
+
+Cuando exista una discrepancia:
+
+1. El GDD prevalece sobre las decisiones de implementación.
+2. Las dudas de diseño se registran en `docs/OPEN_QUESTIONS.md`.
+3. No se implementan mecánicas que no estén suficientemente definidas.
+4. Las modificaciones de alcance requieren aprobación humana.
 
 ---
 
-## 10. Changelog
+# 2. Estado actual del proyecto
 
-| Version | Date       | Summary                                                                                                                                                                                                                                                                            |
-| ------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0.4.0   | 2026-12-07 | Process alignment with the project rules: TDD mandatory, atomic commits, Conventional Commits, `master` ← `dev` ← `feat/P0NN-*`, human-approved PRs. Completed work extended to P066 (incl. P064-fix, P066-fix, P056.5a–f, P059–P063). Next work reordered by milestone (M6-bis, M6, M7, test debt) with dependencies and acceptance criteria. P066 pending items moved to Ideas. Mermaid graph redrawn. |
-| 0.3.0   | 2026-10-22 | Prompts P001–P054 marked completed. Renumbered and realigned P055–P064 to match the actual naming used in the project. Ideas section added. Mermaid graph redrawn.                                                                                                                 |
-| 0.2.0   | 2026-10-08 | Restructure from phase-based to prompt-based. Completed work (P001–P040-c) documented in section 5, grouped by block. Next work (P041–P056) and ideas sections added. Mermaid graph replaced with block diagram. Frozen scope rule preserved (section 8). Version bumped to 0.2.0. |
-| 0.1.1   | 2026-10-03 | Phase 0 status corrected to reflect pending ARCHITECTURE.md.                                                                                                                                                                                                                       |
-| 0.1.0   | 2026-10-03 | First version. Phases 0–9 defined with goals, deliverables, definitions of done, dependency graph, frozen scope rule, and roadmap-level exclusions.                                                                                                                                |
+## 2.1 Punto de partida
+
+**Milestone-0.4.0 — Foundation & Core Gameplay**
+
+Estado: versión de referencia actual.
+
+El trabajo histórico P001–P067 ha construido la base técnica y funcional de Microcosm.
+
+Entre los componentes implementados se encuentran:
+
+- Motor de simulación determinista.
+- Generación de mundos mediante seeded RNG.
+- Facciones, criaturas y reproducción.
+- Economía de alimentos.
+- Asentamientos, capitales y molinos.
+- Sistema de exploración y scouts.
+- Sistema de eras.
+- Árbol de habilidades y ADN.
+- Sistema de cartas y eventos.
+- Viviendas y población.
+- Cámara, zoom y navegación.
+- Renderizado mediante Canvas 2D.
+- Interfaz de Petri Dish.
+- Menú principal y slots de guardado.
+- Persistencia local.
+- Skill Tree visual.
+- Infraestructura de pruebas y CI.
+
+## 2.2 Historial de desarrollo
+
+Los identificadores históricos P001–P067 se conservan como referencia del trabajo realizado.
+
+No deben utilizarse para planificar nuevos desarrollos.
+
+Los commits anteriores tampoco necesitan renombrarse: el historial de Git debe permanecer intacto.
+
+A partir de Milestone-0.5.0, toda nueva planificación, rama, reporte y documentación debe utilizar exclusivamente la nomenclatura de milestones.
+
+---
+
+# 3. Principios de desarrollo
+
+## 3.1 Principios de producto
+
+1. **Playable at every integration:** la rama de integración debe mantener una versión ejecutable del videojuego.
+2. **GDD first:** ninguna mecánica nueva se implementa sin una definición de diseño suficiente.
+3. **Deterministic simulation:** la simulación debe conservar su comportamiento determinista cuando corresponda.
+4. **Performance matters:** los objetivos de rendimiento definidos en el GDD son criterios de aceptación.
+5. **Documentation ships with code:** los cambios funcionales deben actualizar su documentación.
+6. **Frozen MVP scope:** Dish 1 (Earth) es el único contenido incluido en el MVP.
+7. **No unnecessary complexity:** evitar arquitecturas, dependencias y abstracciones que no aporten valor al proyecto.
+
+## 3.2 Principios técnicos
+
+- TDD obligatorio para código nuevo: Red → Green → Refactor.
+- Pruebas de regresión antes de finalizar cualquier cambio.
+- Commits atómicos y descriptivos.
+- Conventional Commits obligatorio.
+- No introducir dependencias runtime sin justificación y aprobación.
+- No sobrescribir cambios humanos.
+- No eliminar código sin comprobar sus dependencias.
+- Mantener separación entre simulación, dominio, renderizado e interfaz.
+- Mantener compatibilidad con el sistema de guardado existente, salvo modificación aprobada.
+
+## 3.3 Principios de colaboración con agentes
+
+Los agentes de desarrollo deben:
+
+- Trabajar exclusivamente sobre el milestone asignado.
+- Consultar el GDD y la documentación relevante antes de implementar.
+- No ampliar el alcance por iniciativa propia.
+- No marcar un milestone como completado sin evidencias.
+- No realizar merges automáticos.
+- No modificar `master` directamente.
+- Detenerse y reportar conflictos con cambios humanos.
+- Solicitar aclaraciones cuando existan decisiones de diseño pendientes.
+
+---
+
+# 4. Convenciones de nomenclatura
+
+## 4.1 Milestones
+
+La nomenclatura oficial será:
+
+```text
+Milestone-X.Y.Z
+```
+
+Ejemplos:
+
+- `Milestone-0.5.0`
+- `Milestone-0.5.1`
+- `Milestone-0.5.2`
+- `Milestone-0.6.0`
+- `Milestone-1.0.0`
+
+## 4.2 Interpretación
+
+- `0.5.0`: milestone principal.
+- `0.5.1`: primer sub-milestone.
+- `0.5.2`: segundo sub-milestone.
+- `0.6.0`: siguiente milestone principal.
+
+Los sub-milestones se ejecutan en el orden establecido, salvo que una dependencia justifique expresamente otra secuencia.
+
+No se utilizarán identificadores P0NN, TD1–TD8 ni nomenclaturas equivalentes para nuevas tareas de planificación.
+
+## 4.3 Branches
+
+Se mantienen las siguientes reglas:
+
+| Rama                          | Propósito                     |
+| ----------------------------- | ----------------------------- |
+| `master`                      | Versiones estables y releases |
+| `dev`                         | Integración de desarrollo     |
+| `feat/nombre-descriptivo`     | Nuevas funcionalidades        |
+| `fix/nombre-descriptivo`      | Correcciones                  |
+| `refactor/nombre-descriptivo` | Refactorizaciones             |
+
+Los nombres de las ramas describen el trabajo realizado. El milestone correspondiente debe quedar identificado en el PR y en su documentación.
+
+Ejemplos:
+
+```text
+feat/camera-framing
+feat/game-terminal-states
+feat/era-journal
+fix/offline-progression
+refactor/simulation-step
+```
+
+## 4.4 Commits
+
+Se utilizará Conventional Commits:
+
+```text
+type(area): description
+```
+
+Ejemplos:
+
+```text
+feat(camera): implement initial dish framing
+feat(gameplay): add victory and defeat states
+fix(save): correct offline progression calculation
+test(simulation): cover step error handling
+docs(roadmap): update milestone status
+```
+
+No se añadirán etiquetas P0NN a los commits nuevos.
+
+---
+
+# 5. Workflow de desarrollo
+
+## 5.1 Flujo Git
+
+```text
+master
+  └── dev
+       ├── feat/feature-name
+       ├── fix/bug-name
+       └── refactor/component-name
+```
+
+Reglas:
+
+1. `master` es exclusivamente para releases.
+2. El desarrollo se integra mediante `dev`.
+3. Las ramas de trabajo parten de `dev`.
+4. Los agentes pueden implementar, probar y preparar PRs.
+5. Los PRs requieren revisión y aprobación humana.
+6. No se permiten auto-merges.
+7. La integración final es responsabilidad humana.
+
+## 5.2 Flujo de trabajo de un milestone
+
+Cada milestone debe seguir este proceso:
+
+1. Revisar el alcance y sus dependencias.
+2. Revisar el GDD y la arquitectura existente.
+3. Identificar los archivos y componentes afectados.
+4. Definir los entregables.
+5. Implementar mediante TDD cuando corresponda.
+6. Ejecutar pruebas y verificaciones.
+7. Actualizar documentación.
+8. Preparar commits y PR.
+9. Solicitar revisión humana.
+10. Integrar y verificar el resultado.
+11. Actualizar el estado del roadmap.
+
+## 5.3 Definition of Done
+
+Un sub-milestone solo puede marcarse como completado cuando:
+
+- Todo su alcance está implementado.
+- Sus criterios de aceptación se cumplen.
+- Las pruebas correspondientes pasan.
+- No existen regresiones conocidas sin documentar.
+- La compilación funciona.
+- La documentación está actualizada.
+- Los cambios están integrados en `dev`.
+- El PR ha recibido aprobación humana.
+
+Un milestone principal solo se cierra cuando todos sus sub-milestones cumplen estas condiciones.
+
+---
+
+# 6. Milestone-0.5.0 — Dish 1 MVP Completion
+
+**Estado:** Planned  
+**Objetivo:** completar la experiencia jugable de Dish 1 (Earth), desde la aparición de una célula hasta el establecimiento de una colonia lunar.
+
+Esta versión representa el primer gran objetivo de producto de Microcosm.
+
+El resultado debe ser un videojuego funcional, con progresión comprensible, condiciones de victoria y derrota, persistencia y una experiencia completa de principio a fin.
+
+## 6.1 Milestone-0.5.1 — Project Governance & Technical Consolidation
+
+**Estado:** Planned  
+**Prioridad:** Crítica
+
+### Objetivo
+
+Alinear la documentación, las reglas de los agentes y la organización del proyecto con el nuevo sistema de milestones.
+
+Antes de continuar añadiendo funcionalidades, el proyecto debe tener un sistema de desarrollo coherente.
+
+### Alcance
+
+- Reescribir `AGENTS.md` para eliminar las convenciones P0NN.
+- Reescribir o retirar `docs/PROMPT_CONVENTIONS.md`.
+- Actualizar `docs/CONTRIBUTING.md`.
+- Actualizar el ROADMAP con la nueva nomenclatura.
+- Conservar P001–P067 únicamente como historial.
+- Revisar y eliminar CSS obsoleto del HUD.
+- Revisar inconsistencias documentales.
+- Auditar la deuda técnica y las pruebas pendientes.
+
+### Criterios de aceptación
+
+- Ninguna instrucción activa exige identificadores P0NN.
+- Los agentes conocen el nuevo sistema de milestones.
+- Las convenciones Git están alineadas.
+- El CSS obsoleto se ha eliminado de forma segura.
+- Las pruebas existentes continúan funcionando.
+- La documentación no contiene instrucciones contradictorias.
+
+### Definition of Done
+
+El proyecto dispone de un único sistema oficial de planificación y sus reglas técnicas están alineadas con él.
+
+---
+
+## 6.2 Milestone-0.5.2 — Camera & Initial Experience
+
+**Estado:** Planned  
+**Prioridad:** Alta
+
+### Objetivo
+
+Mejorar la experiencia inicial del jugador mediante un encuadre correcto del Petri Dish.
+
+### Alcance
+
+- Ajustar la cámara al iniciar una partida.
+- Centrar correctamente el Petri Dish.
+- Calcular el zoom inicial según las dimensiones disponibles.
+- Evitar áreas vacías innecesarias.
+- Mantener el comportamiento responsive dentro de las resoluciones objetivo.
+
+### Criterios de aceptación
+
+- El plato aparece completo y centrado al iniciar una partida.
+- El encuadre funciona entre 1280×720 y 2560×1440.
+- No existen recortes involuntarios.
+- El zoom manual continúa funcionando correctamente.
+- Los cálculos de cámara tienen pruebas unitarias.
+- Se verifica visualmente el resultado.
+
+### Definition of Done
+
+El jugador puede comenzar una partida con una vista inicial clara y funcional, independientemente de la resolución soportada.
+
+---
+
+## 6.3 Milestone-0.5.3 — Game States & End Conditions
+
+**Estado:** Planned  
+**Prioridad:** Crítica
+
+### Objetivo
+
+Implementar las condiciones que determinan el final de una partida.
+
+### Alcance
+
+- Definir las condiciones de victoria.
+- Definir las condiciones de derrota.
+- Implementar la evaluación de estados terminales.
+- Crear una presentación visual del resultado.
+- Mostrar la causa del final.
+- Mostrar el año o periodo alcanzado.
+- Permitir regresar al menú principal.
+
+### Condiciones previstas
+
+**Victoria:**
+
+Alcanzar la era lunar y establecer una colonia que cumpla las condiciones de estabilidad definidas en el GDD.
+
+**Derrota:**
+
+Colapso de la biosfera o desaparición de las condiciones necesarias para la continuidad de la civilización, según las reglas del GDD.
+
+### Criterios de aceptación
+
+- La victoria se detecta correctamente.
+- La derrota se detecta correctamente.
+- Los estados terminales no permiten continuar una simulación finalizada accidentalmente.
+- El resultado se presenta claramente.
+- El retorno al menú funciona.
+- Las condiciones de evaluación cuentan con pruebas unitarias.
+- Se verifica el comportamiento mediante partidas reales.
+
+### Definition of Done
+
+Una partida puede terminar correctamente mediante victoria o derrota, con una presentación comprensible para el jugador.
+
+---
+
+## 6.4 Milestone-0.5.4 — Era Progression & Journal
+
+**Estado:** Planned  
+**Prioridad:** Alta
+
+### Objetivo
+
+Hacer que la progresión histórica del mundo resulte más visible y significativa.
+
+### Alcance
+
+- Implementar el diario de eras.
+- Registrar los cambios de era.
+- Mostrar información relevante de cada transición.
+- Aplicar paletas visuales según la era.
+- Documentar las paletas y sus correspondencias.
+- Mantener consistencia visual entre las diferentes etapas.
+
+### Criterios de aceptación
+
+- Cada cambio de era genera una entrada en el diario.
+- Las entradas no se duplican accidentalmente.
+- Las paletas se seleccionan correctamente.
+- Las transiciones no afectan negativamente al rendimiento.
+- Los datos de selección de paleta tienen pruebas.
+- Las eras implementadas se verifican visualmente.
+
+### Definition of Done
+
+El jugador puede identificar la evolución histórica de su mundo mediante información y cambios visuales coherentes.
+
+---
+
+## 6.5 Milestone-0.5.5 — Offline Progression
+
+**Estado:** Planned  
+**Prioridad:** Alta
+
+### Objetivo
+
+Mejorar la experiencia de regreso a una partida guardada después de un periodo de inactividad.
+
+### Alcance
+
+- Calcular el tiempo real transcurrido.
+- Determinar el progreso simulado correspondiente.
+- Generar un resumen de actividad.
+- Mostrar cambios relevantes durante la ausencia.
+- Mostrar evolución de población y eventos.
+- Mantener determinismo para un mismo intervalo de simulación.
+
+### Criterios de aceptación
+
+- El sistema identifica correctamente el tiempo transcurrido.
+- El informe refleja los cambios relevantes.
+- La simulación no produce resultados inconsistentes.
+- El sistema respeta los límites de seguridad del juego.
+- Se verifica la carga de partidas existentes.
+- Las funciones de cálculo y resumen tienen pruebas unitarias.
+
+### Definition of Done
+
+Al regresar a una partida, el jugador recibe un informe comprensible de lo ocurrido durante su ausencia.
+
+---
+
+## 6.6 Milestone-0.5.6 — Legacy & Meta-Progression
+
+**Estado:** Planned  
+**Prioridad:** Media
+
+### Objetivo
+
+Introducir la progresión permanente entre partidas.
+
+### Alcance
+
+- Revisar y validar el diseño del GDD §20.
+- Definir las condiciones de obtención de Legacy.
+- Implementar el cálculo de recompensas.
+- Persistir los datos del perfil independientemente de los slots.
+- Preparar la estructura de desbloqueos permanentes.
+- Mantener el aislamiento entre partidas.
+
+### Criterios de aceptación
+
+- Las recompensas siguen las reglas del GDD.
+- Los datos del perfil no se confunden con los datos de una partida.
+- Una nueva partida no elimina el progreso permanente.
+- Los slots mantienen su independencia.
+- Existen pruebas de otorgamiento y persistencia.
+- Se verifican varias partidas consecutivas.
+
+### Definition of Done
+
+El jugador puede completar una partida y conservar el progreso permanente para futuras partidas.
+
+---
+
+## 6.7 Milestone-0.5.7 — MVP Art & Missing Assets
+
+**Estado:** Planned  
+**Prioridad:** Media
+
+### Objetivo
+
+Completar los recursos visuales imprescindibles para el MVP.
+
+### Alcance
+
+- Crear e integrar `house.png`.
+- Sustituir los placeholders de las viviendas.
+- Mantener fallbacks visuales.
+- Revisar los recursos gráficos utilizados por las estructuras.
+- Verificar la consistencia visual de los elementos del MVP.
+
+### Criterios de aceptación
+
+- Las casas utilizan un sprite propio.
+- El fallback funciona si el recurso no está disponible.
+- No se producen errores de carga.
+- Los sprites mantienen sus proporciones.
+- La simulación no cambia como consecuencia de la integración gráfica.
+
+### Definition of Done
+
+Las estructuras incluidas en el MVP tienen los recursos visuales necesarios y cuentan con fallbacks seguros.
+
+---
+
+## 6.8 Milestone-0.5.8 — Gameplay Validation & Balance
+
+**Estado:** Planned  
+**Prioridad:** Crítica
+
+### Objetivo
+
+Validar que Dish 1 funciona como una experiencia completa y equilibrada.
+
+### Alcance
+
+- Ejecutar partidas completas.
+- Validar la progresión desde célula hasta colonia lunar.
+- Revisar la economía.
+- Revisar el crecimiento poblacional.
+- Revisar la progresión de eras.
+- Validar las condiciones de victoria y derrota.
+- Revisar el comportamiento de la simulación.
+- Resolver la deuda de pruebas pendiente.
+- Documentar problemas y ajustes de balance.
+
+### Deuda de pruebas conocida
+
+Se deben revisar especialmente:
+
+- Condición de fundación de asentamientos del scout y su helper compartido.
+- Contrato de reporte de errores de `step`.
+- Pruebas matemáticas de cámara (`zoomAt` y `screenToWorld`).
+- Integridad de las tablas de habilidades y herramientas.
+
+Las pruebas históricas ya cubiertas no deben duplicarse innecesariamente.
+
+### Criterios de aceptación
+
+- Una partida completa puede jugarse sin bloqueos.
+- La progresión es consistente.
+- Las condiciones de victoria y derrota funcionan.
+- No existen errores críticos conocidos.
+- Los problemas de balance están documentados.
+- La deuda de pruebas está resuelta o cuenta con excepciones aprobadas.
+- La suite completa pasa.
+- El rendimiento cumple los objetivos del GDD.
+
+### Definition of Done
+
+Dish 1 ha sido validado de principio a fin y se considera funcionalmente completo.
+
+---
+
+## 6.9 Milestone-0.5.9 — MVP Release Preparation
+
+**Estado:** Planned  
+**Prioridad:** Crítica
+
+### Objetivo
+
+Preparar la primera versión completa del MVP para su lanzamiento.
+
+### Alcance
+
+- Actualizar el GDD.
+- Actualizar el ROADMAP.
+- Actualizar CHANGELOG.
+- Actualizar README.
+- Revisar instrucciones de instalación y ejecución.
+- Ejecutar pruebas completas.
+- Ejecutar build de producción.
+- Revisar errores críticos.
+- Preparar la versión de lanzamiento.
+- Obtener aprobación humana.
+
+### Criterios de aceptación
+
+- Todos los sub-milestones anteriores están cerrados.
+- El proyecto compila correctamente.
+- La suite de pruebas pasa.
+- La experiencia completa está validada.
+- La documentación refleja el estado real del producto.
+- No existen bloqueadores de lanzamiento.
+- La versión final ha sido aprobada.
+
+### Definition of Done
+
+**Milestone-0.5.0 queda cerrado y Dish 1 MVP está listo para su lanzamiento.**
+
+---
+
+# 7. Milestone-0.6.0 — Polish & Experience
+
+**Estado:** Planned  
+**Dependencia:** Milestone-0.5.0 completado.
+
+**Objetivo:** mejorar la presentación, accesibilidad y calidad general de la experiencia de juego.
+
+Este milestone no debe introducir nuevas mecánicas fundamentales que comprometan la estabilidad del MVP.
+
+## 7.1 Milestone-0.6.1 — Visual Assets Expansion
+
+- Completar sprites pendientes de terreno.
+- Completar sprites pendientes de criaturas.
+- Revisar consistencia visual.
+- Mantener fallbacks.
+- Validar rendimiento del renderizado.
+
+**Aceptación:** todos los elementos visuales incluidos en el alcance tienen recursos propios o fallbacks documentados.
+
+## 7.2 Milestone-0.6.2 — Minimap Improvements
+
+- Añadir marcadores de capitales.
+- Añadir marcadores de molinos.
+- Añadir marcadores de scouts.
+- Diferenciar facciones.
+- Mantener sincronización con la simulación.
+
+**Aceptación:** el minimapa representa correctamente las entidades relevantes del mundo.
+
+## 7.3 Milestone-0.6.3 — Event Log Improvements
+
+- Incorporar filtros.
+- Diferenciar categorías de eventos.
+- Mejorar la presentación.
+- Conservar historial cuando corresponda.
+- Revisar persistencia y rendimiento.
+
+**Aceptación:** el jugador puede consultar y filtrar los acontecimientos relevantes de su mundo.
+
+## 7.4 Milestone-0.6.4 — Audio System
+
+- Añadir sonidos de eventos.
+- Añadir sonidos de cartas.
+- Añadir sonidos de interfaz.
+- Incorporar control de volumen.
+- Incorporar opción de silencio.
+- Persistir las preferencias.
+- Evitar autoplay bloqueante.
+
+**Aceptación:** el sistema de audio funciona de manera controlada y respeta las preferencias del jugador.
+
+## 7.5 Milestone-0.6.5 — Accessibility & UX
+
+- Revisar contraste.
+- Incorporar indicadores de foco.
+- Mejorar navegación mediante teclado.
+- Revisar modales.
+- Revisar controles interactivos.
+- Corregir problemas de accesibilidad detectados.
+
+**Aceptación:** los controles principales son accesibles mediante teclado y cumplen los objetivos de contraste definidos para el proyecto.
+
+## 7.6 Milestone-0.6.6 — Polish Release Validation
+
+- Ejecutar pruebas de regresión.
+- Validar rendimiento.
+- Revisar estabilidad.
+- Actualizar documentación.
+- Preparar release.
+- Obtener aprobación humana.
+
+**Definition of Done:** la experiencia de juego ha sido refinada sin introducir regresiones críticas.
+
+---
+
+# 8. Milestone-0.7.0 — Future Gameplay Expansion
+
+**Estado:** Not Scheduled  
+**Dependencia:** Milestone-0.6.0 completado.
+
+Este milestone queda reservado para ampliar la profundidad del gameplay después de consolidar Dish 1.
+
+Las siguientes funcionalidades son candidatas, no compromisos de implementación.
+
+Posibles áreas:
+
+- Nuevos recursos.
+- Roles especializados de criaturas.
+- Logística avanzada de colonias.
+- Ciclos estacionales.
+- Mayor profundidad de progresión tecnológica.
+- Nuevas interacciones del jugador.
+- Sistemas adicionales de gestión.
+
+Cada propuesta deberá contar con una definición de diseño en el GDD antes de entrar en planificación.
+
+---
+
+# 9. Milestone-1.0.0 — First Major Release
+
+**Estado:** Not Scheduled
+
+**Objetivo:** consolidar una versión 1.0 estable de Microcosm.
+
+El alcance definitivo se establecerá después de evaluar las versiones 0.5.0, 0.6.0 y 0.7.0.
+
+Los criterios generales serán:
+
+- Experiencia de juego estable.
+- Sistemas principales completos.
+- Rendimiento validado.
+- Interfaz consistente.
+- Accesibilidad revisada.
+- Persistencia fiable.
+- Documentación completa.
+- Ausencia de errores críticos conocidos.
+- Release aprobada.
+
+No se asumirá que la versión 1.0 requiere implementar todas las ideas futuras.
+
+---
+
+# 10. Ideas y funcionalidades no planificadas
+
+Las siguientes ideas permanecen fuera de los milestones actuales.
+
+No deben implementarse hasta que exista una decisión explícita de planificación.
+
+## 10.1 Expansión de Petri Dishes
+
+El GDD contempla seis escenarios:
+
+- Dish 1 — Earth.
+- Dish 2 — Moon.
+- Dish 3 — Mars.
+- Dish 4 — Europa.
+- Dish 5 — Titan.
+- Dish 6 — Milky Way.
+
+Dish 1 es el único escenario incluido en el MVP.
+
+Los demás escenarios permanecen fuera del alcance hasta una planificación posterior.
+
+## 10.2 Sistemas de gameplay futuros
+
+- Mercado negro y Contraband Credits.
+- Nuevos reactivos y herramientas.
+- Nuevos tipos de Petri Dish.
+- Isometric renderer.
+- Inclinación visual del escenario.
+- Recursos adicionales: oro, hierro, piedra y animales.
+- Roles de recolector, transportista y mensajero.
+- Ciclos día/noche.
+- Estaciones y efectos ambientales.
+- Simulación de mayor profundidad individual.
+- Expansión del sistema Legacy.
+
+## 10.3 Mejoras técnicas futuras
+
+- Optimización mediante spatial hashing cuando el volumen de entidades lo justifique.
+- Mejoras de rendimiento para poblaciones mayores.
+- Optimización de renderizado.
+- Refactorizaciones arquitectónicas justificadas.
+- Mejoras de persistencia y recuperación de partidas.
+
+Estas ideas no constituyen compromisos de entrega.
+
+---
+
+# 11. Frozen Scope — Reglas de alcance
+
+El MVP de Microcosm está limitado a Dish 1 (Earth).
+
+Quedan expresamente fuera del alcance actual:
+
+- Multiplayer.
+- Cloud saves.
+- Cuentas de usuario.
+- Backend remoto.
+- Sincronización entre dispositivos.
+- Aplicaciones móviles nativas.
+- Funcionalidades basadas en LLM o redes neuronales para la simulación.
+- Dependencias runtime innecesarias.
+- Contenido de Dish 2–6.
+
+La simulación utiliza inteligencia artificial tradicional basada en máquinas de estados y lógica determinista.
+
+Cualquier modificación de estas restricciones requiere:
+
+1. Una decisión explícita.
+2. Registro en `docs/OPEN_QUESTIONS.md`.
+3. Actualización del GDD.
+4. Actualización de este ROADMAP.
+5. Aprobación humana.
+
+---
+
+# 12. Testing & Quality Assurance
+
+Las pruebas forman parte del desarrollo, no son una actividad opcional al final del proyecto.
+
+## 12.1 Tipos de pruebas
+
+| Tipo              | Objetivo                                      |
+| ----------------- | --------------------------------------------- |
+| Unit tests        | Validar funciones y reglas individuales       |
+| Integration tests | Validar la interacción entre sistemas         |
+| Simulation tests  | Verificar economía, progresión y determinismo |
+| Persistence tests | Validar guardado y recuperación               |
+| Rendering checks  | Detectar problemas visuales                   |
+| Gameplay tests    | Verificar experiencias completas              |
+| Regression tests  | Evitar romper funcionalidades existentes      |
+
+## 12.2 Comandos principales
+
+```bash
+npx vitest run
+npm run build
+npm run dev
+```
+
+Los comandos adicionales definidos en `package.json` deben utilizarse cuando correspondan al área modificada.
+
+## 12.3 Reglas
+
+- Las nuevas funciones deben tener pruebas apropiadas.
+- Los errores corregidos deben contar con pruebas de regresión cuando sea viable.
+- Las pruebas deben ejecutarse después de la última modificación.
+- No se aceptan pruebas ignoradas para ocultar errores.
+- Las excepciones deben documentarse y aprobarse.
+
+---
+
+# 13. Definition of Done — Milestone principal
+
+Un milestone principal se considera completado únicamente cuando:
+
+- Todos sus sub-milestones están completados.
+- Todos los entregables están integrados.
+- Todos los criterios de aceptación se cumplen.
+- Las pruebas correspondientes pasan.
+- El build de producción funciona.
+- No existen bloqueadores críticos conocidos.
+- El GDD y la documentación están actualizados.
+- Los cambios han sido revisados y aprobados.
+- El ROADMAP refleja el estado real del proyecto.
+- Existe una decisión humana de cierre.
+
+El estado de un milestone principal no puede marcarse como completado únicamente porque sus funcionalidades parezcan terminadas.
+
+---
+
+# 14. Estado y seguimiento
+
+Los siguientes estados serán los únicos estados oficiales:
+
+| Estado      | Significado                                      |
+| ----------- | ------------------------------------------------ |
+| Planned     | Aprobado para planificación, todavía sin iniciar |
+| In Progress | Desarrollo activo                                |
+| Blocked     | Bloqueado por una dependencia o decisión         |
+| In Review   | Implementación terminada, pendiente de revisión  |
+| Completed   | Integrado, verificado y aprobado                 |
+| Deferred    | Pospuesto a una planificación posterior          |
+| Cancelled   | Descartado mediante decisión explícita           |
+
+No se utilizarán estados ambiguos como casi terminado, prácticamente listo o terminado salvo detalles.
+
+## 14.1 Reportes de agentes
+
+Cada reporte de desarrollo debe incluir:
+
+1. Milestone y sub-milestone correspondiente.
+2. Objetivo trabajado.
+3. Archivos modificados.
+4. Implementación realizada.
+5. Pruebas ejecutadas y resultados.
+6. Verificación de criterios de aceptación.
+7. Commits realizados.
+8. Estado del branch y PR.
+9. Bloqueadores o decisiones pendientes.
+10. Estado recomendado del sub-milestone.
+
+Los agentes no pueden declarar un milestone completado sin aprobación humana.
+
+---
+
+# 15. Documentación oficial del proyecto
+
+Los siguientes documentos forman parte del sistema de gobierno de Microcosm:
+
+| Documento                | Responsabilidad                      |
+| ------------------------ | ------------------------------------ |
+| `docs/GDD.md`            | Diseño y reglas del videojuego       |
+| `docs/ROADMAP.md`        | Planificación y progreso             |
+| `AGENTS.md`              | Instrucciones para agentes           |
+| `docs/CONTRIBUTING.md`   | Convenciones de contribución         |
+| `docs/TESTING_AUDIT.md`  | Auditoría de pruebas                 |
+| `docs/OPEN_QUESTIONS.md` | Decisiones pendientes                |
+| `CHANGELOG.md`           | Historial de cambios                 |
+| `README.md`              | Presentación y documentación general |
+
+`docs/PROMPT_CONVENTIONS.md` deja de ser parte del flujo activo y deberá retirarse o transformarse durante Milestone-0.5.1.
+
+---
+
+# 16. Dependency Overview
+
+```mermaid
+flowchart TD
+    A["Milestone-0.4.0<br/>Foundation & Core Gameplay"]
+    B["Milestone-0.5.0<br/>Dish 1 MVP Completion"]
+
+    B1["0.5.1<br/>Project Governance"]
+    B2["0.5.2<br/>Camera & Initial Experience"]
+    B3["0.5.3<br/>Game States"]
+    B4["0.5.4<br/>Era Progression"]
+    B5["0.5.5<br/>Offline Progression"]
+    B6["0.5.6<br/>Legacy System"]
+    B7["0.5.7<br/>MVP Assets"]
+    B8["0.5.8<br/>Gameplay Validation"]
+    B9["0.5.9<br/>MVP Release"]
+
+    C["Milestone-0.6.0<br/>Polish & Experience"]
+    D["Milestone-0.7.0<br/>Future Gameplay Expansion"]
+    E["Milestone-1.0.0<br/>First Major Release"]
+
+    A --> B
+    B --> B1
+    B1 --> B2
+    B2 --> B3
+    B3 --> B4
+    B4 --> B5
+    B5 --> B6
+    B6 --> B7
+    B7 --> B8
+    B8 --> B9
+    B9 --> C
+    C --> D
+    D --> E
+```
+
+El orden mostrado representa la secuencia de ejecución prevista. Las dependencias internas de implementación podrán ajustarse únicamente cuando exista una justificación técnica documentada, sin alterar arbitrariamente el alcance aprobado.
+
+---
+
+# 17. Changelog del ROADMAP
+
+| Versión | Fecha      | Descripción                                                                                                                                                                                                           |
+| ------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.5.0   | 2026-12-22 | Reestructuración completa del roadmap. Se elimina el sistema activo de prompts P0NN y se adopta una jerarquía de milestones basada en versiones. Se reorganiza el MVP Dish 1, polish, expansión futura y release 1.0. |
+| 0.4.0   | 2026-12-07 | Planificación basada en prompts P001–P0NN y milestones M0–M7.                                                                                                                                                         |
+| 0.3.0   | 2026-10-22 | Reorganización de trabajo P001–P054 y planificación de funcionalidades posteriores.                                                                                                                                   |
+| 0.2.0   | 2026-10-08 | Transición de fases generales a unidades de trabajo identificadas mediante prompts.                                                                                                                                   |
+| 0.1.1   | 2026-10-03 | Corrección del estado de la fase inicial.                                                                                                                                                                             |
+| 0.1.0   | 2026-10-03 | Primera versión del roadmap.                                                                                                                                                                                          |
+
+---
+
+# 18. Directiva de desarrollo actual
+
+**Versión de referencia:** Milestone-0.4.0.
+
+**Siguiente objetivo:** Milestone-0.5.0 — Dish 1 MVP Completion.
+
+**Primer trabajo autorizado:** Milestone-0.5.1 — Project Governance & Technical Consolidation.
+
+No se debe comenzar la implementación de Milestone-0.5.2 hasta cerrar y aprobar Milestone-0.5.1.
+
+El desarrollo continuará de forma secuencial, respetando las dependencias, los criterios de aceptación y la Definition of Done.
+
+**La prioridad es completar Microcosm correctamente, no acumular funcionalidades sin cerrar objetivos.**
