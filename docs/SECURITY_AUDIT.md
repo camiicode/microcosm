@@ -11,12 +11,12 @@ Result: **6 vulnerabilities — 3 moderate, 3 critical** (audit metadata: 0 info
 
 | Advisory ID(s) | Package | Severity | Runtime / Dev | Fixed version | Action taken |
 | --- | --- | --- | --- | --- | --- |
-| GHSA-82fw-gwwq-j7x9, GHSA-qxg6-89mg-rqv8 | @vitest/mocker | moderate | Dev | vitest 5.1.2 | Deferred (major bump) |
-| GHSA-67mh-4wv8-2f99 | esbuild | moderate | Dev | vite 8.4.5 | Deferred (major bump) |
-| GHSA-5gmw-xhrv-c9v3, GHSA-85c8-ppgw-ccpr | tinypool | critical | Dev | vitest 5.1.2 | Deferred (major bump) |
-| GHSA-4w7w-66w2-5vf9, GHSA-v6wh-96g9-6wx3, GHSA-698v-4r3x-3vcv, GHSA-r825-w8mm-5pxw, GHSA-587h-7wmj-h5pm, GHSA-9jrq-w75r-8gcw, GHSA-rq7h-c2jc-7f22, GHSA-fx2h-pf6j-xcff, GHSA-p4f5-76q4-ffq7 | vite | critical (max) | Dev | vite 8.4.5 | Deferred (major bump) |
-| (transitive via vite) | vite-node | moderate | Dev | vitest 5.1.2 | Deferred (major bump) |
-| GHSA-5xrq-8626-4rwp, GHSA-82fw-gwwq-j7x9 | vitest | critical (max) | Dev | vitest 5.1.2 | Deferred (major bump) |
+| GHSA-82fw-gwwq-j7x9, GHSA-qxg6-89mg-rqv8 | @vitest/mocker | moderate | Dev | vitest 5.1.2 | Patched in P067-sec-bump (see §7) |
+| GHSA-67mh-4wv8-2f99 | esbuild | moderate | Dev | vite 8.4.5 | Patched in P067-sec-bump (see §7) |
+| GHSA-5gmw-xhrv-c9v3, GHSA-85c8-ppgw-ccpr | tinypool | critical | Dev | vitest 5.1.2 | Patched in P067-sec-bump (see §7) |
+| GHSA-4w7w-66w2-5vf9, GHSA-v6wh-96g9-6wx3, GHSA-698v-4r3x-3vcv, GHSA-r825-w8mm-5pxw, GHSA-587h-7wmj-h5pm, GHSA-9jrq-w75r-8gcw, GHSA-rq7h-c2jc-7f22, GHSA-fx2h-pf6j-xcff, GHSA-p4f5-76q4-ffq7 | vite | critical (max) | Dev | vite 8.4.5 | Patched in P067-sec-bump (see §7) |
+| (transitive via vite) | vite-node | moderate | Dev | vitest 5.1.2 | Patched in P067-sec-bump (see §7) |
+| GHSA-5xrq-8626-4rwp, GHSA-82fw-gwwq-j7x9 | vitest | critical (max) | Dev | vitest 5.1.2 | Patched in P067-sec-bump (see §7) |
 
 Note: `@vitest/mocker`, `tinypool`, `vite-node` and `vitest` are transitive through `vitest`; `esbuild` is transitive through `vite`.
 
@@ -62,3 +62,11 @@ Rationale: `package.json` has no `dependencies` (zero runtime dependency princip
 - Unpushed local master ahead of origin/master? Yes, by 9 commits.
 - Is there a dev branch? Remote only (`origin/dev`), at `241aa84`.
 - Is there a feat/P0NN-* branch? No.
+
+## 7. Dev-dependency bump (P067-sec-bump)
+
+Applied: vitest 2.1.9 → 5.1.2, vite 5.4.21 → 8.4.5 (and transitive @vitest/*, vite-node, esbuild, tinypool). `npm audit` and `npm audit --production` both report 0 vulnerabilities. CI Node bumped 20.x → 22.x to satisfy vitest 5 (`Map.groupBy`).
+
+Verification: `npx vitest run` → 49 files passed, 348 tests passed, 3 skipped (exit 0). `npm run build` → exit 0.
+
+Note: the sync CPU-heavy determinism test in `src/world/__tests__/generator.determinism.test.ts` now exceeds vitest 5's enforced 5 s timeout; `testTimeout` raised to 60000 ms in `vite.config.ts` (config only, no test or src change).
